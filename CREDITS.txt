@@ -1,0 +1,4 @@
+BIRGA v1
+3D models: Kenney Food Kit, Furniture Kit, Nature Kit by Kenney (kenney.nl), license CC0 1.0 Universal.
+Pets, rooms shells, procedural Uzbek dishes, UI, sounds: original, made for BIRGA.
+Engine: three.js 0.170 (MIT).

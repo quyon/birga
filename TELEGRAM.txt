@@ -1,0 +1,22 @@
+BIRGA — Telegram Mini App demo
+================================
+
+1) HOSTING (bepul, HTTPS kerak)
+   Variant A — Cloudflare Pages: dash.cloudflare.com -> Workers & Pages -> Create -> Pages ->
+     "Upload assets" -> shu papkani (index.html turgan papka) tashlang -> Deploy.
+     Natija: https://<nom>.pages.dev
+   Variant B — GitHub Pages: yangi repozitoriyga shu fayllarni yuklang ->
+     Settings -> Pages -> Branch: main / root -> Save. Natija: https://<user>.github.io/<repo>/
+   Variant C — Netlify: app.netlify.com/drop ga papkani tashlang.
+
+2) BOT
+   Telegram'da @BotFather -> /newbot -> nom va username bering.
+   So'ng @BotFather -> /mybots -> botingiz -> Bot Settings -> Menu Button
+   (yoki /setmenubutton) -> 1-bosqichdagi HTTPS havolani kiriting, tugma nomi: BIRGA.
+
+3) OCHISH
+   Botga kiring -> pastdagi "BIRGA" tugmasini bosing.
+
+Eslatma: progress Telegram CloudStorage'da saqlanadi (har bir foydalanuvchi uchun alohida,
+qurilmalar orasida sinxron). Ikki kishilik rejim hali yo'q — buning uchun server kerak.
+3D modellar: Kenney (CC0). Qolgan hamma narsa BIRGA uchun yaratilgan.
