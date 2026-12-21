@@ -2,13 +2,14 @@
 
 **Birga bo‘lish uchun masofa muhim emas.**
 
-3D virtual uy hayvoni o‘yini (Talking Tom uslubida) — Telegram Mini App demo.
+Juftliklar va do‘stlar uchun virtual uy hayvoni o‘yini (Widgetable / Talking Tom uslubida) — Telegram Mini App.
 
-- 8 ta hayvoncha, 5 ta xona (Uy, Oshxona, Hammom, Yotoqxona, Bog‘)
-- Tangalar: mini-o‘yinlar, kunlik sovg‘a → ovqat, mebel, kiyim
-- O‘zbek / Rus / Ingliz tillari
-- Progress Telegram CloudStorage’da saqlanadi
+- v2: 2D chizma uslub — 8 ta jonivor (vektor rig, 12 kayfiyat, 40+ harakat)
+- 5 ta xona: Uy (Birga TV, 5 kanal), Oshxona, Hammom, Yotoqxona, Bog‘
+- Har jonivorning sevimli taomlari, 90 ta ovqat (milliy taomlar bilan)
+- Tangalar: mini-o‘yinlar, kunlik sovg‘a → ovqat, mebel, kiyim. Reklama va pulli devor yo‘q
+- O‘zbek / Rus / Ingliz tillari, progress Telegram CloudStorage’da
 
 Ishga tushirish: `TELEGRAM.txt`.
 
-3D modellar: Kenney (CC0). Engine: three.js.
+Rasmlar: Microsoft Fluent Emoji (MIT).

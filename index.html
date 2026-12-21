@@ -2,21 +2,22 @@
 <html lang="uz">
 <head>
 <meta charset="utf-8">
-<script src="https://telegram.org/js/telegram-web-app.js?65"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#ffb347">
+<script src="https://telegram.org/js/telegram-web-app.js?65"></script>
 <title>BIRGA</title>
-<meta name="claude:search" content="BIRGA is a cozy 3D virtual pet game in the style of Talking Tom, in Uzbek, Russian and English. You pick a fluffy kitten, bunny, panda or other baby animal, feed it by dragging food to its mouth, wash it with soap and a shower, put it to bed, grow a garden and decorate rooms. Coins come from mini-games and buy food, furniture and clothes.">
+<meta name="claude:search" content="BIRGA is a cozy illustrated virtual pet game in the style of Talking Tom and Widgetable, in Uzbek, Russian and English. You pick a fluffy kitten, bunny, panda or other baby animal, feed it by dragging food to its mouth, wash it with soap and a shower, put it to bed, grow a garden and decorate rooms. Coins come from mini-games and buy food, furniture and clothes.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito@5.1.0/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito@5.1.0/900.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <style>
 :root{--ink:#4a2c1d;--cream:#fff8ec;--orange:#ff9f2e;--orange2:#ff7a1a;--pink:#ff6f91;--teal:#28b6a8;--sky:#4aa8ff;--shadow:0 4px 0 rgba(0,0,0,.18),0 8px 18px rgba(0,0,0,.15);--safe-t:max(env(safe-area-inset-top,0px),calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)));--safe-b:max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px))}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#2b1d3a;font-family:Nunito,system-ui,sans-serif;color:var(--ink);touch-action:none}
 #app{position:relative;margin:0 auto;height:100%;max-width:520px;overflow:hidden;background:#f6e7d4}
 #stage{position:absolute;inset:0}
-#stage canvas{display:block;touch-action:none}
+#stage svg.scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;fill:initial;stroke:initial;stroke-width:initial}
+#stage svg.scene image{image-rendering:auto}
+#stage svg.scene svg{fill:initial;stroke:initial;stroke-width:initial}
 .hud{position:absolute;inset:0;pointer-events:none}
 .hud>*{pointer-events:auto}
 button{font-family:inherit;border:0;cursor:pointer;color:inherit}
@@ -53,6 +54,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
 .navb b{position:absolute;bottom:-15px;font-size:10px;font-weight:900;white-space:nowrap;text-shadow:0 1px 0 #fff}
 .navb .pct{position:absolute;top:-22px;background:var(--ink);color:#fff;font-size:11px;font-weight:900;padding:1px 6px;border-radius:8px;opacity:0;transition:opacity .2s}
 .navb.show .pct{opacity:1}
+.navb.low{animation:pulse 1.2s infinite}@keyframes pulse{50%{box-shadow:0 0 0 4px #ff4a4a66,var(--shadow)}}
 /* context tools */
 .tools{position:absolute;left:0;right:0;bottom:calc(110px + var(--safe-b));display:flex;justify-content:center;gap:12px;padding:0 10px}
 .tool{position:relative;min-width:64px;height:64px;border-radius:20px;background:linear-gradient(#fff,#fff1e0);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--orange2);padding:4px 8px;transition:transform .12s}
@@ -153,6 +155,10 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
 .dots i{width:8px;height:8px;border-radius:50%;background:#e2d2c2}
 .dots i.on{background:var(--orange);width:20px;border-radius:4px}
 input.name{width:100%;height:50px;border-radius:16px;border:3px solid #ffd7b0;background:#fff;font:900 20px Nunito,sans-serif;text-align:center;color:var(--ink);margin:6px 0 10px;user-select:text;-webkit-user-select:text}
+.favm{position:absolute;top:6px;left:6px;width:20px!important;height:20px!important}
+.favbar{display:flex;align-items:center;gap:4px;background:#fff0f4;border-radius:14px;padding:4px 10px;margin-bottom:8px;font-size:11px;font-weight:800;color:#c2406a}.favbar img{width:30px;height:30px}.favbar span{margin-left:6px;line-height:1.1}
+.favrow{display:flex;justify-content:center;gap:4px;margin-top:4px}.favrow img{width:30px;height:30px}
+.bigtv{border-radius:22px;overflow:hidden;background:#20323f;box-shadow:0 0 0 8px #3a3f4a,var(--shadow);margin:8px 4px 14px;aspect-ratio:4/3}.bigtv svg{width:100%;height:100%;display:block;fill:initial;stroke:initial;stroke-width:initial}
 .photo img{width:100%;border-radius:14px;box-shadow:var(--shadow);background:#fff;padding:10px 10px 40px}
 .loading{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:linear-gradient(#ffcf7a,#ff9f2e);color:#fff;font-weight:900;transition:opacity .4s}
 .loading h1{font-size:46px;margin:0;letter-spacing:3px;text-shadow:0 5px 0 #d06a12}
