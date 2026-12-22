@@ -22,12 +22,14 @@ Build yo'q: oddiy ES modullar. `main` branch = jonli sayt https://quyon.github.i
 | `src/brain.js` | jonivorning o'z xatti-harakati: ehtiyoj va fe'lga qarab tanlov (utility AI) |
 | `src/net.js` | sherik aloqasi: `SupabaseNet` va sinov uchun `LocalNet` (`?net=local`) |
 | `src/chat.js` | chat oynasi, juftlashish, stikerlar |
-| `src/config.js` | Supabase URL va public anon key (hozir bo'sh) |
+| `src/config.js` | Supabase URL va public (publishable) kalit |
 | `supabase/schema.sql` | jadvallar, RLS, funksiyalar |
 
 ## Holat (v3-chat)
-Vazifalar 1-6 bajarildi va `?net=local` hamda PGlite (Postgres) da sinaldi.
-**Hali qilinmagan:** 7-vazifaning haqiqiy Supabase qismi (`src/config.js` bo'sh, loyiha kerak) va 8-vazifa (egasining roziligi kerak).
+Vazifalar 1-7 bajarildi: `?net=local`, PGlite va haqiqiy Supabase da (`birga`, Frankfurt; uchta alohida brauzer) sinaldi.
+**Hali qilinmagan:** 8-vazifa (egasining roziligi kerak).
+Anonim akkaunt faqat juftlashishda ochiladi (`signIn()`), o'yin ochilganda emas: Supabase bitta IP dan soatiga 30 ta ruxsat beradi.
+`schema.sql` o'zgarsa, uni SQL Editor da qayta ishga tushirish kerak.
 
 ## Vazifalar
 1. **Matnlar.** `T` ga uch tilda qo'sh: `cancel chat chatSoon chatSoonD codeDesc codeReady connecting copied copy enterCode
@@ -71,6 +73,7 @@ node invite2.mjs http://localhost:8765/index.html /tmp/i   # taklif havolasi, st
 node life.mjs    http://localhost:8765/index.html /tmp/l   # xatti-harakat, ko'tarish va tashlash
 node seasons.mjs http://localhost:8765/index.html /tmp/s   # fasllar
 node sqltest.mjs                                           # schema.sql va RLS (server kerak emas)
+node real.mjs    http://localhost:8765/index.html /tmp/real # haqiqiy Supabase: 3 ta anonim akkaunt ochadi, soatiga 10 martadan kam
 node rooms.mjs   http://localhost:8765/index.html /tmp/r cat 13
 ```
 URL parametrlari: `?net=local`, `?profile=x` (alohida saqlash), `?hour=0..23`, `?month=1..12`, `?pair=KOD`.

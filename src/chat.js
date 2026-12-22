@@ -13,6 +13,7 @@ export class Chat {
     const n = this.net;
     n.on('pair', p => { this.onPair(p); });
     n.on('message', m => this.onMessage(m));
+    n.on('history', rows => this.onHistory(rows));
     n.on('typing', () => { this.typingUntil = Date.now() + 3000; this.renderHead(); setTimeout(() => this.renderHead(), 3100); });
     n.on('presence', () => this.renderHead());
     n.on('left', () => { this.c.toast(this.t('partnerLeft')); this.render(); });
@@ -43,6 +44,19 @@ export class Chat {
     }
     this.c.refreshBadge(this.unread);
     if (this.open) this.appendMsg(m, true);
+  }
+  // messages missed while the connection was down: one toast for the newest, not one for each
+  onHistory(rows) {
+    const fresh = rows.filter(m => !this.msgs.some(x => x.id === m.id)); if (!fresh.length) return;
+    this.msgs = [...this.msgs, ...fresh].sort((a, b) => a.id - b.id).slice(-200);
+    if (this.open) {
+      const draft = this.el.querySelector('#txt')?.value; this.c.S.chatSeen = Date.now(); this.render();
+      const el = this.el.querySelector('#txt'); if (el && draft) el.value = draft;
+      return;
+    }
+    const seen = this.c.S.chatSeen || 0, last = fresh.filter(m => m.sender !== this.net.uid && m.kind !== 'act' && Date.parse(m.created_at) > seen).pop();
+    this.countUnread(); this.c.refreshBadge(this.unread);
+    if (last) { if (last.kind === 'love') this.c.onLove(last.body, this.partnerName()); else this.c.onIncoming(last, this.partnerName()); }
   }
   show() {
     if (this.open) return;
@@ -123,7 +137,7 @@ export class Chat {
   msgHtml(m) {
     const mine = m.sender === this.net.uid, who = mine ? this.me() : this.partnerName();
     if (m.kind === 'act') { let a = {}; try { a = JSON.parse(m.body); } catch { /* bad row */ } const img = /^assets\/[\w/.-]+\.webp$/.test(a.img || '') ? a.img : ''; return `<div class="sys act">${img ? `<img src="${img}" alt="">` : ''}${esc(this.c.actText(a, who))}<span>${hhmm(m.created_at)}</span></div>`; }
-    if (m.kind === 'love') return `<div class="sys love"><img src="${FX(LOVE[m.body] || 'heart')}" alt="">${esc(this.t('lovemsg_' + (LOVE[m.body] ? m.body : 'heart')).replace('{n}', who))}<span>${hhmm(m.created_at)}</span></div>`;
+    if (m.kind === 'love') return `<div class="sys love"><img src="${FX(LOVE[m.body] || 'heart')}" alt="">${esc(this.t((mine ? 'lovesent_' : 'lovemsg_') + (LOVE[m.body] ? m.body : 'heart')).replace('{n}', this.partnerName()))}<span>${hhmm(m.created_at)}</span></div>`;
     if (m.kind === 'sticker') return `<div class="msg ${mine ? 'me' : ''} st"><img src="${FX(STICKERS.includes(m.body) ? m.body : 'heart')}" alt=""><span>${hhmm(m.created_at)}</span></div>`;
     return `<div class="msg ${mine ? 'me' : ''}"><p>${esc(m.body)}</p><span>${hhmm(m.created_at)}</span></div>`;
   }

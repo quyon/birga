@@ -134,7 +134,7 @@ const ips = (await db.query(`select ip from public.join_tries order by id desc l
 check(ips[1] === '2001:db8:1:2::/64' && ips[0] === null, 'IPv6 counted per /64, a broken header does not break joining');
 // the game's own client against this database
 globalThis.location = { search: '' }; NET_CONFIG.url ||= 'http://test'; NET_CONFIG.key ||= 'test';
-const net = createNet(); let got = null, who = uid(30); net.setPair = p => { got = p; }; net.broadcast = () => {};
+const net = createNet(); net.signIn = async () => {}; let got = null, who = uid(30); net.setPair = p => { got = p; }; net.broadcast = () => {};
 net.sb = { rpc: async (f, a) => { try { return { data: await join(who, a.p_code, a.p_name), error: null }; } catch (error) { return { data: null, error }; } } };
 const msg = c => net.joinPair(c, 'Test').then(() => 'joined', e => e.message);
 const open2 = (await as(uid(31), `select * from public.create_pair('Olim')`)).rows[0];

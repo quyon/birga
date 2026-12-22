@@ -1,8 +1,8 @@
 // Supabase project for the partner chat. The anon key is a public, browser-safe key;
 // all access is limited by Row Level Security in supabase/schema.sql.
 export const NET_CONFIG = {
-  url: '',
-  key: '',
+  url: 'https://ugffacnrnonivsppwlrq.supabase.co',
+  key: 'sb_publishable_PTly-YCmY6hbz-DBCZoyKA_-ZKJGs9i',
   // Telegram direct link of the Mini App (BotFather -> /newapp), e.g. 'https://t.me/birga_bot/app'.
   // When set, invite links open the game inside Telegram with startapp=pair_<code>.
   tgApp: '',

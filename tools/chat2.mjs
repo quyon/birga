@@ -69,6 +69,8 @@ await A.$eval('#txt', e => { e.value = ''; });
 // love tap and sticker
 await A.click('[data-love="hug"]'); await W(600);
 check(await B.$$eval('.sys.love', es => es.length) >= 1, 'B sees the hug line');
+const hugs = [await A.$eval('.sys.love', e => e.textContent), await B.$eval('.sys.love', e => e.textContent)];
+check(hugs[0].includes('Siz Malikani') && hugs[1].includes('Bunyod sizni'), 'hug worded for each side: ' + hugs.join(' | '));
 check((await B.$eval('#toast', e => e.textContent)).includes('Bunyod'), 'B toast names Bunyod');
 await A.click('[data-stk]'); await W(200); await A.click('[data-s="e1f970"]'); await W(600);
 check(await B.$$eval('.msg.st img', es => es.length) >= 1, 'B sees the sticker');

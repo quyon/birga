@@ -59,13 +59,25 @@ class SupabaseNet extends Emitter {
   async init() {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
     this.sb = createClient(this.cfg.url, this.cfg.key, { auth: { persistSession: true, storageKey: 'birga.auth', autoRefreshToken: true } });
-    let { data: { session } } = await this.sb.auth.getSession();
-    if (!session) { const r = await this.sb.auth.signInAnonymously(); if (r.error) throw r.error; session = r.data.session; }
-    this.uid = session.user.id; this.sb.realtime.setAuth(session.access_token);
+    const { data: { session } } = await this.sb.auth.getSession();
+    if (session) this.useSession(session);
     this.sb.auth.onAuthStateChange((_e, s) => { if (s?.access_token) this.sb.realtime.setAuth(s.access_token); });
     this.ready = true;
-    await this.loadPair();
+    if (session) await this.loadPair(); else this.setPair(null);
+    // live events are lost while the phone is locked or the connection drops: ask again afterwards
+    const again = () => { if (!document.hidden) this.sync(); };
+    document.addEventListener('visibilitychange', again); addEventListener('online', again);
+    setInterval(() => { if (this.pair && (!this.pair.b || !this.live())) again(); }, 8000);
     return true;
+  }
+  useSession(s) { this.uid = s.user.id; this.sb.realtime.setAuth(s.access_token); }
+  // The account is made when the player first pairs up, not when the game opens: Supabase allows 30 new
+  // anonymous accounts an hour per address, and many phones share one mobile operator address.
+  async signIn() {
+    if (this.uid) return;
+    const { data, error } = await this.sb.auth.signInAnonymously();
+    if (error) throw new Error(error.status === 429 ? 'rate_limit' : this.err(error));
+    this.useSession(data.session);
   }
   err(e) { const m = e?.message || String(e); return m.match(/not_found|own_code|full|already_paired|rate_limit/)?.[0] || m; }
   async loadPair() {
@@ -73,19 +85,33 @@ class SupabaseNet extends Emitter {
     if (error) throw error;
     this.setPair(data || null); return this.pair;
   }
+  live() { return !!this.chReady && this.ch?.state === 'joined' && this.sb.realtime.isConnected(); }
+  // fetch what the live channel may have missed: partner joined or left, pet, messages
+  async sync() {
+    if (!this.uid || this.syncing) return; this.syncing = true;
+    try {
+      const had = this.pair;
+      const { data: p, error } = await this.sb.from('pairs').select('*').or(`a.eq.${this.uid},b.eq.${this.uid}`).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (error || this.pair?.id !== had?.id) return; // offline, or paired/left meanwhile
+      if (p?.id !== had?.id || p?.b !== had?.b) { this.setPair(p || null); if (had?.b && !p) this.emit('left'); return; }
+      if (!p?.b) return;
+      this.pair = p; if (p.pet && p.pet.by !== this.uid) this.emit('pet', p.pet, p.pet_at);
+      this.emit('history', await this.history());
+    } catch { /* still offline: the next try will do */ } finally { this.syncing = false; }
+  }
   setPair(p) {
     const changed = (p?.id || null) !== (this.pair?.id || null);
     this.pair = p; if (changed) this.subscribe(); this.emit('pair', p);
   }
-  async createPair(name) { const { data, error } = await this.sb.rpc('create_pair', { p_name: name }); if (error) throw new Error(this.err(error)); this.setPair(data); return data; }
-  async joinPair(code, name) { const { data, error } = await this.sb.rpc('join_pair', { p_code: code, p_name: name }); if (error || data?.error) throw new Error(this.err(error || data.error)); this.setPair(data); this.broadcast('joined', { name }); return data; }
+  async createPair(name) { await this.signIn(); const { data, error } = await this.sb.rpc('create_pair', { p_name: name }); if (error) throw new Error(this.err(error)); this.setPair(data); return data; }
+  async joinPair(code, name) { await this.signIn(); const { data, error } = await this.sb.rpc('join_pair', { p_code: code, p_name: name }); if (error || data?.error) throw new Error(this.err(error || data.error)); this.setPair(data); this.broadcast('joined', { name }); return data; }
   async leavePair() { this.broadcast('left', {}); const { error } = await this.sb.rpc('leave_pair'); if (error) throw new Error(this.err(error)); this.setPair(null); }
   async history(limit = 80) {
     if (!this.pair) return [];
     const { data, error } = await this.sb.from('messages').select('*').eq('pair_id', this.pair.id).order('id', { ascending: false }).limit(limit);
     if (error) throw error; return (data || []).reverse();
   }
-  async send(kind, body) { if (!this.pair?.b) return; const { error } = await this.sb.from('messages').insert({ pair_id: this.pair.id, kind, body: String(body).slice(0, 500) }); if (error) throw new Error(this.err(error)); }
+  async send(kind, body) { if (!this.pair?.b) return; const { error } = await this.sb.from('messages').insert({ pair_id: this.pair.id, kind, body: String(body).slice(0, 500) }); if (error) throw new Error(this.err(error)); if (!this.live()) this.sync(); }
   async applyPet(delta, set, init) { const { data, error } = await this.sb.rpc('pet_apply', { p_delta: delta || {}, p_set: set || {}, p_init: init || null }); if (error) throw new Error(this.err(error)); if (this.pair?.id === data?.id) this.pair = data; return data; }
   broadcast(event, payload) { this.ch?.send({ type: 'broadcast', event, payload: { ...payload, from: this.uid } }); }
   track(status) { this.status = status; if (this.chReady) this.ch.track(status); }
@@ -99,7 +125,7 @@ class SupabaseNet extends Emitter {
       .on('broadcast', { event: 'left' }, () => { this.setPair(null); this.emit('left'); })
       .on('broadcast', { event: 'joined' }, () => this.loadPair())
       .on('presence', { event: 'sync' }, () => this.emit('presence', this.partnerPresence()))
-      .subscribe(st => { if (st === 'SUBSCRIBED') { this.chReady = true; if (this.status) ch.track(this.status); this.emit('online', true); } if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') this.emit('online', false); });
+      .subscribe(st => { if (st === 'SUBSCRIBED') { this.chReady = true; if (this.status) ch.track(this.status); this.emit('online', true); this.sync(); } if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') { this.chReady = false; this.emit('online', false); } });
     this.ch = ch;
   }
   partnerPresence() { const s = this.ch?.presenceState() || {}; for (const [k, v] of Object.entries(s)) if (k !== this.uid && v?.length) return v[v.length - 1]; return null; }
