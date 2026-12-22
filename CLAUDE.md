@@ -51,7 +51,8 @@ Vazifalar 1-6 bajarildi va `?net=local` hamda PGlite (Postgres) da sinaldi.
 
 ## Ehtiyot bo'l
 - `leave_pair` juftlikni **va barcha xabarlarni** o'chiradi: tasdiq oynasida aniq yoz.
-- `create_pair`, `join_pair`: 6 belgili kodni terib topishga qarshi urinishlar cheklovi hali yo'q.
+- `join_pair` xato kodlarni `join_tries` da sanaydi: o'yinchiga 15 daqiqada 8 ta, kuniga 20 ta, bitta IP ga soatiga 40 ta.
+  Xatoni `raise` qilma, `{"error": ...}` qaytar: `raise` tranzaksiyani, u bilan birga sanoqni ham bekor qiladi.
 - Eski saqlangan o'yinlar buzilmasin (`normalize()`).
 - Supabase bepul loyihasi bir hafta ishlatilmasa pauzaga tushadi.
 - `service_role` kaliti yoki baza parolini hech qachon repoga yozma (repo ochiq). Faqat public anon/publishable key.

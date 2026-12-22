@@ -78,7 +78,7 @@ class SupabaseNet extends Emitter {
     this.pair = p; if (changed) this.subscribe(); this.emit('pair', p);
   }
   async createPair(name) { const { data, error } = await this.sb.rpc('create_pair', { p_name: name }); if (error) throw new Error(this.err(error)); this.setPair(data); return data; }
-  async joinPair(code, name) { const { data, error } = await this.sb.rpc('join_pair', { p_code: code, p_name: name }); if (error) throw new Error(this.err(error)); this.setPair(data); this.broadcast('joined', { name }); return data; }
+  async joinPair(code, name) { const { data, error } = await this.sb.rpc('join_pair', { p_code: code, p_name: name }); if (error || data?.error) throw new Error(this.err(error || data.error)); this.setPair(data); this.broadcast('joined', { name }); return data; }
   async leavePair() { this.broadcast('left', {}); const { error } = await this.sb.rpc('leave_pair'); if (error) throw new Error(this.err(error)); this.setPair(null); }
   async history(limit = 80) {
     if (!this.pair) return [];

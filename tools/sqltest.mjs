@@ -3,7 +3,8 @@
 // cd tools && npm i @electric-sql/pglite && node sqltest.mjs
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
-import { decayNeeds, mergePet } from '../src/net.js';
+import { createNet, decayNeeds, mergePet } from '../src/net.js';
+import { NET_CONFIG } from '../src/config.js';
 
 const db = new PGlite();
 const fails = [];
@@ -22,6 +23,9 @@ await db.exec(`
   grant select, insert on realtime.messages to authenticated;
   grant usage on sequence realtime.messages_id_seq to authenticated;
   create publication supabase_realtime;
+  -- like Supabase: new tables and functions in public are open to the API roles unless revoked
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant all on functions to anon, authenticated;
 `);
 await db.exec(readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8'));
 await db.exec(readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8')); // must be safe to run twice
@@ -39,11 +43,15 @@ const fails_ = async (uid, sql, params) => { try { await as(uid, sql, params); r
 // pairing
 const pa = (await as(A, `select * from public.create_pair('Bunyod')`)).rows[0];
 check(/^[0-9A-F]{6}$/.test(pa.code), 'A created pair with code ' + pa.code);
-check((await fails_(B, `select * from public.join_pair('ZZZZZZ', 'Malika')`))?.includes('not_found'), 'unknown code -> not_found');
-check((await fails_(A, `select * from public.join_pair($1, 'x')`, [pa.code]))?.includes('own_code'), 'own code -> own_code');
-const pb = (await as(B, `select * from public.join_pair($1, 'Malika')`, [pa.code.toLowerCase()])).rows[0];
+const join = async (uid, code, name = 'x', headers = null) => {
+  await db.exec('reset role'); await db.query(`select set_config('request.headers', $1, false)`, [headers ? JSON.stringify(headers) : '']);
+  return (await as(uid, `select public.join_pair($1, $2) as r`, [code, name])).rows[0].r;
+};
+check((await join(B, 'ZZZZZZ')).error === 'not_found', 'unknown code -> not_found');
+check((await join(A, pa.code)).error === 'own_code', 'own code -> own_code');
+const pb = await join(B, pa.code.toLowerCase(), 'Malika');
 check(pb.b === B && pb.b_name === 'Malika', 'B joined (code is case-insensitive)');
-check((await fails_(C, `select * from public.join_pair($1, 'Eve')`, [pa.code]))?.includes('full'), 'third player -> full');
+check((await join(C, pa.code, 'Eve')).error === 'full', 'third player -> full');
 check((await fails_(A, `select * from public.create_pair('again')`))?.includes('already_paired'), 'A cannot open a second pair');
 check((await fails_(null, `select * from public.create_pair('anon')`)) !== null, 'anonymous visitor cannot call create_pair');
 
@@ -63,6 +71,7 @@ check((await as(C, `select * from public.pairs where id = $1`, [pa.id])).rows.le
 check((await fails_(C, `insert into public.messages (pair_id, kind, body) values ($1, 'text', 'hi')`, [pa.id])) !== null, 'C cannot post into A+B chat');
 await as(C, `update public.pairs set a_name = 'hacked' where id = $1`, [pa.id]).catch(() => {});
 check((await as(A, `select a_name from public.pairs where id = $1`, [pa.id])).rows[0].a_name === 'Bunyod', 'C cannot rename A+B');
+check((await fails_(A, `update public.pairs set b_name = 'hacked' where id = $1`, [pa.id])) !== null, 'A cannot rename the partner');
 check((await fails_(null, `select * from public.pairs`)) !== null || (await as(null, `select * from public.pairs`)).rows.length === 0, 'anon reads no pairs');
 // realtime channel "pair:<id>"
 await db.query(`insert into realtime.messages (topic, payload) values ($1, '{}')`, ['pair:' + pa.id]);
@@ -97,6 +106,41 @@ for (const [n, h, sl, lamp] of cases) {
 check(same, 'pet_decay (SQL) matches decayNeeds (JS)');
 const m1 = mergePet(null, null, { needs: { hunger: 10 } }, { petName: 'X' }, init, A, Date.now());
 check(m1.pet.needs.hunger === 60 && m1.pet.petName === 'X' && m1.pet.v === 1 && !('evil' in m1.pet), 'mergePet (JS, LocalNet) behaves like pet_apply');
+
+// guessing codes
+const uid = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0'), tries = async () => (await db.query(`select count(*)::int n from public.join_tries`)).rows[0].n;
+const wrong = async (who, n, headers) => { const o = []; for (let i = 0; i < n; i++) o.push((await join(who, 'ZZZZZZ', 'x', headers)).error); return o.join(); };
+const age = t => db.query(`update public.join_tries set at = at - $1::interval`, [t]), many = (e, n) => Array(n).fill(e).join();
+await db.exec('truncate public.join_tries');
+const open = (await as(uid(1), `select * from public.create_pair('Ali')`)).rows[0], G = uid(2);
+check(await wrong(G, 10) === many('not_found', 8) + ',' + many('rate_limit', 2), '8 wrong codes, then rate_limit');
+check(await tries() === 8, 'failed tries are really stored, blocked ones add nothing');
+check((await join(G, open.code)).error === 'rate_limit', 'even the right code is refused while blocked');
+check((await fails_(G, `select * from public.join_tries`)) !== null && (await fails_(G, `delete from public.join_tries`)) !== null && (await fails_(null, `select * from public.join_tries`)) !== null, 'players cannot read or clear the counter');
+await age('16 minutes');
+check(await wrong(G, 9) === many('not_found', 8) + ',rate_limit', 'open again after 15 minutes');
+await age('16 minutes');
+check(await wrong(G, 5) === many('not_found', 4) + ',rate_limit', 'at most 20 wrong codes a day');
+await age('1 day');
+check((await join(G, open.code, 'Vali')).b === G, 'next day the right code works');
+await wrong(uid(3), 1); check(await tries() === 1, 'tries older than a day are deleted');
+// many accounts from one address; the client fakes the start of x-forwarded-for each time
+await db.exec('truncate public.join_tries');
+let blocked = ''; for (let i = 0; i < 6; i++) blocked = await wrong(uid(10 + i), 7, { 'x-forwarded-for': `1.2.3.${i}, 203.0.113.7` });
+check(await tries() === 40 && blocked.endsWith('rate_limit'), 'new accounts from one address stop at 40, a faked header does not help');
+check(await wrong(uid(20), 1, { 'x-forwarded-for': '203.0.113.8' }) === 'not_found', 'another address is not affected');
+await wrong(uid(21), 1, { 'cf-connecting-ip': '2001:db8:1:2:aaaa::1', 'x-forwarded-for': '9.9.9.9' }); await wrong(uid(22), 1, { 'x-forwarded-for': 'garbage' });
+const ips = (await db.query(`select ip from public.join_tries order by id desc limit 2`)).rows.map(r => r.ip);
+check(ips[1] === '2001:db8:1:2::/64' && ips[0] === null, 'IPv6 counted per /64, a broken header does not break joining');
+// the game's own client against this database
+globalThis.location = { search: '' }; NET_CONFIG.url ||= 'http://test'; NET_CONFIG.key ||= 'test';
+const net = createNet(); let got = null, who = uid(30); net.setPair = p => { got = p; }; net.broadcast = () => {};
+net.sb = { rpc: async (f, a) => { try { return { data: await join(who, a.p_code, a.p_name), error: null }; } catch (error) { return { data: null, error }; } } };
+const msg = c => net.joinPair(c, 'Test').then(() => 'joined', e => e.message);
+const open2 = (await as(uid(31), `select * from public.create_pair('Olim')`)).rows[0];
+check(await msg('ZZZZZZ') === 'not_found' && got === null, 'client: a returned error is thrown, no pair is set');
+check(await msg(open2.code) === 'joined' && got.id === open2.id && got.b === who, 'client: joining gives the pair');
+who = uid(32); for (let i = 0; i < 8; i++) await msg('ZZZZZZ'); check(await msg('ZZZZZZ') === 'rate_limit', 'client: gets rate_limit');
 
 // leaving deletes the pair and all its messages
 await as(B, `select public.leave_pair()`);

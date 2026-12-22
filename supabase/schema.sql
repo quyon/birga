@@ -31,11 +31,10 @@ alter table public.messages enable row level security;
 drop policy if exists pairs_select on public.pairs;
 create policy pairs_select on public.pairs for select to authenticated using ((select auth.uid()) in (a, b));
 drop policy if exists pairs_update on public.pairs;
-create policy pairs_update on public.pairs for update to authenticated using ((select auth.uid()) in (a, b)) with check ((select auth.uid()) in (a, b));
 revoke all on public.pairs from anon, authenticated;
 grant select on public.pairs to authenticated;
--- the pet is written only through pet_apply() (below), so two players never overwrite each other
-grant update (a_name, b_name) on public.pairs to authenticated;
+-- Read only: pairs change only through the functions below. Names are set when pairing, so nobody can
+-- rename their partner; the pet goes through pet_apply(), so two players never overwrite each other.
 
 drop policy if exists messages_select on public.messages;
 create policy messages_select on public.messages for select to authenticated
@@ -65,25 +64,66 @@ begin
   delete from public.pairs where a = auth.uid() and b is null;
   if exists (select 1 from public.pairs where auth.uid() in (a, b)) then raise exception 'already_paired'; end if;
   loop
-    c := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
+    c := upper(left(gen_random_uuid()::text, 6)); -- cryptographically random, unlike random()
     exit when not exists (select 1 from public.pairs where code = c);
   end loop;
   insert into public.pairs (code, a, a_name) values (c, auth.uid(), left(coalesce(p_name, ''), 24)) returning * into r;
   return r;
 end $$;
 
-create or replace function public.join_pair(p_code text, p_name text) returns public.pairs language plpgsql security definer set search_path = public as $$
-declare r public.pairs;
+-- Wrong invite codes are counted here, so the 6-character codes cannot be guessed by trying them all.
+-- Nobody can read the table through the API; rows older than a day are deleted.
+create table if not exists public.join_tries (
+  id bigint generated always as identity primary key,
+  uid uuid not null,
+  ip text,
+  at timestamptz not null default now()
+);
+create index if not exists join_tries_uid on public.join_tries(uid, at);
+create index if not exists join_tries_ip on public.join_tries(ip, at);
+create index if not exists join_tries_at on public.join_tries(at);
+alter table public.join_tries enable row level security;
+revoke all on public.join_tries from public, anon, authenticated;
+
+-- Caller's address. A client can put anything at the start of x-forwarded-for, the proxy appends the
+-- real address at the end, so only the last entry is used. IPv6 is cut to its /64 (one household).
+create or replace function public.client_ip() returns text language plpgsql stable set search_path = public as $$
+declare h json; a inet;
 begin
-  if auth.uid() is null then raise exception 'auth'; end if;
+  h := nullif(current_setting('request.headers', true), '')::json;
+  a := btrim(coalesce(nullif(h->>'cf-connecting-ip', ''), (regexp_match(h->>'x-forwarded-for', '([^,]+)$'))[1]))::inet;
+  return case when family(a) = 6 then network(set_masklen(a, 64))::text else host(a) end;
+exception when others then return null;
+end $$;
+revoke all on function public.client_ip() from public, anon, authenticated;
+
+-- Returns the pair as json, or {"error": "..."}. Errors are returned, not raised: raising would roll
+-- back the transaction together with the row that counts the failed try.
+drop function if exists public.join_pair(text, text);
+create function public.join_pair(p_code text, p_name text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare r public.pairs; me uuid := auth.uid(); addr text := public.client_ip();
+begin
+  if me is null then raise exception 'auth'; end if;
+  -- one try at a time per player and per address, so parallel requests cannot slip past the count
+  perform pg_advisory_xact_lock(hashtextextended('join:' || me::text, 0));
+  if addr is not null then perform pg_advisory_xact_lock(hashtextextended('join-ip:' || addr, 0)); end if;
+  -- the address limit is higher: mobile operators put many people behind one address
+  if (select count(*) from public.join_tries where uid = me and at > now() - interval '15 minutes') >= 8
+    or (select count(*) from public.join_tries where uid = me and at > now() - interval '1 day') >= 20
+    or (addr is not null and (select count(*) from public.join_tries where ip = addr and at > now() - interval '1 hour') >= 40)
+  then return jsonb_build_object('error', 'rate_limit'); end if;
+
   select * into r from public.pairs where code = upper(trim(p_code)) for update;
-  if not found then raise exception 'not_found'; end if;
-  if r.a = auth.uid() then raise exception 'own_code'; end if;
-  if r.b is not null and r.b <> auth.uid() then raise exception 'full'; end if;
-  delete from public.pairs where a = auth.uid() and b is null;
-  if exists (select 1 from public.pairs where id <> r.id and auth.uid() in (a, b)) then raise exception 'already_paired'; end if;
-  update public.pairs set b = auth.uid(), b_name = left(coalesce(p_name, ''), 24) where id = r.id returning * into r;
-  return r;
+  if not found or (r.b is not null and me not in (r.a, r.b)) then
+    delete from public.join_tries where at < now() - interval '1 day';
+    insert into public.join_tries (uid, ip) values (me, addr);
+    return jsonb_build_object('error', case when r.id is null then 'not_found' else 'full' end);
+  end if;
+  if r.a = me then return jsonb_build_object('error', 'own_code'); end if;
+  if exists (select 1 from public.pairs where id <> r.id and b is not null and me in (a, b)) then return jsonb_build_object('error', 'already_paired'); end if;
+  delete from public.pairs where a = me and b is null;
+  update public.pairs set b = me, b_name = left(coalesce(p_name, ''), 24) where id = r.id returning * into r;
+  return to_jsonb(r);
 end $$;
 
 create or replace function public.leave_pair() returns void language plpgsql security definer set search_path = public as $$
