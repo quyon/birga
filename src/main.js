@@ -3,10 +3,14 @@ import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender, swatchSvg } from './scene.j
 import { Pet } from './pet.js';
 import { Sound } from './audio.js';
 import { runGame } from './games.js';
+import { createNet } from './net.js';
+import { Chat } from './chat.js';
 import { FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, PLANTS, GROW_MS, T, LINES } from './data.js';
 
 const $ = (s, r = document) => r.querySelector(s);
-const SAVE_KEY = 'birga.save.v1';
+const QS = new URLSearchParams(location.search);
+// ?profile=b keeps a separate save (two players in one browser while testing ?net=local)
+const SAVE_KEY = 'birga.save.v1' + (/^\w{1,12}$/.test(QS.get('profile') || '') ? '.' + QS.get('profile') : '');
 const store = { get() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } }, set(v) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(v)); } catch { /* storage unavailable */ } } };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -46,6 +50,7 @@ const I = {
   seed: '<path d="M12 21c-4 0-7-3-7-7 0-5 7-11 7-11s7 6 7 11c0 4-3 7-7 7zM12 10v8"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   sleep: '<path d="M4 18h16M4 18v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6M7 10V7M9 4h4l-4 4h4"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
+  chat: '<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/>',
   drop: '<path d="M12 3s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12z"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', check: '<path d="M5 12l5 5 9-10"/>',
 };
 const icon = (k, extra = '') => `<svg viewBox="0 0 24 24" ${extra}>${I[k] || ''}</svg>`;
@@ -107,6 +112,7 @@ function applyElapsed(now = Date.now()) {
 // ---------- globals ----------
 const app = $('#app'), hud = $('#hud'), stage = $('#stage');
 const sound = new Sound(); sound.sfx = S.settings.sound; sound.music = S.settings.music;
+let net = null, chat = null, netError = '', unreadN = 0, startCode = null;
 let scene, pet, room = 'home', foods = [], dragging = null, tool = null, showerOn = false, hintTimer, bubbleTimer, idleT = 0, lastTap = [], musicOn = false, tvOn = false, previewFurn = null, cursor = null;
 
 // ---------- boot ----------
@@ -117,7 +123,7 @@ async function boot() {
       if (/android|ios/.test(tg.platform) && tg.isVersionAtLeast?.('8.0')) tg.requestFullscreen();
       if (tg.isVersionAtLeast?.('7.7')) tg.disableVerticalSwipes();
       tg.setHeaderColor?.('#ffb347'); tg.setBackgroundColor?.('#f6e7d4');
-      tg.BackButton.onClick(() => { const mg = document.querySelector('.mg-x'); if (mg) mg.click(); else if ($('#sheet')?.classList.contains('on')) closeSheet(); });
+      tg.BackButton.onClick(() => { const mg = document.querySelector('.mg-x'); if (mg) mg.click(); else if ($('#sheet')?.classList.contains('on')) closeSheet(); else if (chat?.open) chat.hide(); });
     } catch { /* older Telegram clients */ }
     const u = tg.initDataUnsafe?.user; if (u) { S.tgName = u.first_name; if (!store.get() && u.language_code) S.lang = /^ru/.test(u.language_code) ? 'ru' : /^uz/.test(u.language_code) ? 'uz' : S.lang; }
     const cloud = await cloudLoad();
@@ -132,7 +138,7 @@ async function boot() {
   await preload(); bar.style.width = '100%';
   scene.setRoom('home', S.furn, S.plots);
   makePet(S.animal || 'cat');
-  buildHud(); bindInput();
+  buildHud(); bindInput(); setupNet();
   setTimeout(() => { $('#loading').style.opacity = 0; setTimeout(() => $('#loading').remove(), 400); }, 150);
   if (!S.animal) onboarding(); else { greet(); if (S.sleeping) goRoom('bed', true); }
   let last = performance.now();
@@ -175,6 +181,7 @@ function buildHud() {
     <button class="coins" id="coinbtn" aria-label="${t('coins')}"><span class="coin"></span><span id="coinn">0</span><span class="plus">${icon('plus')}</span></button>
   </div>
   <div class="side l">
+    <button class="round" data-a="chat" id="chatbtn" aria-label="${t('chat')}">${icon('chat')}<span class="lab">${t('chat')}</span></button>
     <button class="round" data-a="mood" aria-label="${t('mood')}">${icon('smile')}<span class="lab">${t('mood')}</span></button>
     <button class="round" data-a="hug" aria-label="hug">${icon('heart')}<span class="lab">${S.lang === 'ru' ? 'Обнять' : S.lang === 'en' ? 'Hug' : 'Quchoq'}</span></button>
     <button class="round" data-a="photo" aria-label="${t('photo')}">${icon('camera')}<span class="lab">${t('photo')}</span></button>
@@ -203,7 +210,7 @@ function buildHud() {
     let pt; b.addEventListener('pointerdown', () => { pt = setTimeout(() => b.classList.add('show'), 350); });
     ['pointerup', 'pointerleave'].forEach(e => b.addEventListener(e, () => { clearTimeout(pt); setTimeout(() => b.classList.remove('show'), 1200); }));
   });
-  refreshHud(); updateMeters(); renderTools();
+  refreshHud(); updateMeters(); renderTools(); refreshBadge(unreadN);
 }
 function refreshHud() {
   if (!$('#coinn')) return;
@@ -277,7 +284,7 @@ function goRoom(r, instant) {
     room = r; scene.tvOn = false; scene.setRoom(r, S.furn, S.plots); afterBuild();
     placePet(r);
     if (S.sleeping && r === 'bed') layInBed(true);
-    renderTools(); updateMeters();
+    renderTools(); updateMeters(); trackPresence();
     f.classList.remove('on');
     if (!S.sleeping) pet.play(pick(['wave', 'happyTap']));
     roomHint();
@@ -323,6 +330,7 @@ function toolAction(id) {
   }
 }
 function sideAction(a) {
+  if (a === 'chat') chat?.show();
   if (a === 'mood') openMood();
   if (a === 'hug') { if (S.sleeping) return; pet.play('hug'); say('hug'); need('happy', 6); addXp(2); haptic('medium'); }
   if (a === 'photo') takePhoto();
@@ -472,6 +480,7 @@ function petFx(k) {
   if (k === 'fire') scene.emit('fire', m.x, m.y + 10, 6, { vx: 0, vy: -90, jitter: 50, size: 30, life: 0.8 });
   if (k === 'snow') scene.emit('snow', top.x, top.y, 6, { spread: 70, vy: 30, size: 22, life: 1.6 });
   if (k === 'shake') scene.emit('drop', h.x, h.y + 40, 24, { spread: 60, vy: -120, jitter: 220, gravity: 600, size: 10, life: 0.9 });
+  if (k === 'mail') scene.emit('mail', top.x + 60, top.y, 1, { jitter: 0, vy: -30, size: 48, life: 1.6, spin: 0 });
   if (k === 'think') scene.emit('think', top.x + 50, top.y - 10, 1, { jitter: 0, vy: -10, size: 50, life: 1.8, spin: 0 });
 }
 
@@ -647,7 +656,7 @@ function sheet(title, body, onClose, short) {
   sh.onclick = e => { if (e.target === sh) closeSheet(); };
   return card;
 }
-function closeSheet() { const sh = $('#sheet'); sh.classList.remove('on'); try { tg?.BackButton.hide(); } catch { /* no back button */ } const c = sh._close; sh._close = null; c && c(); sound.play('click'); }
+function closeSheet() { const sh = $('#sheet'); sh.classList.remove('on'); try { if (!chat?.open) tg?.BackButton.hide(); } catch { /* no back button */ } const c = sh._close; sh._close = null; c && c(); sound.play('click'); }
 const coinTag = n => n ? `<span class="price"><span class="coin"></span>${n}</span>` : `<span class="price own">${t('free')}</span>`;
 const favMark = id => pet?.cfg.fav?.includes(id) ? `<img class="favm" alt="" src="${FX('heart')}">` : '';
 const foodPic = id => `<img alt="" src="${foodImg(id)}" ${FOOD[id].filter ? `style="filter:${FOOD[id].filter}"` : ''}>`;
@@ -776,7 +785,7 @@ function openDaily() {
 const moodFace = { happy: 'M8 14c2 3 6 3 8 0', sad: 'M8 16c2-3 6-3 8 0', tired: 'M8 15h8', angry: 'M8 16c2-2 6-2 8 0M7 8l3 1.5M17 8l-3 1.5', missing: 'M8 14c2 2 6 2 8 0', sleepy: 'M9 15h6', lonely: 'M9 15.5c1.5-1 4.5-1 6 0', excited: 'M7 13c2 4 8 4 10 0z', love: 'M8 14c2 3 6 3 8 0', bored: 'M9 15h6M14 15l2-1', shy: 'M9 14c1.5 1.5 4.5 1.5 6 0', worried: 'M8 16q2-2 4 0t4 0' };
 function openMood() {
   const card = sheet(`${icon('smile', 'style="width:26px;height:26px;color:var(--orange2)"')} ${t('mood')}`, `<div class="scroll"><div class="moods">${MOODS.map(m => `<button class="mood ${m.id === S.mood ? 'sel' : ''}" style="--c:${m.c}" data-m="${m.id}"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="${moodFace[m.id]}"/><path d="M9 9.5h.01M15 9.5h.01"/></svg></i>${esc(nm(m))}</button>`).join('')}</div></div>`);
-  card.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { S.mood = b.dataset.m; pet.mood = S.mood; save(); refreshHud(); sound.play(['sad', 'lonely', 'worried', 'tired'].includes(S.mood) ? 'sad' : S.mood === 'angry' ? 'annoyed' : 'happy'); if (S.mood === 'love') petFx('hearts'); if (S.mood === 'sad') pet.play('cry'); if (S.mood === 'sleepy' || S.mood === 'tired') pet.play('yawn'); if (S.mood === 'excited') pet.play('celebrate'); if (S.mood === 'angry') pet.play('annoyed'); if (S.mood === 'shy') pet.play('kiss'); closeSheet(); });
+  card.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { S.mood = b.dataset.m; pet.mood = S.mood; save(); refreshHud(); trackPresence(); sound.play(['sad', 'lonely', 'worried', 'tired'].includes(S.mood) ? 'sad' : S.mood === 'angry' ? 'annoyed' : 'happy'); if (S.mood === 'love') petFx('hearts'); if (S.mood === 'sad') pet.play('cry'); if (S.mood === 'sleepy' || S.mood === 'tired') pet.play('yawn'); if (S.mood === 'excited') pet.play('celebrate'); if (S.mood === 'angry') pet.play('annoyed'); if (S.mood === 'shy') pet.play('kiss'); closeSheet(); });
 }
 function openSettings() {
   const card = sheet(`${icon('gear', 'style="width:26px;height:26px;color:var(--orange2)"')} ${t('settings')}`, `<div class="scroll">
@@ -832,6 +841,44 @@ function onboarding(change) {
   render();
 }
 
+// ---------- partner link (chat, shared pet) ----------
+// net.init() runs in the background: a slow or broken backend never blocks the game.
+function setupNet() {
+  try { net = createNet(); } catch (e) { console.warn('net', e); net = null; }
+  chat = new Chat({
+    app, net, tg, icon, sound, toast, haptic, save, t, myName, setMyName, shareUrl, refreshBadge,
+    onPairChanged, onPartnerPet, onLove, onActivity, onIncoming, afterSend, actText,
+    get S() { return S; }, get startCode() { return startCode; }, get netError() { return netError; },
+  });
+  if (!net) return;
+  net.init().then(() => { netError = ''; trackPresence(); if (chat.open) chat.render(); })
+    .catch(e => { console.warn('net init failed', e); netError = t('e_net'); if (chat.open) chat.render(); });
+}
+function myName() { return S.myName || S.tgName || t('you'); }
+function setMyName(n) { n = String(n || '').trim().slice(0, 24); if (n && n !== S.myName) { S.myName = n; save(); } }
+function shareUrl(code) { return location.origin + location.pathname + '?pair=' + encodeURIComponent(code); }
+function refreshBadge(n) {
+  unreadN = n || 0; const b = $('#chatbtn'); if (!b) return;
+  b.querySelector('.badge')?.remove(); if (unreadN) b.insertAdjacentHTML('beforeend', `<span class="badge">${unreadN > 99 ? '99+' : unreadN}</span>`);
+}
+function trackPresence() { if (!net?.ready || !net.pair?.b) return; const m = MOODS.find(x => x.id === S.mood); net.track({ room, mood: S.mood, moodName: nm(m), sleeping: !!S.sleeping }); }
+function onPairChanged() { trackPresence(); }
+function onPartnerPet() { /* shared pet: see task 3 */ }
+function onLove(kind, who) {
+  const img = { hug: 'hugface', kiss: 'kiss', heart: 'heart' }[kind] || 'heart';
+  if (!chat?.open) toast(`<img src="${FX(img)}" alt="" style="width:34px;height:34px;vertical-align:middle"> ${esc(t('lovemsg_' + ({ hug: 1, kiss: 1, heart: 1 }[kind] ? kind : 'heart')).replace('{n}', who))}`, 2600);
+  haptic('medium'); sound.play('love'); need('happy', 3);
+  if (!S.sleeping && pet) { pet.play(kind === 'hug' ? 'hug' : kind === 'kiss' ? 'kiss' : 'reactLove'); petFx('hearts'); }
+}
+function actText(a, who) { return `${who}: ${a?.k || ''}`; }
+function onActivity(body, who) { let a = {}; try { a = JSON.parse(body); } catch { /* bad row */ } toast(esc(actText(a, who)), 2600); }
+function onIncoming(m, who) {
+  const body = m.kind === 'sticker' ? `<img src="${FX(/^e[0-9a-f]+$/.test(m.body) ? m.body : 'heart')}" alt="" style="width:34px;height:34px;vertical-align:middle">` : esc(String(m.body).slice(0, 60));
+  toast(`<b>${esc(who)}</b>: ${body}`, 3000); sound.play('pop'); haptic('light');
+  if (!S.sleeping && pet && !pet.busy()) pet.play('mail');
+}
+function afterSend() { need('happy', 1); }
+
 // ---------- frame ----------
 function frame(dt) {
   idleT += dt;
@@ -847,5 +894,5 @@ function frame(dt) {
   positionOverlays();
 }
 
-window.BIRGA = { get pet() { return pet; }, get scene() { return scene; }, get S() { return S; } };
+window.BIRGA = { get pet() { return pet; }, get scene() { return scene; }, get S() { return S; }, get net() { return net; }, get chat() { return chat; } };
 boot().catch(e => { console.error(e); const l = $('#loading'); if (l) l.querySelector('p').textContent = 'Xatolik: ' + e.message; });

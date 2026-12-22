@@ -45,6 +45,7 @@ export class Chat {
     if (this.open) this.appendMsg(m, true);
   }
   show() {
+    if (this.open) return;
     this.open = true; this.el.classList.add('on'); this.unread = 0; this.c.S.chatSeen = Date.now(); this.c.save(); this.c.refreshBadge(0);
     try { this.c.tg?.BackButton.show(); } catch { /* old client */ }
     this.render();
@@ -98,7 +99,16 @@ export class Chat {
   }
   bindHead() {
     this.el.querySelector('.cx').onclick = () => this.hide();
-    const m = this.el.querySelector('.cmenu'); if (m) m.onclick = async () => { if (m.dataset.sure) { try { await this.net.leavePair(); } catch (e) { this.err(e); } } else { m.dataset.sure = 1; this.c.toast(this.t('leaveConfirm'), 3000); setTimeout(() => delete m.dataset.sure, 3000); } };
+    const m = this.el.querySelector('.cmenu'); if (m) m.onclick = () => this.confirmLeave();
+  }
+  confirmLeave() {
+    this.el.querySelector('.cconfirm')?.remove();
+    const d = document.createElement('div'); d.className = 'cconfirm';
+    d.innerHTML = `<div class="cbox"><img src="${FX('e1f622')}" alt=""><p>${esc(this.t('leaveConfirm'))}</p><button class="btn red" id="lyes">${esc(this.t('leave'))}</button><button class="btn gray" id="lno">${esc(this.t('cancel'))}</button></div>`;
+    this.el.appendChild(d); this.c.sound.play('question');
+    d.querySelector('#lno').onclick = () => d.remove();
+    d.onclick = e => { if (e.target === d) d.remove(); };
+    d.querySelector('#lyes').onclick = async () => { d.remove(); try { await this.net.leavePair(); } catch (e) { this.err(e); } };
   }
   statusText() {
     if (Date.now() < this.typingUntil) return `<i class="dot on"></i>${this.t('typing')}`;
@@ -110,7 +120,7 @@ export class Chat {
   renderHead() { const s = this.el.querySelector('#cstat'); if (s && this.paired()) s.innerHTML = this.statusText(); }
   msgHtml(m) {
     const mine = m.sender === this.net.uid, who = mine ? this.me() : this.partnerName();
-    if (m.kind === 'act') { let a = {}; try { a = JSON.parse(m.body); } catch { /* bad row */ } return `<div class="sys act">${a.img ? `<img src="${a.img}" alt="">` : ''}${esc(this.c.actText(a, who))}<span>${hhmm(m.created_at)}</span></div>`; }
+    if (m.kind === 'act') { let a = {}; try { a = JSON.parse(m.body); } catch { /* bad row */ } const img = /^assets\/[\w/.-]+\.webp$/.test(a.img || '') ? a.img : ''; return `<div class="sys act">${img ? `<img src="${img}" alt="">` : ''}${esc(this.c.actText(a, who))}<span>${hhmm(m.created_at)}</span></div>`; }
     if (m.kind === 'love') return `<div class="sys love"><img src="${FX(LOVE[m.body] || 'heart')}" alt="">${esc(this.t('lovemsg_' + (LOVE[m.body] ? m.body : 'heart')).replace('{n}', who))}<span>${hhmm(m.created_at)}</span></div>`;
     if (m.kind === 'sticker') return `<div class="msg ${mine ? 'me' : ''} st"><img src="${FX(STICKERS.includes(m.body) ? m.body : 'heart')}" alt=""><span>${hhmm(m.created_at)}</span></div>`;
     return `<div class="msg ${mine ? 'me' : ''}"><p>${esc(m.body)}</p><span>${hhmm(m.created_at)}</span></div>`;
