@@ -90,3 +90,8 @@ URL parametrlari: `?net=local`, `?profile=x` (alohida saqlash), `?hour=0..23`, `
 o'zgaruvchisida ber. `window.BIRGA` = debug hook.
 
 Rasmlar: Microsoft Fluent Emoji (MIT); yangisi uchun npm `@lobehub/fluent-emoji-3d`.
+
+## v5: "Uy" (src/house.js)
+- The "Jonivor" tab is one shared home, not rooms: the shared pet plus both players' characters walk in one SVG room (viewBox 400x560, parts depth-sorted by base y). Care = tap an item in the bottom tray (food, bath, potty, sleep, play).
+- The old room view (main.js/scene.js rooms) stays only behind `?view=pet` for tests. The garden is a card on the "Biz" board (hub.js gardenCard).
+- `house.remote(a)` replays the partner's care action. Test: `node tools/house2.mjs <url> <out-prefix>`.

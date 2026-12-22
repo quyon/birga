@@ -1,6 +1,6 @@
 // BIRGA — 2D scene: rooms drawn in SVG + Fluent 3D emoji props (MIT), particles, Birga TV.
-import { mix } from './pet.js?v=4';
-import { FURNITURE, PLANTS, foodImg, FOOD } from './data.js?v=4';
+import { mix } from './pet.js?v=5';
+import { FURNITURE, PLANTS, foodImg, FOOD } from './data.js?v=5';
 
 const NS = 'http://www.w3.org/2000/svg';
 export const W = 400, H = 800;
@@ -31,7 +31,7 @@ const DRAW = { // each piece in a 100x100 box
   tree: (c, bare) => `<g ${LN}><path d="M44 96 l3 -34 h8 l3 34z" fill="#c98f5e"/><path d="M22 66 q-18 -3 -14 -20 q-4 -18 14 -21 q6 -19 28 -19 t28 19 q18 3 14 21 q4 17 -14 20 q-14 10 -28 4 q-14 6 -28 -4z" fill="${c}"/></g><path d="M26 34 q6 -10 16 -12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/><g ${bare ? 'display="none"' : ''} fill="#ff7f6b" ${LN}><circle cx="34" cy="50" r="5"/><circle cx="66" cy="40" r="5"/><circle cx="56" cy="58" r="5"/></g>`,
 };
 export const drawItem = o => `<svg viewBox="-3 -3 106 106" style="stroke:none">${DRAW[o.draw](o.c)}</svg>`;
-const piece = (o, x, y, w, extra = '') => o.draw ? `<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 100 100" overflow="visible" ${extra}>${DRAW[o.draw](o.c, o.bare)}</svg>` : img(furnImg(o.fx), x, y, w, w, `${extra} ${hueStyle(o)}`);
+export const piece = (o, x, y, w, extra = '') => o.draw ? `<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 100 100" overflow="visible" ${extra}>${DRAW[o.draw](o.c, o.bare)}</svg>` : img(furnImg(o.fx), x, y, w, w, `${extra} ${hueStyle(o)}`);
 
 // ---------- patterns ----------
 export function wallPattern(id, type, color) {

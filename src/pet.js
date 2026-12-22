@@ -448,6 +448,7 @@ const ACTIONS = {
   kiss: { dur: 1.4, sound: 'love', f: (P, k) => { P.eyeMode = 'closed'; P.mouth = 'kiss'; P.blush = 1; P.headRot += 8 * bump(k); }, at: [[0.4, 'fx:hearts']] },
   toilet: { dur: 2.4, f: (P, k) => { P.eyeMode = k < 0.6 ? 'squeeze' : 'happy'; P.mouth = k < 0.6 ? 'wavy' : 'smile'; P.sweat = k < 0.6 ? 1 : 0; } },
   rub: { dur: 0.8, loop: true, f: (P, k, t) => { P.eyeMode = 'happy'; P.mouth = 'smile'; P.blush = 1; P.headRot += Math.sin(t * 6) * 7; P.earL += 14; P.earR += 14; P.sy *= 1 - 0.02; } },
+  stroll: { dur: 0.52, loop: true, f: (P, k) => { const q = Math.sin(k * Math.PI * 2); P.y -= Math.abs(q) * 10; P.rot += q * 3.5; P.footL = Math.max(0, q) * 14; P.footR = Math.max(0, -q) * 14; P.armL += q * 20; P.armR += q * 20; } },
   groom: { dur: 2.2, f: (P, k, t) => { const w = env(k, 0.15, 0.15); P.armR = lerp(P.armR, -128, w) + Math.sin(t * 14) * 10 * w; P.headRot += 10 * w; P.mouth = 'lick'; P.eyeMode = 'happy'; P.headY += 4 * w; } },
   hop: { dur: 1.4, sound: 'jump', f: (P, k) => { const n = 3, ph = (k * n) % 1; P.y -= Math.sin(ph * Math.PI) * 26; P.sy *= 1 - (ph < 0.12 || ph > 0.88 ? 0.08 : -0.04); P.mouth = 'smileOpen'; P.eyeMode = 'happy'; P.earL -= 8; P.earR -= 8; } },
   sniff: { dur: 1.6, f: (P, k, t) => { const w = env(k, 0.15, 0.15); P.headY += 14 * w; P.headRot += Math.sin(t * 9) * 4 * w; P.lookY = 0.8; P.mouth = 'o'; P.earL -= 10 * w; P.earR -= 10 * w; } },

@@ -1,14 +1,15 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender, swatchSvg, drawItem } from './scene.js?v=4';
-import { Pet } from './pet.js?v=4';
-import { Sound } from './audio.js?v=4';
-import { runGame } from './games.js?v=4';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=4';
-import { NET_CONFIG } from './config.js?v=4';
-import { Chat } from './chat.js?v=4';
-import { Brain } from './brain.js?v=4';
-import { Hub } from './hub.js?v=4';
-import { FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, PLANTS, GROW_MS, T, LINES } from './data.js?v=4';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender, swatchSvg, drawItem } from './scene.js?v=5';
+import { Pet } from './pet.js?v=5';
+import { Sound } from './audio.js?v=5';
+import { runGame } from './games.js?v=5';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=5';
+import { NET_CONFIG } from './config.js?v=5';
+import { Chat } from './chat.js?v=5';
+import { Brain } from './brain.js?v=5';
+import { Hub } from './hub.js?v=5';
+import { House } from './house.js?v=5';
+import { FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, PLANTS, GROW_MS, T, LINES } from './data.js?v=5';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -114,7 +115,7 @@ function applyElapsed(now = Date.now()) {
 const app = $('#app'), hud = $('#hud'), stage = $('#stage');
 const sound = new Sound(); sound.sfx = S.settings.sound; sound.music = S.settings.music;
 let onbOpen = false, brain = null, falling = null;
-let net = null, chat = null, hub = null, netError = '', unreadN = 0, startCode = null;
+let net = null, chat = null, hub = null, house = null, netError = '', unreadN = 0, startCode = null;
 // shared pet state: server snapshot + local deltas not yet confirmed
 const shared = { on: false, pet: null, at: 0, skew: 0, pending: {}, inflight: null, set: null, init: null, timer: 0, initTimer: 0 };
 let scene, pet, room = 'home', foods = [], dragging = null, tool = null, showerOn = false, hintTimer, bubbleTimer, idleT = 0, lastTap = [], musicOn = false, tvOn = false, previewFurn = null, cursor = null;
@@ -151,7 +152,7 @@ async function boot() {
   let last = performance.now();
   const loop = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; frame(dt); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
-  setInterval(() => { applyElapsed(); updateMeters(); updateNeeds(); growPlots(); save(); if (scene.stale() && canAct()) { scene.setRoom(room, S.furn, S.plots); afterBuild(); } }, 10000);
+  setInterval(() => { applyElapsed(); updateMeters(); updateNeeds(); growPlots(); if (hub?.open && !hub.busyDom?.()) hub.render(); save(); if (scene.stale() && canAct()) { scene.setRoom(room, S.furn, S.plots); afterBuild(); } }, 10000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { applyElapsed(); updateMeters(); } });
 }
 // warm the image cache so rooms appear complete
@@ -360,8 +361,25 @@ function openMore() {
   card.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { closeSheet(); sideAction(b.dataset.m); });
 }
 // ---------- "Biz" board and pet view ----------
-function goHub(silent) { if (!hub || hub.open) return; brain?.interrupt(); stopMusic(); if (tvOn) setTv(false); if (!silent) sound.play('tab'); hub.show(); backBtn(false); }
-function goPet(r) { if (!hub?.open) return; hub.hide(); backBtn(true); sound.play('tab'); if (r && r !== room && !(S.sleeping && r !== 'bed')) goRoom(r); else if (!S.sleeping) pet.play('wave'); }
+function goHub(silent) { if (!hub || hub.open) return; house?.hide(); brain?.interrupt(); stopMusic(); if (tvOn) setTv(false); if (!silent) sound.play('tab'); hub.show(); backBtn(false); }
+function goPet(cat) { if (!house || house.open) return; hub?.hide(); chat?.open && chat.hide(); sound.play('tab'); house.show(cat || undefined); backBtn(true); }
+const line = k => pick(LINES[k]?.[S.lang] || LINES[k]?.uz || ['']);
+function houseMenu(x) {
+  if (x === 'coins' || x === 'games') openGames();
+  if (x === 'shop') openFoodShop();
+  if (x === 'gift') openDaily();
+  if (x === 'wear') openWardrobe();
+  if (x === 'furn') { room = 'home'; openFurniture(); }
+  if (x === 'photo') takePhoto();
+  if (x === 'invite') chat?.show();
+}
+function setAsleep(on) { // bedtime and waking from the house: same effects as in the old bedroom
+  if (on === !!S.sleeping) return;
+  if (on) { S.sleeping = Date.now(); S.lampOn = false; sharedSet({ sleeping: S.sleeping, lampOn: false }); sendAct('sleep', { img: FX('zzz') }); addXp(4); }
+  else { const min = (Date.now() - S.sleeping) / 60000; S.sleeping = null; S.lampOn = true; sharedSet({ sleeping: null, lampOn: true }); sendAct('wake', { img: FX('sun') }); if (min > 1) addXp(10); }
+  save(); trackPresence();
+}
+function waterPot(i) { const p = S.plots[i]; if (!p?.needsWater) return; p.needsWater = false; p.wateredAt = Date.now(); need('happy', 2); addXp(3); sound.play('grow'); haptic('light'); save(); }
 function backBtn(on) { try { on ? tg?.BackButton.show() : tg?.BackButton.hide(); } catch { /* old client */ } }
 function stopMusic() { if (musicOn) { musicOn = false; sound.stopMusic(); pet?.stop('dance'); renderTools(); } }
 
@@ -738,7 +756,7 @@ function sheet(title, body, onClose, short) {
   sh.onclick = e => { if (e.target === sh) closeSheet(); };
   return card;
 }
-function closeSheet() { const sh = $('#sheet'); sh.classList.remove('on'); if (!chat?.open) backBtn(!!hub && !hub.open && !onbOpen); const c = sh._close; sh._close = null; c && c(); sound.play('click'); }
+function closeSheet() { const sh = $('#sheet'); sh.classList.remove('on'); if (!chat?.open) backBtn(!!hub && !hub.open && !onbOpen); const c = sh._close; sh._close = null; c && c(); sound.play('click'); house?.render(); if (hub?.open) hub.render(); }
 const coinTag = n => n ? `<span class="price"><span class="coin"></span>${n}</span>` : `<span class="price own">${t('free')}</span>`;
 const favMark = id => pet?.cfg.fav?.includes(id) ? `<img class="favm" alt="" src="${FX('heart')}">` : '';
 const foodPic = id => `<img alt="" src="${foodImg(id)}" ${FOOD[id].filter ? `style="filter:${FOOD[id].filter}"` : ''}>`;
@@ -784,17 +802,17 @@ function furnOptions(def) {
   return def.items;
 }
 const ownedFurn = id => S.owned.furn.includes(id);
-function previewFurnTo(val) { const F = structuredClone(S.furn); F[furnRoom][furnSlot] = val; scene.setRoom(room, F, S.plots); afterBuild(); if (tvOn) scene.setTv(true); }
-function restoreFurn() { scene.setRoom(room, S.furn, S.plots); afterBuild(); if (tvOn) scene.setTv(true); }
+function previewFurnTo(val) { const F = structuredClone(S.furn); F[furnRoom][furnSlot] = val; house?.setFurn(F.home); scene.setRoom(room, F, S.plots); afterBuild(); if (tvOn) scene.setTv(true); }
+function restoreFurn() { house?.setFurn(null); scene.setRoom(room, S.furn, S.plots); afterBuild(); if (tvOn) scene.setTv(true); }
 function renderFurn() {
   const slots = FURNITURE[furnRoom]; const def = slots.find(s => s.slot === furnSlot); const opts = furnOptions(def);
   const cur = S.furn[furnRoom][furnSlot]; const sel = furnPreview ?? cur;
   const card = sheet(`${icon('sofa', 'style="width:26px;height:26px;color:var(--orange2)"')} ${t('furniture')} · ${t(furnRoom)}`,
     `<div class="tabs">${slots.map(s => `<button data-s="${s.slot}" class="${s.slot === furnSlot ? 'on' : ''}">${nm(s.label)}</button>`).join('')}</div>
-     <div class="scroll"><div class="grid">${opts.map(o => { const own = !o.price || ownedFurn(furnRoom + ':' + o.id); return `<button class="item ${o.id === sel ? 'sel' : ''}" data-o="${esc(o.id)}">${furnSwatch(o)}<span class="nm">${o.id === cur ? t('equipped') : ''}</span>${own ? `<span class="price own">${o.id === cur ? '' : t('owned')}</span>` : coinTag(o.price)}</button>`; }).join('')}</div></div>
+     <div class="scroll"><div class="grid">${opts.map(o => { const own = !o.price || ownedFurn(furnRoom + ':' + o.id); return `<button class="item ${o.id === sel ? 'sel' : ''}" data-o="${esc(o.id)}">${furnSwatch(o)}<span class="nm">${o.id === cur ? t('placed') : ''}</span>${own ? `<span class="price own">${o.id === cur ? '' : t('owned')}</span>` : coinTag(o.price)}</button>`; }).join('')}</div></div>
      <div class="cta"><button class="btn gray" id="fundo">${t('undo')}</button><button class="btn green" id="fbuy"></button></div>`, () => { if (furnPreview && furnPreview !== S.furn[furnRoom][furnSlot]) restoreFurn(); furnPreview = null; }, true);
   const o = opts.find(x => x.id === sel); const own = !o?.price || ownedFurn(furnRoom + ':' + sel);
-  const btn = card.querySelector('#fbuy'); btn.innerHTML = sel === cur ? t('equipped') : own ? t('apply') : `${t('buy')} <span class="coin"></span>${o.price}`; btn.disabled = sel === cur;
+  const btn = card.querySelector('#fbuy'); btn.innerHTML = sel === cur ? t('placed') : own ? t('apply') : `${t('buy')} <span class="coin"></span>${o.price}`; btn.disabled = sel === cur;
   btn.onclick = () => {
     if (!own) { if (S.coins < o.price) { sound.play('error'); toast(t('notEnough')); return; } S.coins -= o.price; S.owned.furn.push(furnRoom + ':' + sel); sound.play('buy'); toast(t('bought')); }
     S.prevFurn = { room: furnRoom, slot: furnSlot, id: cur };
@@ -884,9 +902,9 @@ function openSettings() {
   card.querySelector('#chpet').onclick = () => { closeSheet(); onboarding(true); };
   const rb = card.querySelector('#reset'); rb.onclick = () => { if (rb.dataset.sure) { try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ } location.reload(); } else { rb.dataset.sure = 1; rb.textContent = t('confirmReset'); } };
 }
-async function takePhoto() {
+async function takePhoto() { const src = house?.open ? house : scene;
   sound.play('click'); const f = $('#fade'); f.style.background = '#fff'; f.classList.add('on'); setTimeout(() => { f.classList.remove('on'); f.style.background = ''; }, 120);
-  let url = ''; try { url = await scene.photo(2); } catch (e) { console.warn('photo failed', e); }
+  let url = ''; try { url = await scene.photo.call(src, 2); } catch (e) { console.warn('photo failed', e); }
   sheet(t('photo'), `<div class="scroll photo">${url ? `<img alt="" src="${url}">` : ''}</div><p style="text-align:center;font-weight:700;color:#8a6a54;margin:8px 0 0">${S.lang === 'ru' ? 'Нажмите и удерживайте фото, чтобы сохранить' : S.lang === 'en' ? 'Press and hold the photo to save it' : 'Saqlash uchun suratni bosib turing'}</p>`);
   pet.play('wave');
 }
@@ -933,6 +951,7 @@ function setupNet() {
   hub = new Hub({
     app, tg, icon, sound, toast, haptic, save, t, myName, sheet, closeSheet, goPet, lines: LINES, net: () => net,
     partnerName: () => chat?.partnerName() || '', unread: () => unreadN, goChat: () => chat?.show(), settings: openSettings,
+    goHub, garden: { def: k => PLANTS.find(p => p.id === k), ms: GROW_MS, tap: plotTap, water: waterPot },
     setMood: m => { S.mood = m; pet.mood = m; save(); refreshHud(); trackPresence(); sound.play('pop'); }, reward: () => { addXp(3); sound.play('happy'); },
     get S() { return S; },
   });
@@ -940,8 +959,15 @@ function setupNet() {
   chat = new Chat({
     app, net, tg, icon, sound, toast, haptic, save, t, myName, setMyName, shareUrl, refreshBadge,
     onPairChanged, onPartnerPet, onLove, onActivity, onIncoming, afterSend, actText,
-    onHide: () => { backBtn(!!hub && !hub.open && !onbOpen); if (hub?.open) hub.render(); },
+    onHide: () => { backBtn(!!hub && !hub.open && !onbOpen); if (hub?.open) hub.render(); house?.render(); },
     get S() { return S; }, get startCode() { return startCode; }, get netError() { return netError; },
+  });
+  house = new House({
+    app, icon, sound, toast, haptic, save, t, need, line, tvInfo, hub: () => hub, chat: () => chat, pet: () => pet, hour: () => scene.hour(), menu: houseMenu, sleep: () => setAsleep(true), wake: () => setAsleep(false), act: sendAct,
+    partnerName: () => chat?.partnerName() || '', online: () => !!net?.partnerPresence?.(), giftReady: dailyReady, poke: () => hub.act('poke'),
+    level: () => { const n = levelOf(S.xp), a = lvlXp(n); return { n, k: (S.xp - a) / (lvlXp(n + 1) - a) }; },
+    reward: (xp, coins) => { S.coins += coins; addXp(xp); }, pay: n => { if (S.coins < n) { sound.play('error'); toast(t('notEnough')); return false; } S.coins -= n; save(); refreshHud(); return true; },
+    get S() { return S; },
   });
   if (!net) return;
   net.on('pair', p => { if (p?.id + '|' + p?.b !== hub._pid) { hub._pid = p?.id + '|' + p?.b; hub.onPair(); } });
@@ -972,7 +998,7 @@ function maybeInvite() {
   chat.show();
 }
 function refreshBadge(n) {
-  unreadN = n || 0; if (hub?.open) hub.render(); const b = $('#chatbtn'); if (!b) return;
+  unreadN = n || 0; if (hub?.open) hub.render(); house?.render(); const b = $('#chatbtn'); if (!b) return;
   b.querySelector('.badge')?.remove(); if (unreadN) b.insertAdjacentHTML('beforeend', `<span class="badge">${unreadN > 99 ? '99+' : unreadN}</span>`);
 }
 function trackPresence() { if (!net?.ready || !net.pair?.b) return; const m = MOODS.find(x => x.id === S.mood); net.track({ room, mood: S.mood, moodName: nm(m), sleeping: !!S.sleeping }); }
@@ -1050,7 +1076,7 @@ function onPairChanged(p) {
   } else if (shared.on) { Object.assign(shared, { on: false, pet: null, pending: {}, inflight: null, set: null, init: null }); save(); }
   trackPresence();
 }
-function onPartnerPet(p, at) { adoptPet(p, at); }
+function onPartnerPet(p, at) { adoptPet(p, at); house?.render(); }
 function onLove(kind, who) {
   const img = { hug: 'hugface', kiss: 'kiss', heart: 'heart' }[kind] || 'heart';
   if (!chat?.open) toast(`<img src="${FX(img)}" alt="" style="width:34px;height:34px;vertical-align:middle"> ${esc(t('lovemsg_' + ({ hug: 1, kiss: 1, heart: 1 }[kind] ? kind : 'heart')).replace('{n}', who))}`, 2600);
@@ -1065,6 +1091,7 @@ function onActivity(body, who) {
   let a = {}; try { a = JSON.parse(body); } catch { /* bad row */ }
   const img = /^assets\/[\w/.-]+\.webp$/.test(a.img || '') ? `<img src="${a.img}" alt="" style="width:30px;height:30px;vertical-align:middle"> ` : '';
   if (!chat?.open) toast(img + esc(actText(a, who)), 2600);
+  if (house?.open) return house.remote(a);
   if (!pet || S.sleeping || onbOpen) return;
   if (a.k === 'feed') { pet.play('chew'); setTimeout(() => pet.play(pet.cfg.fav?.includes(a.f) ? 'reactLove' : 'reactYum'), 1300); }
   if (a.k === 'wash') { pet.play('shake'); setTimeout(() => pet.play('celebrate'), 1100); }
@@ -1097,6 +1124,7 @@ function hatch(a, name, done) {
 // ---------- frame ----------
 function frame(dt) {
   idleT += dt;
+  if (house?.open) { house.update(dt); return; }
   if (hub?.open) { hub.update(dt); return; } // the board covers the room: nothing to draw there
   pet.update(dt); scene.update(dt);
   if (bigTv) bigTv.update(dt);
@@ -1109,5 +1137,5 @@ function frame(dt) {
   positionOverlays();
 }
 
-window.BIRGA = { get pet() { return pet; }, get scene() { return scene; }, get S() { return S; }, get net() { return net; }, get chat() { return chat; }, get shared() { return shared; }, get startCode() { return startCode; }, get brain() { return brain; }, get hub() { return hub; }, goHub, goPet, get falling() { return falling; }, need, flushPet, goRoom, startSleep, wakeUp };
+window.BIRGA = { get pet() { return pet; }, get scene() { return scene; }, get S() { return S; }, get net() { return net; }, get chat() { return chat; }, get shared() { return shared; }, get startCode() { return startCode; }, get brain() { return brain; }, get hub() { return hub; }, get house() { return house; }, goHub, goPet, get falling() { return falling; }, need, flushPet, goRoom, startSleep, wakeUp };
 boot().catch(e => { console.error(e); const l = $('#loading'); if (l) l.querySelector('p').textContent = 'Xatolik: ' + e.message; });

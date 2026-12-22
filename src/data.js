@@ -237,7 +237,7 @@ export const T = {
   uz: {
     home: 'Uy', kitchen: 'Oshxona', bath: 'Hammom', bed: 'Yotoqxona', garden: 'Bog‘',
     level: 'Daraja', coins: 'Tanga', shop: 'Do‘kon', fridge: 'Muzlatkich', furniture: 'Mebel', wardrobe: 'Kiyimlar', games: 'O‘yinlar', mood: 'Kayfiyat', gift: 'Sovg‘a', settings: 'Sozlamalar', photo: 'Surat',
-    buy: 'Sotib olish', apply: 'Qo‘yish', owned: 'Sizda bor', equipped: 'Kiyilgan', free: 'Bepul', close: 'Yopish', back: 'Orqaga', play: 'O‘ynash', again: 'Yana', reset: 'Asliga qaytarish', undo: 'Bekor qilish',
+    buy: 'Sotib olish', apply: 'Qo‘yish', owned: 'Sizda bor', equipped: 'Kiyilgan', placed: 'Turibdi', free: 'Bepul', close: 'Yopish', back: 'Orqaga', play: 'O‘ynash', again: 'Yana', reset: 'Asliga qaytarish', undo: 'Bekor qilish',
     notEnough: 'Tanga yetmaydi — mini-o‘yin o‘ynab ishlang!', bought: 'Sotib olindi!', fridgeEmpty: 'Muzlatkich bo‘sh. Do‘kondan ovqat oling!',
     soap: 'Sovun', shower: 'Dush', towel: 'Sochiq', toilet: 'Hojatxona', sleep: 'Uxlash', wake: 'Uyg‘otish', lamp: 'Chiroq', ball: 'Koptok', music: 'Musiqa', tv: 'Televizor', water: 'Sug‘orish', seeds: 'Urug‘', harvest: 'Hosil',
     hunger: 'Ochlik', happy: 'Xursandlik', hygiene: 'Tozalik', energy: 'Energiya',
@@ -266,7 +266,7 @@ export const T = {
   ru: {
     home: 'Дом', kitchen: 'Кухня', bath: 'Ванная', bed: 'Спальня', garden: 'Сад',
     level: 'Уровень', coins: 'Монеты', shop: 'Магазин', fridge: 'Холодильник', furniture: 'Мебель', wardrobe: 'Гардероб', games: 'Игры', mood: 'Настроение', gift: 'Подарок', settings: 'Настройки', photo: 'Фото',
-    buy: 'Купить', apply: 'Поставить', owned: 'Есть', equipped: 'Надето', free: 'Бесплатно', close: 'Закрыть', back: 'Назад', play: 'Играть', again: 'Ещё', reset: 'Сбросить', undo: 'Отменить',
+    buy: 'Купить', apply: 'Поставить', owned: 'Есть', equipped: 'Надето', placed: 'Стоит', free: 'Бесплатно', close: 'Закрыть', back: 'Назад', play: 'Играть', again: 'Ещё', reset: 'Сбросить', undo: 'Отменить',
     notEnough: 'Не хватает монет — сыграйте в мини-игру!', bought: 'Куплено!', fridgeEmpty: 'Холодильник пуст. Купите еду в магазине!',
     soap: 'Мыло', shower: 'Душ', towel: 'Полотенце', toilet: 'Туалет', sleep: 'Спать', wake: 'Разбудить', lamp: 'Лампа', ball: 'Мяч', music: 'Музыка', tv: 'Телевизор', water: 'Полить', seeds: 'Семена', harvest: 'Урожай',
     hunger: 'Сытость', happy: 'Радость', hygiene: 'Чистота', energy: 'Энергия',
@@ -295,7 +295,7 @@ export const T = {
   en: {
     home: 'Home', kitchen: 'Kitchen', bath: 'Bathroom', bed: 'Bedroom', garden: 'Garden',
     level: 'Level', coins: 'Coins', shop: 'Shop', fridge: 'Fridge', furniture: 'Furniture', wardrobe: 'Wardrobe', games: 'Games', mood: 'Mood', gift: 'Gift', settings: 'Settings', photo: 'Photo',
-    buy: 'Buy', apply: 'Place', owned: 'Owned', equipped: 'Wearing', free: 'Free', close: 'Close', back: 'Back', play: 'Play', again: 'Again', reset: 'Reset', undo: 'Undo',
+    buy: 'Buy', apply: 'Place', owned: 'Owned', equipped: 'Wearing', placed: 'Placed', free: 'Free', close: 'Close', back: 'Back', play: 'Play', again: 'Again', reset: 'Reset', undo: 'Undo',
     notEnough: 'Not enough coins — play a mini-game!', bought: 'Bought!', fridgeEmpty: 'The fridge is empty. Buy food in the shop!',
     soap: 'Soap', shower: 'Shower', towel: 'Towel', toilet: 'Toilet', sleep: 'Sleep', wake: 'Wake up', lamp: 'Lamp', ball: 'Ball', music: 'Music', tv: 'TV', water: 'Water', seeds: 'Seeds', harvest: 'Harvest',
     hunger: 'Food', happy: 'Fun', hygiene: 'Clean', energy: 'Energy',
