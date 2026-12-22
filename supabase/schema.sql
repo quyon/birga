@@ -34,7 +34,8 @@ drop policy if exists pairs_update on public.pairs;
 create policy pairs_update on public.pairs for update to authenticated using ((select auth.uid()) in (a, b)) with check ((select auth.uid()) in (a, b));
 revoke all on public.pairs from anon, authenticated;
 grant select on public.pairs to authenticated;
-grant update (pet, pet_at, a_name, b_name) on public.pairs to authenticated;
+-- the pet is written only through pet_apply() (below), so two players never overwrite each other
+grant update (a_name, b_name) on public.pairs to authenticated;
 
 drop policy if exists messages_select on public.messages;
 create policy messages_select on public.messages for select to authenticated
@@ -89,6 +90,70 @@ create or replace function public.leave_pair() returns void language plpgsql sec
 begin
   delete from public.pairs where auth.uid() in (a, b);
 end $$;
+
+-- shared pet --------------------------------------------------------------------------------
+-- pairs.pet = the pet as it was at pairs.pet_at. Needs decay at fixed rates (same numbers as
+-- decayNeeds() in src/net.js), so clients compute the live value themselves. Clients send deltas
+-- ({"needs":{"hunger":20}}) and field changes; this function locks the row, decays, adds, saves.
+create or replace function public.pet_fields(src jsonb) returns jsonb language plpgsql immutable set search_path = public as $$
+declare o jsonb := '{}'; k text;
+begin
+  if src is null or jsonb_typeof(src) <> 'object' then return o; end if;
+  if src->>'animal' in ('cat', 'bunny', 'panda', 'puppy', 'bear', 'fox', 'koala', 'chick') then o := o || jsonb_build_object('animal', src->>'animal'); end if;
+  if jsonb_typeof(src->'petName') = 'string' and btrim(src->>'petName') <> '' then o := o || jsonb_build_object('petName', left(btrim(src->>'petName'), 16)); end if;
+  if jsonb_typeof(src->'outfit') = 'object' then
+    o := o || jsonb_build_object('outfit', (select jsonb_object_agg(k2, case when jsonb_typeof(src->'outfit'->k2) = 'string' then to_jsonb(left(src->'outfit'->>k2, 24)) else '"none"'::jsonb end) from unnest(array['hat', 'glasses', 'shirt', 'neck']) k2));
+  end if;
+  if src ? 'sleeping' then o := o || jsonb_build_object('sleeping', case when jsonb_typeof(src->'sleeping') = 'number' and (src->>'sleeping')::float8 > 0 then src->'sleeping' else 'null'::jsonb end); end if;
+  if jsonb_typeof(src->'lampOn') = 'boolean' then o := o || jsonb_build_object('lampOn', src->'lampOn'); end if;
+  return o;
+end $$;
+
+create or replace function public.pet_decay(n jsonb, hours float8, sleeping boolean, lamp boolean) returns jsonb language plpgsql immutable set search_path = public as $$
+declare o jsonb := '{}'; k text; v float8; h float8 := least(72, greatest(0, coalesce(hours, 0)));
+  floors jsonb := '{"hunger":12,"happy":15,"hygiene":12,"energy":10}'; rates jsonb := '{"hunger":6,"happy":4,"hygiene":3.5,"energy":4}'; defs jsonb := '{"hunger":72,"happy":80,"hygiene":70,"energy":85}';
+begin
+  foreach k in array array['hunger', 'happy', 'hygiene', 'energy'] loop
+    v := case when jsonb_typeof(n->k) = 'number' then (n->>k)::float8 else (defs->>k)::float8 end;
+    v := least(100, greatest(0, v));
+    if k = 'energy' and sleeping then v := least(100, v + (case when lamp then 8 else 30 end) * h);
+    elsif v > (floors->>k)::float8 then v := greatest((floors->>k)::float8, v - (rates->>k)::float8 * h);
+    end if;
+    o := o || jsonb_build_object(k, v);
+  end loop;
+  return o;
+end $$;
+
+create or replace function public.pet_apply(p_delta jsonb default '{}', p_set jsonb default '{}', p_init jsonb default null) returns public.pairs language plpgsql security definer set search_path = public as $$
+declare r public.pairs; np jsonb; nd jsonb; k text; d float8; v float8;
+begin
+  if auth.uid() is null then raise exception 'auth'; end if;
+  if octet_length(coalesce(p_delta, '{}')::text) + octet_length(coalesce(p_set, '{}')::text) + octet_length(coalesce(p_init, '{}')::text) > 4000 then raise exception 'too_big'; end if;
+  select * into r from public.pairs where auth.uid() in (a, b) and b is not null order by created_at desc limit 1 for update;
+  if not found then raise exception 'not_found'; end if;
+  if r.pet is not null and jsonb_typeof(r.pet->'needs') = 'object' then
+    np := r.pet;
+    nd := public.pet_decay(r.pet->'needs', extract(epoch from now() - coalesce(r.pet_at, now())) / 3600, coalesce((r.pet->>'sleeping')::float8, 0) > 0, coalesce((r.pet->>'lampOn')::boolean, true));
+  else
+    if p_init is null then raise exception 'no_pet'; end if;
+    np := public.pet_fields(p_init);
+    nd := public.pet_decay(p_init->'needs', 0, false, true);
+  end if;
+  foreach k in array array['hunger', 'happy', 'hygiene', 'energy'] loop
+    if jsonb_typeof(p_delta->'needs'->k) = 'number' then
+      d := least(100, greatest(-100, (p_delta->'needs'->>k)::float8));
+      v := least(100, greatest(0, (nd->>k)::float8 + d));
+      nd := nd || jsonb_build_object(k, v);
+    end if;
+  end loop;
+  nd := (select jsonb_object_agg(key, round(value::text::numeric, 2)) from jsonb_each(nd));
+  np := np || public.pet_fields(p_set) || jsonb_build_object('needs', nd, 'by', auth.uid(), 'v', coalesce((np->>'v')::int, 0) + 1);
+  update public.pairs set pet = np, pet_at = now() where id = r.id returning * into r;
+  return r;
+end $$;
+
+revoke all on function public.pet_apply(jsonb, jsonb, jsonb) from public, anon;
+grant execute on function public.pet_apply(jsonb, jsonb, jsonb) to authenticated;
 
 revoke all on function public.create_pair(text) from public, anon;
 revoke all on function public.join_pair(text, text) from public, anon;

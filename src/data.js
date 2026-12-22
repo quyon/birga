@@ -261,6 +261,7 @@ export const T = {
     love_hug: 'Quchoq', love_kiss: 'O‘pich', love_heart: 'Yurak',
     lovemsg_hug: '{n} sizni quchoqladi', lovemsg_kiss: '{n} sizga o‘pich yubordi', lovemsg_heart: '{n} sizga yurak yubordi',
     e_net: 'Aloqa xatosi. Internetni tekshirib, qayta urinib ko‘ring.', e_not_found: 'Bunday kod topilmadi', e_own_code: 'Bu o‘zingizning kodingiz', e_full: 'Bu juftlik allaqachon to‘lgan', e_already_paired: 'Siz allaqachon juftlikdasiz', e_rate_limit: 'Juda tez! Biroz kuting.',
+    act_feed: '{n} jonivorni boqdi: {f}', act_wash: '{n} jonivorni cho‘miltirdi', act_sleep: '{n} jonivorni uxlatdi', act_wake: '{n} jonivorni uyg‘otdi', act_other: '{n} jonivor bilan o‘ynadi', sharedPet: 'Jonivoringiz endi ikkalangizniki!',
   },
   ru: {
     home: 'Дом', kitchen: 'Кухня', bath: 'Ванная', bed: 'Спальня', garden: 'Сад',
@@ -289,6 +290,7 @@ export const T = {
     love_hug: 'Обнять', love_kiss: 'Поцелуй', love_heart: 'Сердце',
     lovemsg_hug: '{n} обнимает вас', lovemsg_kiss: '{n} посылает вам поцелуй', lovemsg_heart: '{n} посылает вам сердце',
     e_net: 'Ошибка связи. Проверьте интернет и попробуйте ещё раз.', e_not_found: 'Такой код не найден', e_own_code: 'Это ваш собственный код', e_full: 'Эта пара уже заполнена', e_already_paired: 'Вы уже в паре', e_rate_limit: 'Слишком быстро! Подождите немного.',
+    act_feed: '{n} покормил(а) питомца: {f}', act_wash: '{n} искупал(а) питомца', act_sleep: '{n} уложил(а) питомца спать', act_wake: '{n} разбудил(а) питомца', act_other: '{n} поиграл(а) с питомцем', sharedPet: 'Теперь питомец у вас общий!',
   },
   en: {
     home: 'Home', kitchen: 'Kitchen', bath: 'Bathroom', bed: 'Bedroom', garden: 'Garden',
@@ -317,6 +319,7 @@ export const T = {
     love_hug: 'Hug', love_kiss: 'Kiss', love_heart: 'Heart',
     lovemsg_hug: '{n} hugged you', lovemsg_kiss: '{n} sent you a kiss', lovemsg_heart: '{n} sent you a heart',
     e_net: 'Connection error. Check your internet and try again.', e_not_found: 'No such code', e_own_code: 'That’s your own code', e_full: 'This pair is already full', e_already_paired: 'You are already in a pair', e_rate_limit: 'Too fast! Wait a moment.',
+    act_feed: '{n} fed the pet: {f}', act_wash: '{n} gave the pet a bath', act_sleep: '{n} put the pet to bed', act_wake: '{n} woke the pet up', act_other: '{n} played with the pet', sharedPet: 'Your pet now belongs to both of you!',
   },
 };
 

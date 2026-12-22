@@ -3,7 +3,7 @@ import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender, swatchSvg } from './scene.j
 import { Pet } from './pet.js';
 import { Sound } from './audio.js';
 import { runGame } from './games.js';
-import { createNet } from './net.js';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js';
 import { Chat } from './chat.js';
 import { FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, PLANTS, GROW_MS, T, LINES } from './data.js';
 
@@ -98,21 +98,20 @@ const lvlXp = l => 60 * (l - 1) * l;
 const levelOf = xp => { let l = 1; while (xp >= lvlXp(l + 1)) l++; return l; };
 let awayHours = 0;
 function applyElapsed(now = Date.now()) {
+  if (shared.pet) { S.needs = sharedNeeds(); S.last = now; return; } // shared pet: computed from the pair row
   const h = clamp((now - (S.last || now)) / 3600000, 0, 72);
   if (h <= 0) return;
-  const N = S.needs;
-  N.hunger = Math.max(12, N.hunger - 6 * h);
-  N.happy = Math.max(15, N.happy - 4 * h);
-  N.hygiene = Math.max(12, N.hygiene - 3.5 * h);
-  if (S.sleeping) N.energy = Math.min(100, N.energy + (S.lampOn ? 8 : 30) * h);
-  else N.energy = Math.max(10, N.energy - 4 * h);
+  S.needs = decayNeeds(S.needs, h, S.sleeping, S.lampOn);
   S.last = now;
 }
 
 // ---------- globals ----------
 const app = $('#app'), hud = $('#hud'), stage = $('#stage');
 const sound = new Sound(); sound.sfx = S.settings.sound; sound.music = S.settings.music;
+let onbOpen = false;
 let net = null, chat = null, netError = '', unreadN = 0, startCode = null;
+// shared pet state: server snapshot + local deltas not yet confirmed
+const shared = { on: false, pet: null, at: 0, skew: 0, pending: {}, inflight: null, set: null, init: null, timer: 0, initTimer: 0 };
 let scene, pet, room = 'home', foods = [], dragging = null, tool = null, showerOn = false, hintTimer, bubbleTimer, idleT = 0, lastTap = [], musicOn = false, tvOn = false, previewFurn = null, cursor = null;
 
 // ---------- boot ----------
@@ -271,7 +270,11 @@ function addXp(n) {
   const before = levelOf(S.xp); S.xp += n; const after = levelOf(S.xp); save(); refreshHud();
   if (after > before) { sound.play('levelup'); haptic('success'); pet.play('celebrate'); const h = pet.point('top'); scene.emit('star', h.x, h.y, 14, { spread: 80, size: 30 }); toast(`<div style="font-size:22px">${t('levelUp')} ${after}</div><div class="price" style="justify-content:center"><span class="coin"></span>+100</div>`, 3000); addCoins(100); }
 }
-function need(k, d) { S.needs[k] = clamp(S.needs[k] + d, 0, 100); updateMeters(); save(); }
+function need(k, d, quiet) {
+  const before = S.needs[k]; S.needs[k] = clamp(before + d, 0, 100);
+  if (shared.on) { shared.pending[k] = (shared.pending[k] || 0) + S.needs[k] - before; schedulePush(); }
+  if (!quiet) { updateMeters(); save(); }
+}
 
 // ---------- rooms ----------
 function goRoom(r, instant) {
@@ -542,6 +545,7 @@ function eat(f) {
       if (fav) { need('happy', 8); addCoins(6, scene.toScreen(m.x, m.y)); }
       if (S.needs.hunger > 95) setTimeout(() => say('full'), 2600);
       addXp(4); if (pet.need === 'hungry') { addCoins(8); pet.need = null; }
+      sendAct('feed', { f: f.id, img: foodImg(f.id) });
       if (S.bladder > 60) setTimeout(() => say(t('wantsToilet')), 3600);
       save(); renderTools();
       setTimeout(() => { if (room === 'kitchen') { S.plates = S.plates.filter(id => S.fridge[id] > 0); setupPlates(); } }, 1400);
@@ -576,7 +580,7 @@ function showerTick(dt) {
   if (rinsed && !pet.foamCount() && soaped.size) finishWash();
 }
 function finishWash() {
-  need('hygiene', 25 + soaped.size * 12); addXp(10); addCoins(10 + soaped.size * 3);
+  need('hygiene', 25 + soaped.size * 12); addXp(10); addCoins(10 + soaped.size * 3); sendAct('wash', { img: FX('soap') });
   pet.play('celebrate'); const h = pet.point('head'); scene.emit('sparkle', h.x, h.y, 10, { spread: 90, size: 28 }); hint(t('dragTowel')); tool = 'towel'; renderTools(); soaped.clear(); pet.setDirty(0);
 }
 function goToilet() {
@@ -595,7 +599,7 @@ function startSleep() {
   if (S.sleeping) return;
   if (room !== 'bed') { goRoom('bed'); setTimeout(startSleep, 450); return; }
   pet.play('yawn'); sound.play('yawn');
-  setTimeout(() => { pet.play('jump'); setTimeout(() => { S.sleeping = Date.now(); save(); layInBed(false); }, 450); }, 1500);
+  setTimeout(() => { pet.play('jump'); setTimeout(() => { S.sleeping = Date.now(); save(); layInBed(false); sharedSet({ sleeping: S.sleeping }); sendAct('sleep', { img: FX('zzz') }); }, 450); }, 1500);
 }
 function layInBed() {
   pet.walk = null; pet.x = 205; pet.s = 0.58; pet.y = 470 + 255 * pet.s; pet.face = 1; pet.visible = true;
@@ -604,14 +608,14 @@ function layInBed() {
 }
 function wakeUp() {
   if (!S.sleeping) return;
-  const slept = (Date.now() - S.sleeping) / 60000; S.sleeping = null;
+  const slept = (Date.now() - S.sleeping) / 60000; S.sleeping = null; sharedSet({ sleeping: null }); sendAct('wake', { img: FX('sun') });
   scene.setBlanket(false); pet.stop('sleep'); placePet('bed'); pet.play('yawn');
   if (slept > 1) { addXp(10); toast(`${t('energy')}: ${Math.round(S.needs.energy)}%`); }
   if (!S.lampOn) toggleLamp(true);
   save(); renderTools(); hint('');
 }
 function toggleLamp(silent) {
-  S.lampOn = !S.lampOn; scene.setLamp(S.lampOn); sound.play('lamp'); haptic('light'); save(); renderTools();
+  S.lampOn = !S.lampOn; scene.setLamp(S.lampOn); sound.play('lamp'); haptic('light'); save(); renderTools(); sharedSet({ lampOn: S.lampOn });
   if (silent === true) return;
   if (S.sleeping) {
     if (S.lampOn) { pet.play(pick(['peek', 'hideBlanket', 'annoyed'])); say('light'); }
@@ -742,7 +746,7 @@ function openWardrobe() {
      <div class="cta"><button class="btn green" id="wbuy"></button></div>`, () => { liftPet(false); if (wearPreview !== null) { pet.setOutfit(S.outfit, shirts); wearPreview = null; } }, true);
   const it = def.items.find(x => x.id === sel); const own = !it.price || S.owned.wear.includes(wearSlot + ':' + sel) || defaultWear(wearSlot, sel);
   const btn = card.querySelector('#wbuy'); btn.innerHTML = sel === cur ? t('equipped') : own ? t('apply') : `${t('buy')} <span class="coin"></span>${it.price}`; btn.disabled = sel === cur;
-  btn.onclick = () => { if (!own) { if (S.coins < it.price) { sound.play('error'); toast(t('notEnough')); return; } S.coins -= it.price; S.owned.wear.push(wearSlot + ':' + sel); sound.play('buy'); } S.outfit[wearSlot] = sel; wearPreview = null; save(); refreshHud(); pet.play('celebrate'); say('happy'); openWardrobe(); };
+  btn.onclick = () => { if (!own) { if (S.coins < it.price) { sound.play('error'); toast(t('notEnough')); return; } S.coins -= it.price; S.owned.wear.push(wearSlot + ':' + sel); sound.play('buy'); } S.outfit[wearSlot] = sel; wearPreview = null; save(); sharedSet({ outfit: S.outfit }); refreshHud(); pet.play('celebrate'); say('happy'); openWardrobe(); };
   card.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (wearPreview !== null) pet.setOutfit(S.outfit, shirts); wearPreview = null; wearSlot = b.dataset.s; sound.play('tab'); openWardrobe(); });
   card.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { wearPreview = b.dataset.o; pet.setOutfit({ ...S.outfit, [wearSlot]: wearPreview }, shirts); pet.play('happyTap'); sound.play('click'); openWardrobe(); });
 }
@@ -818,7 +822,8 @@ function openSeeds(i) {
 function onboarding(change) {
   let idx = Math.max(0, ANIMALS.findIndex(a => a.id === (S.animal || 'cat')));
   hud.style.display = 'none';
-  const el = document.createElement('div'); el.className = 'onb'; app.appendChild(el);
+  const el = document.createElement('div'); el.className = 'onb'; app.appendChild(el); onbOpen = true;
+  const done = el.remove.bind(el); el.remove = () => { onbOpen = false; done(); };
   if (room !== 'home') { room = 'home'; scene.setRoom('home', S.furn, S.plots); }
   const render = () => {
     const a = ANIMALS[idx];
@@ -834,6 +839,7 @@ function onboarding(change) {
       const changed = S.animal !== a.id; S.animal = a.id; S.petName = name; S.mood = 'happy';
       if (changed) S.outfit = { hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...(a.outfit || {}) };
       save(); makePet(a.id); el.remove(); hud.style.display = ''; buildHud(); greet(); sound.play('yay');
+      sharedSet({ animal: S.animal, petName: S.petName, outfit: S.outfit });
     };
   };
   const previewPet = a => { if (pet) pet.destroy(); pet = new Pet(a, scene.petLayer); pet.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...(a.outfit || {}) }, WARDROBE.find(w => w.slot === 'shirt').items); placePet('home'); pet.y = 560; pet.s = 0.66; pet.on('sound', n => soundFor(n)); pet.on('fx', k => petFx(k)); pet.play('wave'); };
@@ -862,16 +868,98 @@ function refreshBadge(n) {
   b.querySelector('.badge')?.remove(); if (unreadN) b.insertAdjacentHTML('beforeend', `<span class="badge">${unreadN > 99 ? '99+' : unreadN}</span>`);
 }
 function trackPresence() { if (!net?.ready || !net.pair?.b) return; const m = MOODS.find(x => x.id === S.mood); net.track({ room, mood: S.mood, moodName: nm(m), sleeping: !!S.sleeping }); }
-function onPairChanged() { trackPresence(); }
-function onPartnerPet() { /* shared pet: see task 3 */ }
+// ---- shared pet ----
+function petSnapshot() { return { animal: S.animal || 'cat', petName: S.petName || ANIMALS.find(a => a.id === (S.animal || 'cat')).name, outfit: S.outfit, sleeping: S.sleeping || null, lampOn: S.lampOn, needs: { ...S.needs } }; }
+function sharedNeeds() {
+  const p = shared.pet, n = decayNeeds(p.needs, (Date.now() + shared.skew - shared.at) / 3600000, p.sleeping, p.lampOn);
+  for (const k of NEED_KEYS) n[k] = clamp(n[k] + (shared.pending[k] || 0) + (shared.inflight?.[k] || 0), 0, 100);
+  return n;
+}
+function schedulePush(now) {
+  if (now) { clearTimeout(shared.timer); shared.timer = setTimeout(flushPet, 0); }
+  else if (!shared.timer) shared.timer = setTimeout(flushPet, 3000);
+}
+async function flushPet() {
+  shared.timer = 0;
+  if (!shared.on || !net?.ready) return;
+  if (shared.inflight) return schedulePush();
+  if (!shared.pet && !shared.init) return; // waiting for the pair's pet: keep deltas
+  const delta = {}; let any = false;
+  for (const k of NEED_KEYS) if (Math.abs(shared.pending[k] || 0) >= 0.01) { delta[k] = Math.round(shared.pending[k] * 100) / 100; any = true; }
+  const set = shared.set, init = shared.init;
+  if (!any && !set && !init) return;
+  shared.inflight = delta; shared.pending = {}; shared.set = null; shared.init = null;
+  try {
+    const row = await net.applyPet({ needs: delta }, set || {}, init);
+    shared.inflight = null;
+    if (row?.pet_at) shared.skew = Date.parse(row.pet_at) - Date.now();
+    adoptPet(row.pet, row.pet_at);
+  } catch (e) {
+    console.warn('pet sync', e.message);
+    for (const k in delta) shared.pending[k] = (shared.pending[k] || 0) + delta[k];
+    shared.set = set ? { ...set, ...(shared.set || {}) } : shared.set; shared.init = init; shared.inflight = null;
+    if (!shared.timer) shared.timer = setTimeout(flushPet, 5000);
+  }
+}
+function sharedSet(o) { if (!shared.on) return; shared.set = { ...(shared.set || {}), ...o }; schedulePush(true); }
+function sendAct(k, extra) { if (!net?.ready || !net.pair?.b) return; net.send('act', JSON.stringify({ k, ...extra })).catch(e => console.warn('act', e.message)); }
+// take the pair row's pet as the truth, keep our unconfirmed changes on top
+function adoptPet(p, at) {
+  if (!p?.needs || !shared.on) return;
+  if (shared.pet && (p.v || 0) < (shared.pet.v || 0)) return; // older than what we have
+  const first = !shared.pet;
+  shared.pet = p; shared.at = Date.parse(at) || Date.now();
+  const f = { ...p, ...(shared.set || {}) };
+  const animalChanged = f.animal && f.animal !== S.animal;
+  const outfitChanged = f.outfit && JSON.stringify(f.outfit) !== JSON.stringify(S.outfit);
+  const wasSleeping = !!S.sleeping, lampWas = S.lampOn;
+  if (f.animal) S.animal = f.animal;
+  if (f.petName) S.petName = f.petName;
+  if (f.outfit) S.outfit = { hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...f.outfit };
+  S.sleeping = f.sleeping || null; if (typeof f.lampOn === 'boolean') S.lampOn = f.lampOn;
+  S.needs = sharedNeeds(); save();
+  if (!pet || !scene || onbOpen) return;
+  if (animalChanged) makePet(S.animal); else if (outfitChanged) pet.setOutfit(S.outfit, WARDROBE.find(w => w.slot === 'shirt').items);
+  if (lampWas !== S.lampOn) scene.setLamp(S.lampOn);
+  if (wasSleeping !== !!S.sleeping && !animalChanged) {
+    if (S.sleeping) { if (room === 'bed') layInBed(); else { pet.visible = false; } }
+    else { scene.setBlanket(false); pet.stop('sleep'); placePet(room); pet.play('yawn'); }
+  }
+  if (first) toast(esc(t('sharedPet')), 2600);
+  refreshHud(); updateMeters(); renderTools();
+}
+function onPairChanged(p) {
+  clearTimeout(shared.initTimer);
+  if (p?.b) {
+    if (!shared.on) Object.assign(shared, { on: true, pet: null, pending: {}, inflight: null, set: null, init: null });
+    if (p.pet?.needs) adoptPet(p.pet, p.pet_at);
+    else if (!shared.pet) {
+      // the inviter's pet becomes the shared one; the joiner starts it only if the inviter stays away
+      const start = () => { if (shared.on && !shared.pet && !shared.init) { shared.init = petSnapshot(); schedulePush(true); } };
+      if (p.a === net.uid) start(); else shared.initTimer = setTimeout(start, 15000);
+    }
+  } else if (shared.on) { Object.assign(shared, { on: false, pet: null, pending: {}, inflight: null, set: null, init: null }); save(); }
+  trackPresence();
+}
+function onPartnerPet(p, at) { adoptPet(p, at); }
 function onLove(kind, who) {
   const img = { hug: 'hugface', kiss: 'kiss', heart: 'heart' }[kind] || 'heart';
   if (!chat?.open) toast(`<img src="${FX(img)}" alt="" style="width:34px;height:34px;vertical-align:middle"> ${esc(t('lovemsg_' + ({ hug: 1, kiss: 1, heart: 1 }[kind] ? kind : 'heart')).replace('{n}', who))}`, 2600);
   haptic('medium'); sound.play('love'); need('happy', 3);
   if (!S.sleeping && pet) { pet.play(kind === 'hug' ? 'hug' : kind === 'kiss' ? 'kiss' : 'reactLove'); petFx('hearts'); }
 }
-function actText(a, who) { return `${who}: ${a?.k || ''}`; }
-function onActivity(body, who) { let a = {}; try { a = JSON.parse(body); } catch { /* bad row */ } toast(esc(actText(a, who)), 2600); }
+function actText(a, who) {
+  const k = ['feed', 'wash', 'sleep', 'wake'].includes(a?.k) ? a.k : 'other';
+  return t('act_' + k).replace('{n}', who).replace('{f}', a?.f && FOOD[a.f] ? nm(FOOD[a.f].name) : '');
+}
+function onActivity(body, who) {
+  let a = {}; try { a = JSON.parse(body); } catch { /* bad row */ }
+  const img = /^assets\/[\w/.-]+\.webp$/.test(a.img || '') ? `<img src="${a.img}" alt="" style="width:30px;height:30px;vertical-align:middle"> ` : '';
+  if (!chat?.open) toast(img + esc(actText(a, who)), 2600);
+  if (!pet || S.sleeping || onbOpen) return;
+  if (a.k === 'feed') { pet.play('chew'); setTimeout(() => pet.play(pet.cfg.fav?.includes(a.f) ? 'reactLove' : 'reactYum'), 1300); }
+  if (a.k === 'wash') { pet.play('shake'); setTimeout(() => pet.play('celebrate'), 1100); }
+}
 function onIncoming(m, who) {
   const body = m.kind === 'sticker' ? `<img src="${FX(/^e[0-9a-f]+$/.test(m.body) ? m.body : 'heart')}" alt="" style="width:34px;height:34px;vertical-align:middle">` : esc(String(m.body).slice(0, 60));
   toast(`<b>${esc(who)}</b>: ${body}`, 3000); sound.play('pop'); haptic('light');
@@ -885,7 +973,7 @@ function frame(dt) {
   pet.update(dt); scene.update(dt);
   if (bigTv) bigTv.update(dt);
   showerTick(dt); waterTick();
-  if (S.sleeping && room === 'bed' && !S.lampOn) { if (Math.random() < dt * 0.8) { const h = pet.point('top'); scene.emit('z', h.x + 40, h.y + 20, 1, { vx: 30, vy: -40, jitter: 6, size: 34, life: 2.2, grow: 0.5, spin: 0 }); } S.needs.energy = Math.min(100, S.needs.energy + dt * 0.5); }
+  if (S.sleeping && room === 'bed' && !S.lampOn) { if (Math.random() < dt * 0.8) { const h = pet.point('top'); scene.emit('z', h.x + 40, h.y + 20, 1, { vx: 30, vy: -40, jitter: 6, size: 34, life: 2.2, grow: 0.5, spin: 0 }); } need('energy', dt * 0.5, true); }
   if (musicOn && Math.random() < dt * 2) { const h = pet.point('top'); scene.emit('note', h.x, h.y, 1, { spread: 90, size: 28, life: 1.6 }); }
   if (tvOn) { need('happy', dt * 0.05); if (Math.random() < dt * 0.05 && !pet.busy()) { pet.play(pick(['laugh', 'happyTap', 'reactLove'])); say('tv'); } }
   if (pet.dirty > 0.5 && Math.random() < dt * 0.6) { const h = pet.point('head'); scene.emit('fly', h.x, h.y - 40, 1, { spread: 80, vx: 0, vy: -20, jitter: 60, size: 22, life: 1.8, spin: 0 }); }
@@ -894,5 +982,5 @@ function frame(dt) {
   positionOverlays();
 }
 
-window.BIRGA = { get pet() { return pet; }, get scene() { return scene; }, get S() { return S; }, get net() { return net; }, get chat() { return chat; } };
+window.BIRGA = { get pet() { return pet; }, get scene() { return scene; }, get S() { return S; }, get net() { return net; }, get chat() { return chat; }, get shared() { return shared; }, need, flushPet, goRoom, startSleep, wakeUp };
 boot().catch(e => { console.error(e); const l = $('#loading'); if (l) l.querySelector('p').textContent = 'Xatolik: ' + e.message; });

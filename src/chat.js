@@ -16,7 +16,7 @@ export class Chat {
     n.on('typing', () => { this.typingUntil = Date.now() + 3000; this.renderHead(); setTimeout(() => this.renderHead(), 3100); });
     n.on('presence', () => this.renderHead());
     n.on('left', () => { this.c.toast(this.t('partnerLeft')); this.render(); });
-    n.on('pet', pet => this.c.onPartnerPet(pet));
+    n.on('pet', (pet, at) => this.c.onPartnerPet(pet, at));
   }
   t(k) { return this.c.t(k); }
   me() { return this.c.myName(); }

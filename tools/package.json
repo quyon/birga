@@ -1,0 +1,10 @@
+{
+  "name": "birga-tools",
+  "private": true,
+  "type": "module",
+  "description": "Test scripts for BIRGA (headless Chrome and PGlite). Not part of the game.",
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "puppeteer-core": "^24.0.0"
+  }
+}
