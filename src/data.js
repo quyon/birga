@@ -251,6 +251,16 @@ export const T = {
     lightsOff: 'Chiroqni o‘chiring', sleeping: 'Uxlayapti…', tapFood: 'Ovqatni og‘ziga suring yoki bosing',
     profile: 'Profil', you: 'Siz',
     channel: 'Kanal', bigscreen: 'Katta ekran', ch_aqua: 'Akvarium', ch_space: 'Koinot', ch_nature: 'Tabiat', ch_cartoon: 'Multfilm', ch_us: 'Biz kanali', fav: 'Sevimli', favNote: 'Sevimli taomi — ko‘proq xursand qiladi', together: 'Birga', days: 'kun', tvHint: 'Ekranni bosing — kanal almashadi',
+    // partner chat
+    chat: 'Chat', chatSoon: 'Chat tez orada', chatSoonD: 'Sherigingiz bilan yozishish uchun server hali ulanmagan. Keyingi yangilanishda ishga tushadi.',
+    connecting: 'Ulanmoqda…', pairTitle: 'Sherigingiz bilan bog‘laning', pairDesc: 'Kod yarating va uni sherigingizga yuboring — yoki uning kodini kiriting. Shunda jonivoringiz ikkalangizniki bo‘ladi.',
+    yourName: 'Ismingiz', makeCode: 'Kod yaratish', or: 'yoki', enterCode: '6 belgili kod', joinCode: 'Qo‘shilish',
+    codeReady: 'Kodingiz tayyor!', codeDesc: 'Shu kodni sherigingizga yuboring. U kodni kiritishi bilan chat ochiladi.', share: 'Telegram orqali yuborish', copy: 'Nusxa olish', copied: 'Nusxa olindi!', cancel: 'Bekor qilish', waiting: 'Sherigingiz kutilmoqda…',
+    shareText: 'Keling, BIRGA’da birga jonivor boqamiz! Mening kodim: {code}', partner: 'Sherik', partnerLeft: 'Sherigingiz juftlikdan chiqdi', online: 'Onlayn', typing: 'yozmoqda…', sayHi: 'Birinchi bo‘lib salom yozing!', typeMsg: 'Xabar yozing…', stickers: 'Stikerlar',
+    leaveConfirm: 'Juftlikdan chiqilsinmi? Sherigingiz bilan aloqa uziladi va BARCHA xabarlar ikkalangizda ham butunlay o‘chadi. Buni qaytarib bo‘lmaydi.', leave: 'Chiqish va o‘chirish',
+    love_hug: 'Quchoq', love_kiss: 'O‘pich', love_heart: 'Yurak',
+    lovemsg_hug: '{n} sizni quchoqladi', lovemsg_kiss: '{n} sizga o‘pich yubordi', lovemsg_heart: '{n} sizga yurak yubordi',
+    e_net: 'Aloqa xatosi. Internetni tekshirib, qayta urinib ko‘ring.', e_not_found: 'Bunday kod topilmadi', e_own_code: 'Bu o‘zingizning kodingiz', e_full: 'Bu juftlik allaqachon to‘lgan', e_already_paired: 'Siz allaqachon juftlikdasiz', e_rate_limit: 'Juda tez! Biroz kuting.',
   },
   ru: {
     home: 'Дом', kitchen: 'Кухня', bath: 'Ванная', bed: 'Спальня', garden: 'Сад',
@@ -269,6 +279,16 @@ export const T = {
     lightsOff: 'Выключите свет', sleeping: 'Спит…', tapFood: 'Перетащите еду ко рту или нажмите',
     profile: 'Профиль', you: 'Вы',
     channel: 'Канал', bigscreen: 'Большой экран', ch_aqua: 'Аквариум', ch_space: 'Космос', ch_nature: 'Природа', ch_cartoon: 'Мультик', ch_us: 'Наш канал', fav: 'Любимое', favNote: 'Любимая еда — радует сильнее', together: 'Вместе', days: 'дн.', tvHint: 'Нажмите на экран — сменится канал',
+    // partner chat
+    chat: 'Чат', chatSoon: 'Чат скоро', chatSoonD: 'Сервер для переписки с партнёром ещё не подключён. Он заработает в следующем обновлении.',
+    connecting: 'Подключение…', pairTitle: 'Свяжитесь с партнёром', pairDesc: 'Создайте код и отправьте партнёру — или введите его код. Тогда питомец станет общим.',
+    yourName: 'Ваше имя', makeCode: 'Создать код', or: 'или', enterCode: 'Код из 6 символов', joinCode: 'Присоединиться',
+    codeReady: 'Ваш код готов!', codeDesc: 'Отправьте этот код партнёру. Как только он его введёт, откроется чат.', share: 'Отправить в Telegram', copy: 'Копировать', copied: 'Скопировано!', cancel: 'Отмена', waiting: 'Ждём партнёра…',
+    shareText: 'Давай вместе растить питомца в BIRGA! Мой код: {code}', partner: 'Партнёр', partnerLeft: 'Партнёр вышел из пары', online: 'В сети', typing: 'печатает…', sayHi: 'Напишите первым!', typeMsg: 'Сообщение…', stickers: 'Стикеры',
+    leaveConfirm: 'Выйти из пары? Связь с партнёром прервётся, и ВСЕ сообщения будут навсегда удалены у вас обоих. Это нельзя отменить.', leave: 'Выйти и удалить',
+    love_hug: 'Обнять', love_kiss: 'Поцелуй', love_heart: 'Сердце',
+    lovemsg_hug: '{n} обнимает вас', lovemsg_kiss: '{n} посылает вам поцелуй', lovemsg_heart: '{n} посылает вам сердце',
+    e_net: 'Ошибка связи. Проверьте интернет и попробуйте ещё раз.', e_not_found: 'Такой код не найден', e_own_code: 'Это ваш собственный код', e_full: 'Эта пара уже заполнена', e_already_paired: 'Вы уже в паре', e_rate_limit: 'Слишком быстро! Подождите немного.',
   },
   en: {
     home: 'Home', kitchen: 'Kitchen', bath: 'Bathroom', bed: 'Bedroom', garden: 'Garden',
@@ -287,6 +307,16 @@ export const T = {
     lightsOff: 'Turn off the light', sleeping: 'Sleeping…', tapFood: 'Drag food to the mouth or tap it',
     profile: 'Profile', you: 'You',
     channel: 'Channel', bigscreen: 'Big screen', ch_aqua: 'Aquarium', ch_space: 'Space', ch_nature: 'Nature', ch_cartoon: 'Cartoon', ch_us: 'Our channel', fav: 'Favourite', favNote: 'Favourite food makes your pet extra happy', together: 'Together', days: 'days', tvHint: 'Tap the screen to switch channels',
+    // partner chat
+    chat: 'Chat', chatSoon: 'Chat is coming soon', chatSoonD: 'The server for chatting with your partner isn’t connected yet. It will arrive in the next update.',
+    connecting: 'Connecting…', pairTitle: 'Connect with your partner', pairDesc: 'Create a code and send it to your partner — or enter theirs. Then your pet belongs to both of you.',
+    yourName: 'Your name', makeCode: 'Create code', or: 'or', enterCode: '6-character code', joinCode: 'Join',
+    codeReady: 'Your code is ready!', codeDesc: 'Send this code to your partner. The chat opens as soon as they enter it.', share: 'Send via Telegram', copy: 'Copy', copied: 'Copied!', cancel: 'Cancel', waiting: 'Waiting for your partner…',
+    shareText: 'Let’s raise a pet together in BIRGA! My code: {code}', partner: 'Partner', partnerLeft: 'Your partner left the pair', online: 'Online', typing: 'typing…', sayHi: 'Be the first to say hi!', typeMsg: 'Message…', stickers: 'Stickers',
+    leaveConfirm: 'Leave the pair? You will be disconnected from your partner and ALL messages will be deleted for both of you forever. This cannot be undone.', leave: 'Leave and delete',
+    love_hug: 'Hug', love_kiss: 'Kiss', love_heart: 'Heart',
+    lovemsg_hug: '{n} hugged you', lovemsg_kiss: '{n} sent you a kiss', lovemsg_heart: '{n} sent you a heart',
+    e_net: 'Connection error. Check your internet and try again.', e_not_found: 'No such code', e_own_code: 'That’s your own code', e_full: 'This pair is already full', e_already_paired: 'You are already in a pair', e_rate_limit: 'Too fast! Wait a moment.',
   },
 };
 
