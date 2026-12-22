@@ -56,8 +56,9 @@ export class Chat {
     if (!this.net) { this.el.innerHTML = `${this.headHtml(this.t('chat'))}<div class="pairbox"><img src="${FX('chat')}" alt=""><h3>${this.t('chatSoon')}</h3><p>${this.t('chatSoonD')}</p></div>`; return this.bindHead(); }
     if (!this.net.ready) { this.el.innerHTML = `${this.headHtml(this.t('chat'))}<div class="pairbox"><img src="${FX('chat')}" alt=""><h3>${this.t('connecting')}</h3><p>${this.c.netError ? esc(this.c.netError) : ''}</p></div>`; return this.bindHead(); }
     const p = this.net.pair;
-    if (!p) {
-      this.el.innerHTML = `${this.headHtml(this.t('chat'))}<div class="pairbox"><img src="${FX('love')}" alt=""><h3>${this.t('pairTitle')}</h3><p>${this.t('pairDesc')}</p>
+    const invited = this.c.startCode && !p?.b && p?.code !== this.c.startCode;
+    if (!p || invited) {
+      this.el.innerHTML = `${this.headHtml(this.t('chat'))}<div class="pairbox"><img src="${FX('love')}" alt=""><h3>${this.t('pairTitle')}</h3><p>${this.t(invited ? 'inviteHint' : 'pairDesc')}</p>
         <label>${this.t('yourName')}</label><input class="name" id="pname" maxlength="24" value="${esc(this.me())}">
         <button class="btn" id="mkcode">${icon('plus', 'style="width:22px;height:22px;color:#fff"')} ${this.t('makeCode')}</button>
         <div class="or">${this.t('or')}</div>
@@ -67,6 +68,7 @@ export class Chat {
       const name = () => (this.el.querySelector('#pname').value.trim() || this.me()).slice(0, 24);
       this.el.querySelector('#mkcode').onclick = async () => { this.c.setMyName(name()); try { await this.net.createPair(name()); this.c.sound.play('gift'); } catch (e) { this.err(e); } };
       this.el.querySelector('#join').onclick = async () => { const code = this.el.querySelector('#jcode').value.trim(); if (code.length < 4) return this.err(new Error('not_found')); this.c.setMyName(name()); try { await this.net.joinPair(code, name()); this.c.sound.play('yay'); this.c.haptic('success'); } catch (e) { this.err(e); } };
+      if (invited) this.el.querySelector('#join').classList.add('pulse');
       return;
     }
     if (!p.b) {

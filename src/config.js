@@ -3,4 +3,7 @@
 export const NET_CONFIG = {
   url: '',
   key: '',
+  // Telegram direct link of the Mini App (BotFather -> /newapp), e.g. 'https://t.me/birga_bot/app'.
+  // When set, invite links open the game inside Telegram with startapp=pair_<code>.
+  tgApp: '',
 };

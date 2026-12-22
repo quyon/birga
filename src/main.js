@@ -4,6 +4,7 @@ import { Pet } from './pet.js';
 import { Sound } from './audio.js';
 import { runGame } from './games.js';
 import { createNet, decayNeeds, NEED_KEYS } from './net.js';
+import { NET_CONFIG } from './config.js';
 import { Chat } from './chat.js';
 import { FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, PLANTS, GROW_MS, T, LINES } from './data.js';
 
@@ -128,6 +129,7 @@ async function boot() {
     const cloud = await cloudLoad();
     if (cloud && (cloud.last || 0) > (S.last || 0)) S = normalize(cloud);
   }
+  startCode = readStartCode();
   awayHours = (Date.now() - (S.last || Date.now())) / 3600000;
   applyElapsed();
   const bar = $('#lbar'); bar.style.width = '40%';
@@ -839,7 +841,7 @@ function onboarding(change) {
       const changed = S.animal !== a.id; S.animal = a.id; S.petName = name; S.mood = 'happy';
       if (changed) S.outfit = { hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...(a.outfit || {}) };
       save(); makePet(a.id); el.remove(); hud.style.display = ''; buildHud(); greet(); sound.play('yay');
-      sharedSet({ animal: S.animal, petName: S.petName, outfit: S.outfit });
+      sharedSet({ animal: S.animal, petName: S.petName, outfit: S.outfit }); setTimeout(maybeInvite, 600);
     };
   };
   const previewPet = a => { if (pet) pet.destroy(); pet = new Pet(a, scene.petLayer); pet.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...(a.outfit || {}) }, WARDROBE.find(w => w.slot === 'shirt').items); placePet('home'); pet.y = 560; pet.s = 0.66; pet.on('sound', n => soundFor(n)); pet.on('fx', k => petFx(k)); pet.play('wave'); };
@@ -857,12 +859,31 @@ function setupNet() {
     get S() { return S; }, get startCode() { return startCode; }, get netError() { return netError; },
   });
   if (!net) return;
-  net.init().then(() => { netError = ''; trackPresence(); if (chat.open) chat.render(); })
+  net.init().then(() => { netError = ''; trackPresence(); if (chat.open) chat.render(); maybeInvite(); })
     .catch(e => { console.warn('net init failed', e); netError = t('e_net'); if (chat.open) chat.render(); });
 }
 function myName() { return S.myName || S.tgName || t('you'); }
 function setMyName(n) { n = String(n || '').trim().slice(0, 24); if (n && n !== S.myName) { S.myName = n; save(); } }
-function shareUrl(code) { return location.origin + location.pathname + '?pair=' + encodeURIComponent(code); }
+function shareUrl(code) {
+  if (/^https:\/\/t\.me\/\w+\/\w+$/.test(NET_CONFIG.tgApp || '')) return `${NET_CONFIG.tgApp}?startapp=pair_${code}`;
+  return location.origin + location.pathname + '?pair=' + encodeURIComponent(code);
+}
+// invite: ?pair=CODE on the web, startapp=pair_CODE inside Telegram (start_param)
+function readStartCode() {
+  const raw = QS.get('pair') || tg?.initDataUnsafe?.start_param || QS.get('tgWebAppStartParam') || '';
+  const m = String(raw).trim().match(/^(?:pair_?)?([0-9a-f]{6})$/i);
+  return m ? m[1].toUpperCase() : null;
+}
+function clearInvite() {
+  startCode = null;
+  if (QS.has('pair')) { QS.delete('pair'); try { history.replaceState(null, '', location.pathname + (QS.toString() ? '?' + QS : '') + location.hash); } catch { /* ignore */ } }
+}
+function maybeInvite() {
+  if (!startCode || !net?.ready || onbOpen || !chat) return;
+  const p = net.pair;
+  if (p?.b || p?.code === startCode) { clearInvite(); return; } // already paired, or my own code
+  chat.show();
+}
 function refreshBadge(n) {
   unreadN = n || 0; const b = $('#chatbtn'); if (!b) return;
   b.querySelector('.badge')?.remove(); if (unreadN) b.insertAdjacentHTML('beforeend', `<span class="badge">${unreadN > 99 ? '99+' : unreadN}</span>`);
@@ -931,6 +952,7 @@ function adoptPet(p, at) {
 function onPairChanged(p) {
   clearTimeout(shared.initTimer);
   if (p?.b) {
+    if (startCode) clearInvite();
     if (!shared.on) Object.assign(shared, { on: true, pet: null, pending: {}, inflight: null, set: null, init: null });
     if (p.pet?.needs) adoptPet(p.pet, p.pet_at);
     else if (!shared.pet) {
@@ -982,5 +1004,5 @@ function frame(dt) {
   positionOverlays();
 }
 
-window.BIRGA = { get pet() { return pet; }, get scene() { return scene; }, get S() { return S; }, get net() { return net; }, get chat() { return chat; }, get shared() { return shared; }, need, flushPet, goRoom, startSleep, wakeUp };
+window.BIRGA = { get pet() { return pet; }, get scene() { return scene; }, get S() { return S; }, get net() { return net; }, get chat() { return chat; }, get shared() { return shared; }, get startCode() { return startCode; }, need, flushPet, goRoom, startSleep, wakeUp };
 boot().catch(e => { console.error(e); const l = $('#loading'); if (l) l.querySelector('p').textContent = 'Xatolik: ' + e.message; });
