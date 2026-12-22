@@ -6,6 +6,7 @@ import { runGame } from './games.js';
 import { createNet, decayNeeds, NEED_KEYS } from './net.js';
 import { NET_CONFIG } from './config.js';
 import { Chat } from './chat.js';
+import { Brain } from './brain.js';
 import { FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, PLANTS, GROW_MS, T, LINES } from './data.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -109,7 +110,7 @@ function applyElapsed(now = Date.now()) {
 // ---------- globals ----------
 const app = $('#app'), hud = $('#hud'), stage = $('#stage');
 const sound = new Sound(); sound.sfx = S.settings.sound; sound.music = S.settings.music;
-let onbOpen = false;
+let onbOpen = false, brain = null, falling = null;
 let net = null, chat = null, netError = '', unreadN = 0, startCode = null;
 // shared pet state: server snapshot + local deltas not yet confirmed
 const shared = { on: false, pet: null, at: 0, skew: 0, pending: {}, inflight: null, set: null, init: null, timer: 0, initTimer: 0 };
@@ -140,6 +141,7 @@ async function boot() {
   scene.setRoom('home', S.furn, S.plots);
   makePet(S.animal || 'cat');
   buildHud(); bindInput(); setupNet();
+  brain = new Brain({ pet: () => pet, S: () => S, room: () => room, canAct, say, ballIdle: () => !!scene.ball && Math.abs(scene.ball.vx) < 1 && scene.ball.vy === 0, playBall: () => kickBall(true) });
   setTimeout(() => { $('#loading').style.opacity = 0; setTimeout(() => $('#loading').remove(), 400); }, 150);
   if (!S.animal) onboarding(); else { greet(); if (S.sleeping) goRoom('bed', true); }
   let last = performance.now();
@@ -318,6 +320,7 @@ function renderTools() {
   el.querySelectorAll('.tool').forEach(x => x.addEventListener('click', () => { sound.play('click'); haptic('light'); toolAction(x.dataset.t); }));
 }
 function toolAction(id) {
+  brain?.interrupt();
   switch (id) {
     case 'ball': kickBall(); break;
     case 'music': musicOn = !musicOn; if (musicOn) { sound.startMusic('dance'); pet.play('dance'); } else stopMusic(); renderTools(); break;
@@ -335,6 +338,7 @@ function toolAction(id) {
   }
 }
 function sideAction(a) {
+  brain?.interrupt();
   if (a === 'chat') chat?.show();
   if (a === 'mood') openMood();
   if (a === 'hug') { if (S.sleeping) return; pet.play('hug'); say('hug'); need('happy', 6); addXp(2); haptic('medium'); }
@@ -390,6 +394,7 @@ function updateNeeds() {
 
 // ---------- input ----------
 let down = null;
+const HEAD_PARTS = ['head', 'eye', 'ear', 'nose', 'muzzle']; // stroking these is petting; dragging the body lifts the pet
 function bindInput() {
   scene.svg.addEventListener('pointerdown', onDown); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
 }
@@ -402,7 +407,8 @@ function setCursor(name, x, y, w = 64) {
 }
 function clearCursor() { cursor?.remove(); cursor = null; }
 function onDown(e) {
-  sound.unlock();
+  sound.unlock(); brain?.interrupt();
+  if (falling) return;
   const p = scene.toScene(e.clientX, e.clientY);
   down = { x: e.clientX, y: e.clientY, sx: p.x, sy: p.y, t: performance.now(), moved: 0, hold: null };
   if (e.target.closest?.('[data-hot="showerHead"]')) { dragging = { kind: 'shower' }; tool = 'shower'; renderTools(); return; }
@@ -427,14 +433,16 @@ function onMove(e) {
   if (pet && !S.sleeping && (down || dragging)) pet.lookAt(p.x, p.y);
   if (!down) return;
   down.moved = Math.max(down.moved, Math.hypot(e.clientX - down.x, e.clientY - down.y));
-  if (dragging) { if (dragging.kind === 'food') moveFood(dragging.f, p); else if (dragging.kind !== 'ball') toolDrag(e, p); return; }
-  if (down.part === 'head' && down.moved > 25 && !S.sleeping) { if (!pet.has('rub')) { pet.play('rub'); sound.play('purr'); need('happy', 2); if (Math.random() < 0.3) say('rub'); } clearTimeout(down.hold); if (Math.random() < 0.15) scene.emit('heart', p.x, p.y - 20, 1, { size: 22, spread: 10 }); }
+  if (dragging) { if (dragging.kind === 'food') moveFood(dragging.f, p); else if (dragging.kind === 'pet') movePet(p); else if (dragging.kind !== 'ball') toolDrag(e, p); return; }
+  if (down.part && !HEAD_PARTS.includes(down.part) && down.moved > 18 && !S.sleeping && !down.held) { startPickup(p); return; }
+  if (HEAD_PARTS.includes(down.part) && down.moved > 25 && !S.sleeping) { if (!pet.has('rub')) { pet.play('rub'); sound.play('purr'); need('happy', 2); if (Math.random() < 0.3) say('rub'); } clearTimeout(down.hold); if (Math.random() < 0.15) scene.emit('heart', p.x, p.y - 20, 1, { size: 22, spread: 10 }); }
 }
 function onUp(e) {
   if (!down) return;
   const p = scene.toScene(e.clientX, e.clientY); const dt = performance.now() - down.t;
   clearTimeout(down.hold); pet?.stop('rub');
   if (dragging) {
+    if (dragging.kind === 'pet') dropPet();
     if (dragging.kind === 'food') releaseFood(dragging.f, p);
     if (dragging.kind === 'ball') { const dx = p.x - dragging.start.x, dy = p.y - dragging.start.y; if (Math.hypot(dx, dy) > 15) flickBall(dx * 6, Math.min(-200, dy * 8)); else kickBall(); }
     if (dragging.kind === 'shower') showerOn = false;
@@ -489,10 +497,63 @@ function petFx(k) {
   if (k === 'think') scene.emit('think', top.x + 50, top.y - 10, 1, { jitter: 0, vy: -10, size: 50, life: 1.8, spin: 0 });
 }
 
+// ---------- pick up and drop (Talking Tom style) ----------
+function startPickup(p) {
+  clearTimeout(down.hold); brain?.interrupt(); pet.walk = null; pet.stop('rub');
+  dragging = { kind: 'pet', ox: pet.x - p.x, oy: pet.y - p.y, lt: performance.now(), vx: 0, vy: 0, shake: 0, sdir: 0 };
+  pet.play('dangle'); sound.play('question'); haptic('light');
+}
+function movePet(p) {
+  const d = dragging, now = performance.now(), dts = Math.max(0.008, (now - d.lt) / 1000), floor = SPOTS[room].y;
+  const nx = clamp(p.x + d.ox, 40, 360), ny = clamp(p.y + d.oy, 70 + 372 * pet.s, floor);
+  const vx = (nx - pet.x) / dts, vy = (ny - pet.y) / dts;
+  if (Math.abs(vx) > 350) { const dir = Math.sign(vx); if (d.sdir && dir !== d.sdir) d.shake++; d.sdir = dir; }
+  d.vx = d.vx * 0.4 + vx * 0.6; d.vy = d.vy * 0.4 + vy * 0.6; d.lt = now;
+  pet.x = nx; pet.y = ny;
+  if (d.shake >= 6 && !d.told) { d.told = true; pet.play('scared'); setTimeout(() => dragging?.kind === 'pet' && pet.play('dangle'), 500); say('annoyed'); }
+}
+function dropPet() {
+  const d = dragging; pet.stop('dangle'); pet.stop('scared');
+  falling = { vx: clamp(d.vx, -900, 900), vy: clamp(d.vy, -700, 700), shake: d.shake, h: SPOTS[room].y - pet.y };
+  if (falling.h < 4 && Math.abs(falling.vy) < 50) land();
+}
+function fallTick(dt) {
+  if (!falling) return; const f = falling, floor = SPOTS[room].y;
+  f.vy += 2600 * dt; f.vx *= Math.pow(0.25, dt);
+  pet.x += f.vx * dt; if (pet.x < 40 || pet.x > 360) { pet.x = clamp(pet.x, 40, 360); f.vx *= -0.5; }
+  pet.y += f.vy * dt; f.h = Math.max(f.h, floor - pet.y);
+  if (pet.y >= floor) { pet.y = floor; land(); }
+}
+function land() {
+  const f = falling; falling = null;
+  pet.play('land'); sound.play('bounce'); haptic('medium');
+  scene.emit('puff', pet.x, pet.y - 6, 4, { spread: 50, spreadY: 4, vy: -30, jitter: 40, size: 26, life: 0.6 });
+  const rough = f.h > 260 || f.shake >= 6;
+  setTimeout(() => { if (falling || dragging) return; if (rough) { pet.play('dizzy'); petFx('stars'); } else pet.play(pick(['happyTap', 'laugh'])); }, 560);
+  need('happy', rough ? -2 : 2); addXp(1);
+}
+// the brain may act only when the player is not busy with the pet
+function canAct() {
+  return !S.sleeping && !onbOpen && !down && !dragging && !falling && !tvOn && !musicOn && !bigTv && !document.hidden
+    && !$('#sheet')?.classList.contains('on') && !chat?.open && !document.querySelector('.mg')
+    && !(room === 'bath' && (tool || showerOn || pet.wet > 0 || pet.foamCount() > 0)) && !(room === 'garden' && tool)
+    && !foods.some(f => f.eating);
+}
+
 // ---------- living room ----------
-function kickBall() {
+function kickBall(auto) { // auto: the pet's own idea, a touch cancels it
   const b = scene.ball; if (!b || pet.walk) return;
-  const side = b.x > pet.x ? -1 : 1; pet.walkTo(b.x + side * 70, () => { pet.face = -side; pet.play('kick'); setTimeout(() => { flickBall(-side * (300 + Math.random() * 300), -420 - Math.random() * 200); sound.play('kick'); need('happy', 4); addXp(2); setTimeout(() => pet.walkTo(SPOTS.home.x, () => pet.play('happyTap')), 900); }, 250); });
+  const ep = brain?.epoch, ok = () => room === 'home' && !dragging && !falling && !S.sleeping && (!auto || brain.epoch === ep);
+  const go = (x, done) => { pet.walkTo(x, done); pet.walk.auto = !!auto; };
+  const side = b.x > pet.x ? -1 : 1;
+  go(b.x + side * 70, () => {
+    if (!ok()) return; pet.face = -side; pet.play('kick');
+    setTimeout(() => {
+      if (!ok()) return;
+      flickBall(-side * (300 + Math.random() * 300), -420 - Math.random() * 200); sound.play('kick'); need('happy', 4); addXp(2);
+      setTimeout(() => { if (ok() && !pet.walk) go(SPOTS.home.x, () => pet.play('happyTap')); }, 900);
+    }, 250);
+  });
 }
 function flickBall(vx, vy) { const b = scene.ball; if (!b) return; b.vx = vx; b.vy = vy; sound.play('kick'); pet.play('scared'); setTimeout(() => pet.play('laugh'), 600); need('happy', 3); }
 
@@ -994,15 +1055,14 @@ function frame(dt) {
   idleT += dt;
   pet.update(dt); scene.update(dt);
   if (bigTv) bigTv.update(dt);
-  showerTick(dt); waterTick();
+  showerTick(dt); waterTick(); fallTick(dt); brain?.update(dt);
   if (S.sleeping && room === 'bed' && !S.lampOn) { if (Math.random() < dt * 0.8) { const h = pet.point('top'); scene.emit('z', h.x + 40, h.y + 20, 1, { vx: 30, vy: -40, jitter: 6, size: 34, life: 2.2, grow: 0.5, spin: 0 }); } need('energy', dt * 0.5, true); }
   if (musicOn && Math.random() < dt * 2) { const h = pet.point('top'); scene.emit('note', h.x, h.y, 1, { spread: 90, size: 28, life: 1.6 }); }
   if (tvOn) { need('happy', dt * 0.05); if (Math.random() < dt * 0.05 && !pet.busy()) { pet.play(pick(['laugh', 'happyTap', 'reactLove'])); say('tv'); } }
   if (pet.dirty > 0.5 && Math.random() < dt * 0.6) { const h = pet.point('head'); scene.emit('fly', h.x, h.y - 40, 1, { spread: 80, vx: 0, vy: -20, jitter: 60, size: 22, life: 1.8, spin: 0 }); }
   if (pet.mood === 'love' && Math.random() < dt * 0.6) { const h = pet.point('top'); scene.emit('heart', h.x, h.y, 1, { spread: 60, size: 22 }); }
-  if (idleT > 9 && !S.sleeping && !pet.actions.length && !pet.walk && !down) { idleT = 0; const r = Math.random(); if (r < 0.2) pet.play('wave'); else if (r < 0.35) pet.play('earTwitch'); else if (r < 0.45 && S.needs.energy < 50) pet.play('yawn'); else if (r < 0.55) pet.play('happyTap'); else if (r < 0.62) pet.play('think'); }
   positionOverlays();
 }
 
-window.BIRGA = { get pet() { return pet; }, get scene() { return scene; }, get S() { return S; }, get net() { return net; }, get chat() { return chat; }, get shared() { return shared; }, get startCode() { return startCode; }, need, flushPet, goRoom, startSleep, wakeUp };
+window.BIRGA = { get pet() { return pet; }, get scene() { return scene; }, get S() { return S; }, get net() { return net; }, get chat() { return chat; }, get shared() { return shared; }, get startCode() { return startCode; }, get brain() { return brain; }, get falling() { return falling; }, need, flushPet, goRoom, startSleep, wakeUp };
 boot().catch(e => { console.error(e); const l = $('#loading'); if (l) l.querySelector('p').textContent = 'Xatolik: ' + e.message; });

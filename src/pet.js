@@ -167,12 +167,12 @@ export class Pet {
         <g class="armR" data-part="hand"><g transform="scale(-1 1)">${arm}</g></g>
         <g class="neckwear"></g>
         <g class="foamB"></g>
-        <g class="headG">
+        <g class="headG" data-part="head">
           <g class="earL" data-part="ear">${ears[c.ears]}</g>
           <g class="earR" data-part="ear"><g transform="scale(-1 1)">${ears[c.ears]}</g></g>
           <path d="${headPath}" fill="${F}" ${st} data-part="head"/>
           <g data-part="head">${marks}${cheeks}${tuft}</g>
-          <path class="tint" d="${headPath}" fill="#ff3b30" opacity="0"/>
+          <path class="tint" d="${headPath}" fill="#ff3b30" opacity="0" pointer-events="none"/>
           <g data-part="muzzle">${muzzle}</g>
           <ellipse class="blushL" cx="-84" cy="-206" rx="30" ry="18" fill="url(#${u}b)"/><ellipse class="blushR" cx="84" cy="-206" rx="30" ry="18" fill="url(#${u}b)"/>
           <g class="eyeL">${eye(1)}</g><g class="eyeR">${eye(-1)}</g>

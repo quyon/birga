@@ -1,6 +1,7 @@
 import puppeteer from 'puppeteer-core';
-const [url] = process.argv.slice(2);
-const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+import { chromePath } from './chrome.mjs';
+const [url, out = 'tg.png'] = process.argv.slice(2);
+const b = await puppeteer.launch({ executablePath: chromePath(), args: ['--no-sandbox'] });
 const p = await b.newPage(); await p.setViewport({ width: 390, height: 844 });
 const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message)); p.on('console', m => { if (['error', 'warn'].includes(m.type())) errs.push(m.type() + ' ' + m.text()); });
 await p.setRequestInterception(true);
@@ -10,5 +11,5 @@ await p.goto(url, { waitUntil: 'networkidle0' }); await new Promise(r => setTime
 const bub = await p.$eval('#bubble', e => e.textContent);
 await p.click('.side.r [data-a="gift"]'); await new Promise(r => setTimeout(r, 400)); await p.click('#dtake'); await new Promise(r => setTimeout(r, 2500));
 const r = await p.evaluate(() => ({ keys: Object.keys(window.__cs), bb: window.__bb, coins: window.BIRGA.S.coins }));
-await p.screenshot({ path: '/home/claude/tg.png' });
+await p.screenshot({ path: out });
 console.log('bubble:', bub, JSON.stringify(r)); console.log(errs.filter(e => !/favicon|404/.test(e)).join('\n') || 'no errors'); await b.close();

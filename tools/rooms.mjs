@@ -1,6 +1,7 @@
 import puppeteer from 'puppeteer-core';
+import { chromePath } from './chrome.mjs';
 const [base, outPrefix, animal='cat', hour='13'] = process.argv.slice(2);
-const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const b = await puppeteer.launch({ executablePath: chromePath(), args: ['--no-sandbox'] });
 const p = await b.newPage(); await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message)); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.type() + ' ' + m.text()); });
 await p.evaluateOnNewDocument((animal) => { if (!localStorage.getItem('birga.save.v1')) localStorage.setItem('birga.save.v1', JSON.stringify({ animal, petName: 'Momiq', last: Date.now(), daily: { last: Date.now(), streak: 1 } })); }, animal);
