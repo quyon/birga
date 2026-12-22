@@ -456,6 +456,17 @@ const ACTIONS = {
   kiss: { dur: 1.4, sound: 'love', f: (P, k) => { P.eyeMode = 'closed'; P.mouth = 'kiss'; P.blush = 1; P.headRot += 8 * bump(k); }, at: [[0.4, 'fx:hearts']] },
   toilet: { dur: 2.4, f: (P, k) => { P.eyeMode = k < 0.6 ? 'squeeze' : 'happy'; P.mouth = k < 0.6 ? 'wavy' : 'smile'; P.sweat = k < 0.6 ? 1 : 0; } },
   rub: { dur: 0.8, loop: true, f: (P, k, t) => { P.eyeMode = 'happy'; P.mouth = 'smile'; P.blush = 1; P.headRot += Math.sin(t * 6) * 7; P.earL += 14; P.earR += 14; P.sy *= 1 - 0.02; } },
+  groom: { dur: 2.2, f: (P, k, t) => { const w = env(k, 0.15, 0.15); P.armR = lerp(P.armR, -128, w) + Math.sin(t * 14) * 10 * w; P.headRot += 10 * w; P.mouth = 'lick'; P.eyeMode = 'happy'; P.headY += 4 * w; } },
+  hop: { dur: 1.4, sound: 'jump', f: (P, k) => { const n = 3, ph = (k * n) % 1; P.y -= Math.sin(ph * Math.PI) * 26; P.sy *= 1 - (ph < 0.12 || ph > 0.88 ? 0.08 : -0.04); P.mouth = 'smileOpen'; P.eyeMode = 'happy'; P.earL -= 8; P.earR -= 8; } },
+  sniff: { dur: 1.6, f: (P, k, t) => { const w = env(k, 0.15, 0.15); P.headY += 14 * w; P.headRot += Math.sin(t * 9) * 4 * w; P.lookY = 0.8; P.mouth = 'o'; P.earL -= 10 * w; P.earR -= 10 * w; } },
+  lookAround: { dur: 2.4, f: (P, k) => { P.lookX = Math.sin(k * Math.PI * 2) * 0.9; P.headRot += Math.sin(k * Math.PI * 2) * 8; P.mouth = 'flat'; } },
+  stretch: { dur: 2, sound: 'yawn', f: (P, k) => { const w = bump(k, 0.05, 0.95); P.sy *= 1 + w * 0.1; P.sx *= 1 - w * 0.05; P.armL = lerp(P.armL, 170, w); P.armR = lerp(P.armR, -170, w); P.eyeMode = w > 0.4 ? 'squeeze' : 'open'; P.mouth = w > 0.4 ? 'bigopen' : 'o'; } },
+  nap: { dur: 3, loop: true, f: (P, k, t) => { P.eyeMode = 'sleep'; P.mouth = 'sleep'; P.sy *= 0.86 + Math.sin(t * 1.4) * 0.02; P.sx *= 1.06; P.headY += 26; P.headRot = 12 + Math.sin(t * 0.7) * 2; P.armL = 40; P.armR = -40; P.earL = P.earR = 22; P.tail = 30; P.blush = 0.8; } },
+  dangle: { dur: 0.8, loop: true, f: (P, k, t) => { P.armL = 150 + Math.sin(t * 8) * 10; P.armR = -150 - Math.sin(t * 8) * 10; P.footL = -12 + Math.sin(t * 9) * 10; P.footR = -12 - Math.sin(t * 9) * 10; P.mouth = 'laugh'; P.eyeMode = 'open'; P.pupil = 1.2; P.eyeOpen = 1.1; P.tail = Math.sin(t * 10) * 30; P.shadow = 0.4; P.rot += Math.sin(t * 4) * 5; } },
+  land: { dur: 0.6, f: (P, k) => { const b = bump(k, 0, 0.5); P.sy *= 1 - b * 0.22; P.sx *= 1 + b * 0.16; P.eyeMode = k < 0.5 ? 'squeeze' : 'open'; P.mouth = 'surprised'; } },
+  dizzy: { dur: 2, f: (P, k, t) => { P.eyeMode = 'dizzy'; P.mouth = 'wavy'; P.rot += Math.sin(t * 6) * 8; P.headRot += Math.sin(t * 6 + 1) * 10; } },
+  chirp: { dur: 0.9, sound: 'happy', f: (P, k) => { P.mouth = bump(k) > 0.4 ? 'open' : 'smile'; P.headRot -= bump(k) * 12; P.eyeMode = 'happy'; } },
+  mail: { dur: 2.2, sound: 'question', f: (P, k) => { const w = env(k, 0.15, 0.2); P.armR = lerp(P.armR, -150, w); P.armL = lerp(P.armL, 60, w); P.mouth = 'smileOpen'; P.pupil = 1.2; P.y -= bump(k, 0, 0.3) * 20; }, at: [[0.1, 'fx:mail']] },
   water: { dur: 1.2, f: (P, k) => { P.eyeMode = 'happy'; P.mouth = 'smileOpen'; P.y -= bump(k) * 16; } },
 };
 export const ACTION_NAMES = Object.keys(ACTIONS);

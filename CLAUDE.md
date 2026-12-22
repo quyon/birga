@@ -1,0 +1,71 @@
+# BIRGA — Claude Code uchun yo'riqnoma
+
+Juftliklar va do'stlar uchun virtual jonivor o'yini (Widgetable / Talking Tom uslubi), Telegram Mini App.
+Foydalanuvchi: Bunyod. **U bilan o'zbekcha (lotin) gaplash.**
+
+## Egasining talablari
+- Har yangi funksiyadan oldin internetda professionallar buni qanday qilishini o'rgan.
+- Grafika 2D qoladi. 3D ga qaytma: egasi 3D hayvonlarni yomon deb topgan.
+- "Realistik" = jonli xatti-harakat: jonivor o'zi yuradi, o'ynaydi, reaksiya beradi.
+- Reklama va pulli devor yo'q. O'yin uz/ru/en tillarida, asosiysi o'zbekcha.
+
+## Tuzilishi
+Build yo'q: oddiy ES modullar. `main` branch = jonli sayt https://quyon.github.io/birga/ (GitHub Pages, root).
+**Tayyor va sinalgan bo'lmaguncha `main` ga qo'shma.** Ish branchi: `v3-chat`.
+
+| Fayl | Vazifasi |
+|---|---|
+| `src/main.js` | holat `S`, saqlash (localStorage + Telegram CloudStorage), HUD, xonalar, panellar |
+| `src/pet.js` | SVG jonivor, `ACTIONS` (harakatlar), `MOOD_POSE` |
+| `src/scene.js` | 5 xona (viewBox 400x800), Birga TV, zarrachalar, `SPOTS` |
+| `src/data.js` | ovqat, mebel, kiyim, matnlar `T` (uz/ru/en), jonivor gaplari `LINES` |
+| `src/net.js` | sherik aloqasi: `SupabaseNet` va sinov uchun `LocalNet` (`?net=local`) |
+| `src/chat.js` | chat oynasi, juftlashish, stikerlar |
+| `src/config.js` | Supabase URL va public anon key (hozir bo'sh) |
+| `supabase/schema.sql` | jadvallar, RLS, funksiyalar |
+
+## Holat (v3-chat)
+Yozilgan, lekin **hali ulanmagan va sinalmagan**: `net.js`, `chat.js`, `schema.sql`, `pet.js` dagi yangi harakatlar
+(`groom hop sniff lookAround stretch nap dangle land dizzy chirp mail`).
+
+## Vazifalar
+1. **Matnlar.** `T` ga uch tilda qo'sh: `cancel chat chatSoon chatSoonD codeDesc codeReady connecting copied copy enterCode
+   joinCode leaveConfirm makeCode online or pairDesc pairTitle partner partnerLeft sayHi share shareText({code}) stickers
+   typeMsg typing waiting yourName`, `love_{hug,kiss,heart}`, `lovemsg_{hug,kiss,heart}` ({n} = ism),
+   `e_{net,not_found,own_code,full,already_paired,rate_limit}`.
+2. **Chatni ulash.** `main.js` da `createNet()` + `new Chat(ctx)`. ctx: `app net S t tg icon sound toast haptic save myName
+   setMyName startCode shareUrl netError refreshBadge(n) onPairChanged onPartnerPet onLove onActivity onIncoming afterSend actText`.
+   HUD ga o'qilmaganlar soni bilan chat tugmasi, `index.html` ga CSS (`.chat .chead .msgs .msg .sys .lovebar .stk .inp .pairbox`),
+   Telegram BackButton chatni yopsin. `net.init()` xatosi o'yinni to'xtatmasin.
+3. **Birgalikdagi jonivor.** Ehtiyojlar, ism, tur, kiyim, uyqu `pairs.pet` da (`by: uid`, vaqt tamg'asi). Tangalar va muzlatkich shaxsiy.
+   Ikki kishi bir vaqtda boqsa ma'lumot yo'qolmasin: hozirgi `putPet` butun JSON ni ustidan yozadi, delta/RPC ni o'yla.
+   Boqish, cho'miltirish, uxlatish chatda `act` xabari bo'lib chiqsin.
+4. **Taklif havolasi.** `?pair=KOD` va Telegram `start_param` -> `startCode`.
+5. **Jonli xatti-harakat.** Ehtiyojga asoslangan (The Sims uslubidagi utility) tanlov: yurish, to'p, hidlash, yalanish, mudrash;
+   har turning o'z fe'li. Barmoq bilan ko'tarish (`dangle`), tashlash (`land`, `dizzy`). Foydalanuvchi teginsa darhol to'xtasin.
+6. **Fasl va vaqt.** Bog'da qishda qor va qor odam, kuzda barglar.
+7. **Tekshiruv.** Ikki oynada `?net=local`; keyin haqiqiy Supabase da ikki alohida brauzer profili bilan. RLS ni alohida sina:
+   uchinchi foydalanuvchi begona juftlik xabari va jonivorini o'qiy olmasligi kerak.
+8. Egasining roziligi bilan `main` ga qo'sh, jonli saytni tekshir.
+
+## Ehtiyot bo'l
+- `leave_pair` juftlikni **va barcha xabarlarni** o'chiradi: tasdiq oynasida aniq yoz.
+- `create_pair`, `join_pair`: 6 belgili kodni terib topishga qarshi urinishlar cheklovi hali yo'q.
+- Eski saqlangan o'yinlar buzilmasin (`normalize()`).
+- Supabase bepul loyihasi bir hafta ishlatilmasa pauzaga tushadi.
+- `service_role` kaliti yoki baza parolini hech qachon repoga yozma (repo ochiq). Faqat public anon/publishable key.
+
+## Egasi qiladigan qadam (Supabase)
+Ro'yxatdan o'tish -> `birga` loyihasi (Frankfurt) -> Authentication: Allow anonymous sign-ins ON -> SQL Editor da `supabase/schema.sql`
+-> Project URL va anon/publishable key `src/config.js` ga.
+
+## Sinov
+```
+python3 -m http.server 8765
+cd tools && npm i puppeteer-core
+node rooms.mjs http://localhost:8765/index.html /tmp/r cat 13
+```
+`tools/*.mjs`: xonalar, o'zaro ta'sir, onboarding, soxta Telegram SDK. Chrome yo'li `/usr/bin/google-chrome`, kerak bo'lsa o'zgartir
+(`tgtest.mjs` rasmni `/home/claude/tg.png` ga yozadi). `window.BIRGA` = debug hook.
+
+Rasmlar: Microsoft Fluent Emoji (MIT); yangisi uchun npm `@lobehub/fluent-emoji-3d`.

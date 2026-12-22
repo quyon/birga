@@ -1,0 +1,14 @@
+import puppeteer from 'puppeteer-core';
+const [url] = process.argv.slice(2);
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await b.newPage(); await p.setViewport({ width: 390, height: 844 });
+const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message)); p.on('console', m => { if (['error', 'warn'].includes(m.type())) errs.push(m.type() + ' ' + m.text()); });
+await p.setRequestInterception(true);
+p.on('request', r => { if (r.url().includes('telegram-web-app.js')) r.respond({ status: 200, contentType: 'application/javascript', body: `window.__cs={};window.__bb=0;window.Telegram={WebApp:{platform:'android',initDataUnsafe:{user:{first_name:'Bunyod',language_code:'uz'}},ready(){},expand(){},requestFullscreen(){},disableVerticalSwipes(){},setHeaderColor(){},setBackgroundColor(){},isVersionAtLeast(){return true},HapticFeedback:{impactOccurred(){},notificationOccurred(){}},BackButton:{onClick(){},show(){window.__bb=1},hide(){}},CloudStorage:{setItem(k,v){window.__cs[k]=v},getItem(k,cb){cb(null,window.__cs[k]||'')},getItems(ks,cb){cb(null,Object.fromEntries(ks.map(k=>[k,window.__cs[k]])))}}}};` }); else r.continue(); });
+await p.evaluateOnNewDocument(() => localStorage.setItem('birga.save.v1', JSON.stringify({ animal: 'fox', petName: 'Tulki', last: Date.now() - 5 * 3600000, daily: { last: 0, streak: 0 } })));
+await p.goto(url, { waitUntil: 'networkidle0' }); await new Promise(r => setTimeout(r, 2500));
+const bub = await p.$eval('#bubble', e => e.textContent);
+await p.click('.side.r [data-a="gift"]'); await new Promise(r => setTimeout(r, 400)); await p.click('#dtake'); await new Promise(r => setTimeout(r, 2500));
+const r = await p.evaluate(() => ({ keys: Object.keys(window.__cs), bb: window.__bb, coins: window.BIRGA.S.coins }));
+await p.screenshot({ path: '/home/claude/tg.png' });
+console.log('bubble:', bub, JSON.stringify(r)); console.log(errs.filter(e => !/favicon|404/.test(e)).join('\n') || 'no errors'); await b.close();
