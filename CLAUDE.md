@@ -19,14 +19,15 @@ Build yo'q: oddiy ES modullar. `main` branch = jonli sayt https://quyon.github.i
 | `src/pet.js` | SVG jonivor, `ACTIONS` (harakatlar), `MOOD_POSE` |
 | `src/scene.js` | 5 xona (viewBox 400x800), Birga TV, zarrachalar, `SPOTS` |
 | `src/data.js` | ovqat, mebel, kiyim, matnlar `T` (uz/ru/en), jonivor gaplari `LINES` |
+| `src/brain.js` | jonivorning o'z xatti-harakati: ehtiyoj va fe'lga qarab tanlov (utility AI) |
 | `src/net.js` | sherik aloqasi: `SupabaseNet` va sinov uchun `LocalNet` (`?net=local`) |
 | `src/chat.js` | chat oynasi, juftlashish, stikerlar |
 | `src/config.js` | Supabase URL va public anon key (hozir bo'sh) |
 | `supabase/schema.sql` | jadvallar, RLS, funksiyalar |
 
 ## Holat (v3-chat)
-Yozilgan, lekin **hali ulanmagan va sinalmagan**: `net.js`, `chat.js`, `schema.sql`, `pet.js` dagi yangi harakatlar
-(`groom hop sniff lookAround stretch nap dangle land dizzy chirp mail`).
+Vazifalar 1-6 bajarildi va `?net=local` hamda PGlite (Postgres) da sinaldi.
+**Hali qilinmagan:** 7-vazifaning haqiqiy Supabase qismi (`src/config.js` bo'sh, loyiha kerak) va 8-vazifa (egasining roziligi kerak).
 
 ## Vazifalar
 1. **Matnlar.** `T` ga uch tilda qo'sh: `cancel chat chatSoon chatSoonD codeDesc codeReady connecting copied copy enterCode
@@ -61,11 +62,18 @@ Ro'yxatdan o'tish -> `birga` loyihasi (Frankfurt) -> Authentication: Allow anony
 
 ## Sinov
 ```
-python3 -m http.server 8765
-cd tools && npm i puppeteer-core
-node rooms.mjs http://localhost:8765/index.html /tmp/r cat 13
+cd tools && npm i
+node serve.mjs 8765          # alohida terminalda; python http.server parallel sinovlarni ko'tarmaydi
+node chat2.mjs   http://localhost:8765/index.html /tmp/c   # ikki o'yinchi: juftlashish, chat, uzish
+node pet2.mjs    http://localhost:8765/index.html /tmp/p   # birgalikdagi jonivor
+node invite2.mjs http://localhost:8765/index.html /tmp/i   # taklif havolasi, start_param
+node life.mjs    http://localhost:8765/index.html /tmp/l   # xatti-harakat, ko'tarish va tashlash
+node seasons.mjs http://localhost:8765/index.html /tmp/s   # fasllar
+node sqltest.mjs                                           # schema.sql va RLS (server kerak emas)
+node rooms.mjs   http://localhost:8765/index.html /tmp/r cat 13
 ```
-`tools/*.mjs`: xonalar, o'zaro ta'sir, onboarding, soxta Telegram SDK. Chrome yo'li `/usr/bin/google-chrome`, kerak bo'lsa o'zgartir
-(`tgtest.mjs` rasmni `/home/claude/tg.png` ga yozadi). `window.BIRGA` = debug hook.
+URL parametrlari: `?net=local`, `?profile=x` (alohida saqlash), `?hour=0..23`, `?month=1..12`, `?pair=KOD`.
+`tools/*.mjs`: xonalar, o'zaro ta'sir, onboarding, soxta Telegram SDK. Chrome yo'lini `tools/chrome.mjs` topadi, topmasa `CHROME` muhit
+o'zgaruvchisida ber. `window.BIRGA` = debug hook.
 
 Rasmlar: Microsoft Fluent Emoji (MIT); yangisi uchun npm `@lobehub/fluent-emoji-3d`.
