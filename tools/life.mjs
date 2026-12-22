@@ -9,11 +9,11 @@ const W = ms => new Promise(r => setTimeout(r, ms));
 const fails = [], errs = [];
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
 async function start() {
-const b = await puppeteer.launch({ executablePath: chromePath(), args: ['--no-sandbox'], protocolTimeout: 60000 });
+const b = await puppeteer.launch({ executablePath: chromePath(), args: ['--no-sandbox', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling'], protocolTimeout: 60000 });
 const p = await b.newPage(); await p.setViewport({ width: 390, height: 844 });
 p.on('pageerror', e => errs.push('PAGEERR ' + e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
 await p.evaluateOnNewDocument(() => { if (!localStorage.getItem('birga.save.v1')) localStorage.setItem('birga.save.v1', JSON.stringify({ animal: 'puppy', petName: 'Kuchuk', last: Date.now(), daily: { last: Date.now(), streak: 1 }, needs: { hunger: 80, happy: 80, hygiene: 80, energy: 80 } })); });
-await p.goto(base + '?hour=13', { waitUntil: 'networkidle0' }); await W(1000);
+await p.goto(base + '?view=pet&hour=13', { waitUntil: 'networkidle0' }); await W(1000);
 const scr = (x, y) => p.evaluate((x, y) => { const s = window.BIRGA.scene.toScreen(x, y); const r = document.querySelector('#app').getBoundingClientRect(); return { x: s.x + r.left, y: s.y + r.top }; }, x, y);
 const petPt = n => p.evaluate(n => { const q = window.BIRGA.pet.point(n); const s = window.BIRGA.scene.toScreen(q.x, q.y); const r = document.querySelector('#app').getBoundingClientRect(); return { x: s.x + r.left, y: s.y + r.top }; }, n);
 return { b, p, scr, petPt };

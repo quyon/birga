@@ -2,8 +2,8 @@
 // Backend: Supabase (Postgres + Row Level Security + Realtime). Anonymous sign-in,
 // so nobody needs a password; only the two paired players can read their rows.
 // A local transport (BroadcastChannel + localStorage) is used for testing with ?net=local.
-import { NET_CONFIG } from './config.js';
-import { ANIMALS } from './data.js';
+import { NET_CONFIG } from './config.js?v=4';
+import { ANIMALS } from './data.js?v=4';
 
 // ---------- shared pet model ----------
 // The pair row holds the pet as it was at pet_at; needs then decay at fixed rates, so every client
@@ -46,6 +46,9 @@ export function mergePet(pet, petAt, delta, set, init, uid, nowMs) {
   return { pet: p, pet_at: new Date(nowMs).toISOString() };
 }
 
+
+// board widgets travel as 'act' rows whose body starts with {"w": the chat leaves them out
+export const isWidget = m => m.kind === 'act' && m.body.startsWith('{"w"');
 
 class Emitter {
   constructor() { this.l = {}; }
@@ -96,7 +99,7 @@ class SupabaseNet extends Emitter {
       if (p?.id !== had?.id || p?.b !== had?.b) { this.setPair(p || null); if (had?.b && !p) this.emit('left'); return; }
       if (!p?.b) return;
       this.pair = p; if (p.pet && p.pet.by !== this.uid) this.emit('pet', p.pet, p.pet_at);
-      this.emit('history', await this.history());
+      this.emit('history', await this.history()); this.emit('widgets', await this.widgets());
     } catch { /* still offline: the next try will do */ } finally { this.syncing = false; }
   }
   setPair(p) {
@@ -108,7 +111,12 @@ class SupabaseNet extends Emitter {
   async leavePair() { this.broadcast('left', {}); const { error } = await this.sb.rpc('leave_pair'); if (error) throw new Error(this.err(error)); this.setPair(null); }
   async history(limit = 80) {
     if (!this.pair) return [];
-    const { data, error } = await this.sb.from('messages').select('*').eq('pair_id', this.pair.id).order('id', { ascending: false }).limit(limit);
+    const { data, error } = await this.sb.from('messages').select('*').eq('pair_id', this.pair.id).not('body', 'like', '{"w"%').order('id', { ascending: false }).limit(limit);
+    if (error) throw error; return (data || []).reverse();
+  }
+  async widgets(limit = 400) {
+    if (!this.pair?.b) return [];
+    const { data, error } = await this.sb.from('messages').select('*').eq('pair_id', this.pair.id).eq('kind', 'act').like('body', '{"w"%').order('id', { ascending: false }).limit(limit);
     if (error) throw error; return (data || []).reverse();
   }
   async send(kind, body) { if (!this.pair?.b) return; const { error } = await this.sb.from('messages').insert({ pair_id: this.pair.id, kind, body: String(body).slice(0, 500) }); if (error) throw new Error(this.err(error)); if (!this.live()) this.sync(); }
@@ -119,7 +127,7 @@ class SupabaseNet extends Emitter {
     if (this.ch) { this.sb.removeChannel(this.ch); this.ch = null; this.chReady = false; }
     const p = this.pair; if (!p) return;
     const ch = this.sb.channel('pair:' + p.id, { config: { private: true, presence: { key: this.uid }, broadcast: { self: false } } });
-    ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `pair_id=eq.${p.id}` }, e => this.emit('message', e.new))
+    ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `pair_id=eq.${p.id}` }, e => this.emit(isWidget(e.new) ? 'widget' : 'message', e.new))
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pairs', filter: `id=eq.${p.id}` }, e => { const was = this.pair; this.pair = e.new; if (!was?.b && e.new.b) this.emit('pair', e.new); if (e.new.pet && e.new.pet.by !== this.uid) this.emit('pet', e.new.pet, e.new.pet_at); })
       .on('broadcast', { event: 'typing' }, e => this.emit('typing', e.payload))
       .on('broadcast', { event: 'left' }, () => { this.setPair(null); this.emit('left'); })
@@ -140,8 +148,10 @@ class LocalNet extends Emitter {
     this.uid = sessionStorage.getItem('birga.uid') || (crypto.randomUUID?.() || String(Math.random()).slice(2)); sessionStorage.setItem('birga.uid', this.uid);
     this.bc.onmessage = ({ data: m }) => {
       if (m.from === this.uid) return;
-      if (m.t === 'msg' && m.row.pair_id === this.pair?.id) this.emit('message', m.row);
-      if (m.t === 'pair') { const p = this.db().pairs.find(x => x.id === this.pair?.id || x.a === this.uid || x.b === this.uid); const had = this.pair?.b; this.pair = p || null; if (!p) this.emit('left'); this.emit('pair', this.pair); void had; }
+      if (m.t === 'msg' && m.row.pair_id === this.pair?.id) this.emit(isWidget(m.row) ? 'widget' : 'message', m.row);
+      // the row travels with the message: another tab's localStorage may lag behind the channel
+      if (m.t === 'pair' && m.row && (m.row.a === this.uid || m.row.b === this.uid)) { this.pair = m.row; this.emit('pair', this.pair); }
+      if (m.t === 'pair' && !m.row && m.id === this.pair?.id) { this.pair = null; this.emit('left'); this.emit('pair', null); }
       if (m.t === 'pet' && m.id === this.pair?.id) { this.pair.pet = m.pet; this.pair.pet_at = m.pet_at; this.emit('pet', m.pet, m.pet_at); }
       if (m.t === 'bc' && m.id === this.pair?.id) this.emit(m.event, m.payload);
       if (m.t === 'track' && m.id === this.pair?.id) { this.partner = m.status; this.emit('presence', m.status); }
@@ -150,10 +160,11 @@ class LocalNet extends Emitter {
   }
   async loadPair() { this.pair = this.db().pairs.find(p => p.a === this.uid || p.b === this.uid) || null; this.emit('pair', this.pair); return this.pair; }
   async createPair(name) { const d = this.db(); d.pairs = d.pairs.filter(p => !(p.a === this.uid && !p.b)); const p = { id: String(Date.now()), code: Math.random().toString(16).slice(2, 8).toUpperCase(), a: this.uid, a_name: name, b: null, b_name: null, pet: null, pet_at: null, created_at: new Date().toISOString() }; d.pairs.push(p); this.put(d); this.pair = p; this.emit('pair', p); return p; }
-  async joinPair(code, name) { const d = this.db(); const p = d.pairs.find(x => x.code === code.trim().toUpperCase()); if (!p) throw new Error('not_found'); if (p.a === this.uid) throw new Error('own_code'); if (p.b && p.b !== this.uid) throw new Error('full'); p.b = this.uid; p.b_name = name; this.put(d); this.pair = p; this.bc.postMessage({ t: 'pair', from: this.uid }); this.emit('pair', p); return p; }
-  async leavePair() { const d = this.db(); d.pairs = d.pairs.filter(p => p.id !== this.pair?.id); this.put(d); this.pair = null; this.bc.postMessage({ t: 'pair', from: this.uid }); this.emit('pair', null); }
-  async history() { return this.db().msgs.filter(m => m.pair_id === this.pair?.id).slice(-80); }
-  async send(kind, body) { if (!this.pair?.b) return; const d = this.db(); const row = { id: Date.now(), pair_id: this.pair.id, sender: this.uid, kind, body: String(body).slice(0, 500), created_at: new Date().toISOString() }; d.msgs.push(row); this.put(d); this.bc.postMessage({ t: 'msg', row, from: this.uid }); this.emit('message', row); }
+  async joinPair(code, name) { const d = this.db(); const p = d.pairs.find(x => x.code === code.trim().toUpperCase()); if (!p) throw new Error('not_found'); if (p.a === this.uid) throw new Error('own_code'); if (p.b && p.b !== this.uid) throw new Error('full'); p.b = this.uid; p.b_name = name; this.put(d); this.pair = p; this.bc.postMessage({ t: 'pair', row: p, from: this.uid }); this.emit('pair', p); return p; }
+  async leavePair() { const d = this.db(), id = this.pair?.id; d.pairs = d.pairs.filter(p => p.id !== id); this.put(d); this.pair = null; this.bc.postMessage({ t: 'pair', id, from: this.uid }); this.emit('pair', null); }
+  async history() { return this.db().msgs.filter(m => m.pair_id === this.pair?.id && !isWidget(m)).slice(-80); }
+  async widgets() { return this.db().msgs.filter(m => m.pair_id === this.pair?.id && isWidget(m)).slice(-400); }
+  async send(kind, body) { if (!this.pair?.b) return; const d = this.db(); const row = { id: Date.now() + Math.random(), pair_id: this.pair.id, sender: this.uid, kind, body: String(body).slice(0, 500), created_at: new Date().toISOString() }; d.msgs.push(row); this.put(d); this.bc.postMessage({ t: 'msg', row, from: this.uid }); this.emit(isWidget(row) ? 'widget' : 'message', row); }
   async applyPet(delta, set, init) {
     const d = this.db(); const p = d.pairs.find(x => x.id === this.pair?.id && x.b); if (!p) throw new Error('not_found');
     const r = mergePet(p.pet, p.pet_at, delta, set, init, this.uid, Date.now()); p.pet = r.pet; p.pet_at = r.pet_at; this.put(d);

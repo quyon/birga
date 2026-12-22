@@ -64,7 +64,7 @@ export class Chat {
     try { this.c.tg?.BackButton.show(); } catch { /* old client */ }
     this.render();
   }
-  hide() { this.open = false; this.el.classList.remove('on'); try { this.c.tg?.BackButton.hide(); } catch { /* old client */ } }
+  hide() { this.open = false; this.el.classList.remove('on'); this.c.onHide?.(); }
   render() {
     const icon = this.c.icon;
     if (!this.net) { this.el.innerHTML = `${this.headHtml(this.t('chat'))}<div class="pairbox"><img src="${FX('chat')}" alt=""><h3>${this.t('chatSoon')}</h3><p>${this.t('chatSoonD')}</p></div>`; return this.bindHead(); }

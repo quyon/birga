@@ -3,7 +3,7 @@ import puppeteer from 'puppeteer-core';
 import { chromePath } from './chrome.mjs';
 export const W = ms => new Promise(r => setTimeout(r, ms));
 export async function twoPlayers(base, saves, query = 'hour=13') {
-  const browser = await puppeteer.launch({ executablePath: chromePath(), args: ['--no-sandbox'], protocolTimeout: 30000 });
+  const browser = await puppeteer.launch({ executablePath: chromePath(), args: ['--no-sandbox', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling'], protocolTimeout: 30000 });
   const errs = [], fails = [];
   const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
   let front = null;
@@ -12,7 +12,7 @@ export async function twoPlayers(base, saves, query = 'hour=13') {
     p.on('pageerror', e => errs.push(profile + ' PAGEERR ' + e.message));
     p.on('console', m => { if (m.type() === 'error') errs.push(profile + ' ' + m.text()); });
     await p.evaluateOnNewDocument((k, v) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, 'birga.save.v1.' + profile, JSON.stringify({ last: Date.now(), daily: { last: Date.now(), streak: 1 }, ...saves[profile] }));
-    await p.goto(`${base}?net=local&profile=${profile}&${query}`, { waitUntil: 'networkidle0' }); await W(1200);
+    await p.goto(`${base}?view=pet&net=local&profile=${profile}&${query}`, { waitUntil: 'networkidle0' }); await W(1200);
     // headless Chrome freezes background tabs: bring a page to the front before touching it
     for (const m of ['click', 'type', '$eval', '$$eval', '$', 'evaluate', 'screenshot', 'reload']) {
       const f = p[m].bind(p); p[m] = async (...a) => { if (front !== p) { await p.bringToFront(); front = p; await W(150); } return f(...a); };

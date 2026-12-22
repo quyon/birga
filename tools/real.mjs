@@ -8,11 +8,11 @@ const [base, out = 'real'] = process.argv.slice(2);
 const W = ms => new Promise(r => setTimeout(r, ms)), errs = [], fails = [], open = [];
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
 async function player(name, animal) {
-  const b = await puppeteer.launch({ executablePath: chromePath(), args: ['--no-sandbox'], protocolTimeout: 40000 }); open.push(b);
+  const b = await puppeteer.launch({ executablePath: chromePath(), args: ['--no-sandbox', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling'], protocolTimeout: 40000 }); open.push(b);
   const p = await b.newPage(); await p.setViewport({ width: 390, height: 844 });
   p.on('pageerror', e => errs.push(name + ' PAGEERR ' + e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(name + ' ' + m.text()); });
   await p.evaluateOnNewDocument((name, animal) => { if (!localStorage.getItem('birga.save.v1')) localStorage.setItem('birga.save.v1', JSON.stringify({ animal, petName: 'Pet' + name, myName: name, last: Date.now(), needs: { hunger: 30, happy: 50, hygiene: 60, energy: 70 }, daily: { last: Date.now(), streak: 1 } })); }, name, animal);
-  await p.goto(`${base}?hour=13`, { waitUntil: 'networkidle2' }); await p.waitForFunction(() => window.BIRGA?.net?.ready, { timeout: 15000 }); await W(500);
+  await p.goto(`${base}?view=pet&hour=13`, { waitUntil: 'networkidle2' }); await p.waitForFunction(() => window.BIRGA?.net?.ready, { timeout: 15000 }); await W(500);
   return p;
 }
 // a real connection loss: no network, and the open socket dies
@@ -49,6 +49,13 @@ try {
   check(missed && await has(B, '.msg p', 'Eshityapsanmi?') && await B.$eval('#txt', e => e.value) === 'yarim gap', 'a message missed while offline appears on return, the draft is kept');
   await B.$eval('#txt', e => { e.value = ''; }); 
   check(await until(A, () => window.BIRGA.net.partnerPresence()) && await until(B, () => window.BIRGA.net.live()), 'B is live again after reconnecting');
+
+  // board widgets: live, after a reload, and never in the chat
+  await A.evaluate(() => { const h = window.BIRGA.hub; h.add({ w: 'st', s: 'study' }); h.add({ w: 'mood', m: 'love' }); h.add({ w: 'note', t: 'Xatcha "1" & <i>' , c: 1 }); });
+  check(await until(B, () => { const p = window.BIRGA.hub.pt; return p.st?.s === 'study' && p.moods.length === 1 && p.notes[0]?.t === 'Xatcha "1" & <i>'; }), 'widgets arrive live');
+  await B.reload({ waitUntil: 'networkidle2' }); check(await until(B, () => window.BIRGA?.hub?.pt.st?.s === 'study' && window.BIRGA.hub.pt.notes.length === 1), 'widgets are back after a reload');
+  check(await until(B, () => window.BIRGA.chat.msgs.length > 2) && await B.evaluate(() => !window.BIRGA.chat.msgs.some(m => m.body.startsWith('{"w"'))), 'widgets stay out of the chat history');
+  await B.click('#chatbtn'); await W(400);
 
   // shared pet
   check(await until(B, () => window.BIRGA.S.animal === 'fox' && window.BIRGA.shared.pet), "B adopted A's fox");

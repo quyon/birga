@@ -1,6 +1,6 @@
 // BIRGA — 2D scene: rooms drawn in SVG + Fluent 3D emoji props (MIT), particles, Birga TV.
-import { mix } from './pet.js';
-import { FURNITURE, PLANTS, foodImg, FOOD } from './data.js';
+import { mix } from './pet.js?v=4';
+import { FURNITURE, PLANTS, foodImg, FOOD } from './data.js?v=4';
 
 const NS = 'http://www.w3.org/2000/svg';
 export const W = 400, H = 800;
@@ -19,6 +19,19 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const img = (href, x, y, w, h = w, extra = '') => `<image href="${href}" x="${x}" y="${y}" width="${w}" height="${h}" ${extra}/>`;
 const findItem = (room, slot, id) => FURNITURE[room].find(s => s.slot === slot)?.items?.find(i => i.id === id);
 const hueStyle = it => it?.hue ? `style="filter:hue-rotate(${it.hue}deg)"` : '';
+
+// ---------- drawn furniture: same thick outline as the pets ----------
+const OUT = '#4a2c22', LN = `stroke="${OUT}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
+const DRAW = { // each piece in a 100x100 box
+  sofa: c => `<g ${LN}><path d="M20 84 v8 M80 84 v8"/><path d="M14 58 v-22 q0 -14 14 -14 h44 q14 0 14 14 v22z" fill="${c}"/><path d="M50 24 v32" stroke-width="2.6"/><rect x="18" y="52" width="64" height="20" rx="8" fill="${light(c, 0.35)}"/><path d="M4 56 q0 -10 9 -10 t9 10 v12 h56 v-12 q0 -10 9 -10 t9 10 v22 q0 6 -6 6 h-80 q-6 0 -6 -6z" fill="${c}"/></g><path d="M28 32 h12" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>`,
+  tv: c => `<g ${LN}><path d="M38 24 L26 6 M54 24 L68 6"/><circle cx="26" cy="6" r="3" fill="${c}"/><circle cx="68" cy="6" r="3" fill="${c}"/><rect x="5" y="22" width="90" height="64" rx="15" fill="${c}"/><path d="M24 86 v7 M76 86 v7"/><rect x="13" y="30" width="58" height="47" rx="9" fill="#26343f"/><circle cx="83" cy="41" r="5" fill="#fff"/><circle cx="83" cy="56" r="5" fill="#fff"/></g><path d="M79 68 h8 M79 74 h8" stroke="${OUT}" stroke-width="2.6" stroke-linecap="round"/>`,
+  plant: c => `<g ${LN}><path d="M50 64 C46 40 30 26 14 28 C16 46 30 58 50 64z" fill="#7fce78"/><path d="M50 64 C54 36 70 22 88 24 C86 44 72 58 50 64z" fill="#96db8c"/><path d="M50 64 C38 42 40 18 50 6 C60 18 62 42 50 64z" fill="#6cc069"/><path d="M28 62 h44 l-6 30 q-1 4 -5 4 h-22 q-4 0 -5 -4z" fill="${c}"/><rect x="24" y="58" width="52" height="12" rx="5" fill="${light(c, 0.3)}"/></g>`,
+  picture: c => `<g ${LN}><rect x="8" y="14" width="84" height="70" rx="8" fill="${c}"/><rect x="18" y="24" width="64" height="50" rx="4" fill="#bfe9ff"/></g><path d="M50 66 C28 50 34 34 50 44 C66 34 72 50 50 66z" fill="#ff7f9f" stroke="${OUT}" stroke-width="3.4"/>`,
+  teddy: c => `<g ${LN}><ellipse cx="50" cy="72" rx="24" ry="20" fill="${c}"/><circle cx="29" cy="20" r="10" fill="${c}"/><circle cx="71" cy="20" r="10" fill="${c}"/><ellipse cx="50" cy="38" rx="31" ry="26" fill="${c}"/><ellipse cx="30" cy="90" rx="11" ry="7" fill="${light(c, 0.45)}"/><ellipse cx="70" cy="90" rx="11" ry="7" fill="${light(c, 0.45)}"/></g><ellipse cx="50" cy="46" rx="11" ry="8" fill="${light(c, 0.6)}"/><circle cx="37" cy="37" r="4" fill="${OUT}"/><circle cx="63" cy="37" r="4" fill="${OUT}"/><ellipse cx="50" cy="42" rx="4" ry="3" fill="${OUT}"/>`,
+  tree: (c, bare) => `<g ${LN}><path d="M44 96 l3 -34 h8 l3 34z" fill="#c98f5e"/><path d="M22 66 q-18 -3 -14 -20 q-4 -18 14 -21 q6 -19 28 -19 t28 19 q18 3 14 21 q4 17 -14 20 q-14 10 -28 4 q-14 6 -28 -4z" fill="${c}"/></g><path d="M26 34 q6 -10 16 -12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/><g ${bare ? 'display="none"' : ''} fill="#ff7f6b" ${LN}><circle cx="34" cy="50" r="5"/><circle cx="66" cy="40" r="5"/><circle cx="56" cy="58" r="5"/></g>`,
+};
+export const drawItem = o => `<svg viewBox="-3 -3 106 106" style="stroke:none">${DRAW[o.draw](o.c)}</svg>`;
+const piece = (o, x, y, w, extra = '') => o.draw ? `<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 100 100" overflow="visible" ${extra}>${DRAW[o.draw](o.c, o.bare)}</svg>` : img(furnImg(o.fx), x, y, w, w, `${extra} ${hueStyle(o)}`);
 
 // ---------- patterns ----------
 export function wallPattern(id, type, color) {
@@ -177,14 +190,14 @@ export class Scene {
   window(x, y, w, h, sky, curtains = '#ff9a8a') {
     const sun = sky.moon ? img(fx('moon'), x + w - 46, y + 10, 36) + `<g fill="#fff">${[[0.2, 0.3], [0.5, 0.2], [0.35, 0.6], [0.7, 0.55]].map(([a, c]) => `<circle cx="${x + a * w}" cy="${y + c * h}" r="1.6"/>`).join('')}</g>` : img(fx('sun'), x + w - 52, y + 6, 44) + img(fx('cloud'), x + 6, y + h * 0.35, 46);
     return `<g data-hot="window">
-      <rect x="${x - 10}" y="${y - 10}" width="${w + 20}" height="${h + 20}" rx="14" fill="#fff" stroke="#e2d4c4" stroke-width="3"/>
+      <rect x="${x - 10}" y="${y - 10}" width="${w + 20}" height="${h + 20}" rx="14" fill="#fff" stroke="${OUT}" stroke-width="4"/>
       <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="url(#skyG)"/>${sun}
       ${sky.moon ? '' : `<path d="M${x} ${y + h} q${w * 0.3} -${h * 0.3} ${w * 0.6} -${h * 0.1} q${w * 0.25} -${h * 0.18} ${w * 0.4} -${h * 0.05} v${h * 0.15} h-${w}z" fill="${SEASONS[this.season()].window}"/>`}
       <path d="M${x + w / 2} ${y} v${h} M${x} ${y + h / 2} h${w}" stroke="#fff" stroke-width="7"/>
       <rect x="${x - 16}" y="${y + h + 6}" width="${w + 32}" height="12" rx="6" fill="#fff" stroke="#e2d4c4" stroke-width="2"/>
       <path d="M${x - 22} ${y - 18} h${w + 44}" stroke="#b97a4a" stroke-width="6" stroke-linecap="round"/>
-      <path d="M${x - 18} ${y - 16} q14 ${h * 0.5} -6 ${h + 30} h34 q-14 -${h * 0.6} 6 -${h + 30}z" fill="${curtains}" stroke="${dark(curtains, 0.2)}" stroke-width="2.5"/>
-      <path d="M${x + w + 18} ${y - 16} q-14 ${h * 0.5} 6 ${h + 30} h-34 q14 -${h * 0.6} -6 -${h + 30}z" fill="${curtains}" stroke="${dark(curtains, 0.2)}" stroke-width="2.5"/></g>`;
+      <path d="M${x - 18} ${y - 16} q14 ${h * 0.5} -6 ${h + 30} h34 q-14 -${h * 0.6} 6 -${h + 30}z" fill="${curtains}" stroke="${OUT}" stroke-width="4"/>
+      <path d="M${x + w + 18} ${y - 16} q-14 ${h * 0.5} 6 ${h + 30} h-34 q14 -${h * 0.6} -6 -${h + 30}z" fill="${curtains}" stroke="${OUT}" stroke-width="4"/></g>`;
   }
   walls(floorY) {
     return `<rect x="-200" y="0" width="800" height="${floorY}" fill="url(#wp)"/><rect x="-200" y="0" width="800" height="${floorY}" fill="url(#wallShade)"/>
@@ -195,21 +208,16 @@ export class Scene {
   // ----- HOME -----
   room_home(F, sky) {
     const sofa = findItem('home', 'sofa', F.sofa), tv = findItem('home', 'tv', F.tv) || { fx: '1f4fa' }, plant = findItem('home', 'plant', F.plant), decor = findItem('home', 'decor', F.decor), toy = findItem('home', 'toy', F.toy);
-    // TV image placement; screen region inside the Fluent TV image is x .223-.656, y .3125-.648
-    const tx = 6, ty = 300, tw = 196; const sx = tx + tw * 0.223, sy = ty + tw * 0.3125, sw = tw * 0.433, sh = tw * 0.336;
+    const tx = 14, ty = 312, tw = 146, sx = tx + tw * 0.15, sy = ty + tw * 0.32, sw = tw * 0.54, sh = tw * 0.43, rug = F.rug || '#ff9ab8';
     this.tvRect = { x: sx, y: sy, w: sw, h: sh };
-    const back = this.walls(520) +
-      this.window(150, 130, 110, 120, sky, '#ff9a8a') +
-      (decor ? img(furnImg(decor.fx), 292, 160, 74, 74, `data-hot="decor" ${hueStyle(decor)}`) : '') +
-      // tv cabinet
-      `<g data-hot="tv"><rect x="10" y="452" width="160" height="72" rx="10" fill="#c98b4e" stroke="#8a5a2e" stroke-width="3"/><rect x="20" y="462" width="66" height="50" rx="6" fill="#d9a06a"/><rect x="94" y="462" width="66" height="50" rx="6" fill="#d9a06a"/><circle cx="78" cy="487" r="3.5" fill="#8a5a2e"/><circle cx="102" cy="487" r="3.5" fill="#8a5a2e"/>
-        ${img(furnImg(tv.fx), tx, ty, tw, tw, hueStyle(tv))}
-        <svg x="${sx}" y="${sy}" width="${sw}" height="${sh}" viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice"><g id="tvScreen"></g><rect id="tvOff" width="160" height="120" fill="#20323f"/><path id="tvGlare" d="M0 0 h60 l-40 120 h-20z" fill="#fff" opacity=".08"/></svg></g>` +
-      (sofa ? img(furnImg(sofa.fx), 168, 330, 230, 230, `${hueStyle(sofa)}`) : '') +
-      (toy ? img(furnImg(toy.fx), 330, 430, 62, 62, `data-hot="toy" ${hueStyle(toy)}`) : '') +
-      `<ellipse cx="205" cy="618" rx="160" ry="40" fill="${F.rug || '#ffb347'}" stroke="${dark(F.rug || '#ffb347', 0.18)}" stroke-width="3"/><ellipse cx="205" cy="618" rx="134" ry="30" fill="none" stroke="${light(F.rug || '#ffb347', 0.4)}" stroke-width="4" stroke-dasharray="10 8"/>` +
+    const back = this.walls(520) + this.window(144, 130, 112, 120, sky, '#ff9a8a') +
+      (decor ? piece(decor, 26, 216, 74, 'data-hot="decor"') : '') +
+      `<g data-hot="tv"><g ${LN}><rect x="8" y="454" width="160" height="66" rx="12" fill="#e0a366"/><path d="M88 456 v62"/></g><circle cx="78" cy="486" r="4.5" fill="${OUT}"/><circle cx="98" cy="486" r="4.5" fill="${OUT}"/>${piece(tv.draw ? tv : { draw: 'tv', c: '#ffb35c' }, tx, ty, tw)}
+        <svg x="${sx}" y="${sy}" width="${sw}" height="${sh}" viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice"><g id="tvScreen"></g><rect id="tvOff" width="160" height="120" fill="#26343f"/><path id="tvGlare" d="M0 0 h60 l-40 120 h-20z" fill="#fff" opacity=".1"/></svg></g>` +
+      (sofa ? piece(sofa, 196, 330, 206) : '') + (toy ? piece(toy, 268, 398, 66, 'data-hot="toy"') : '') +
+      `<ellipse cx="205" cy="618" rx="164" ry="42" fill="${rug}" ${LN}/><ellipse cx="205" cy="618" rx="138" ry="31" fill="none" stroke="${light(rug, 0.45)}" stroke-width="5" stroke-dasharray="12 10" stroke-linecap="round"/>` +
       `<g data-hot="ball" id="ball"><image href="${fx('ball')}" x="-22" y="-22" width="44" height="44"/></g>`;
-    const front = plant ? img(furnImg(plant.fx), -14, 530, 110, 110, `data-hot="plant" ${hueStyle(plant)}`) : '';
+    const front = plant ? piece(plant, -16, 520, 104, 'data-hot="plant"') : '';
     return { back, front };
   }
   setTv(on, silent) {
@@ -225,9 +233,9 @@ export class Scene {
     const fr = F.fridge || '#9be3c8', cl = F.cloth || '#f07a3c';
     const back = this.walls(540) + this.window(40, 150, 90, 100, sky, '#ffd166') +
       `<g><rect x="160" y="250" width="120" height="10" rx="4" fill="#b97a4a"/>${img(foodImg('kompot'), 162, 208, 44)}${img(foodImg('honey'), 198, 212, 40)}${img(fx('teacup'), 234, 210, 42)}</g>` +
-      `<g data-hot="fridge"><rect x="292" y="240" width="104" height="300" rx="20" fill="${fr}" stroke="${dark(fr, 0.3)}" stroke-width="3.5"/><rect x="292" y="240" width="104" height="300" rx="20" fill="url(#wallShade)"/><path d="M292 350 h104" stroke="${dark(fr, 0.3)}" stroke-width="3.5"/><rect x="306" y="290" width="8" height="44" rx="4" fill="#fff" opacity=".85"/><rect x="306" y="370" width="8" height="70" rx="4" fill="#fff" opacity=".85"/><rect x="330" y="262" width="44" height="34" rx="6" fill="#fff" opacity=".6"/>${img(fx('heart'), 340, 382, 26)}${img(fx('star'), 352, 410, 22)}</g>`;
-    const front = `<g><path d="M-20 548 h440 v16 h-440z" fill="#c98b4e"/><path d="M-20 562 h440 v90 q-27 18 -55 0 q-27 18 -55 0 q-27 18 -55 0 q-27 18 -55 0 q-27 18 -55 0 q-27 18 -55 0 q-27 18 -55 0 q-27 18 -55 0z" fill="${cl}" stroke="${dark(cl, 0.25)}" stroke-width="3"/><path d="M-20 580 h440" stroke="${light(cl, 0.45)}" stroke-width="5" stroke-dasharray="14 10"/>` +
-      [110, 200, 290].map((x, i) => `<g data-hot="plate${i}"><ellipse cx="${x}" cy="552" rx="46" ry="14" fill="#fff" stroke="#d9cfc4" stroke-width="3"/><ellipse cx="${x}" cy="550" rx="30" ry="8" fill="#f2ece6"/></g>`).join('') + '</g>';
+      `<g data-hot="fridge"><rect x="292" y="240" width="104" height="300" rx="20" fill="${fr}" stroke="${OUT}" stroke-width="4"/><rect x="292" y="240" width="104" height="300" rx="20" fill="url(#wallShade)"/><path d="M292 350 h104" stroke="${OUT}" stroke-width="4"/><rect x="306" y="290" width="8" height="44" rx="4" fill="#fff" opacity=".85"/><rect x="306" y="370" width="8" height="70" rx="4" fill="#fff" opacity=".85"/><rect x="330" y="262" width="44" height="34" rx="6" fill="#fff" opacity=".6"/>${img(fx('heart'), 340, 382, 26)}${img(fx('star'), 352, 410, 22)}</g>`;
+    const front = `<g><path d="M-20 548 h440 v16 h-440z" fill="#c98b4e"/><path d="M-20 562 h440 v90 q-27 18 -55 0 q-27 18 -55 0 q-27 18 -55 0 q-27 18 -55 0 q-27 18 -55 0 q-27 18 -55 0 q-27 18 -55 0 q-27 18 -55 0z" fill="${cl}" stroke="${OUT}" stroke-width="4"/><path d="M-20 580 h440" stroke="${light(cl, 0.45)}" stroke-width="5" stroke-dasharray="14 10"/>` +
+      [110, 200, 290].map((x, i) => `<g data-hot="plate${i}"><ellipse cx="${x}" cy="552" rx="46" ry="14" fill="#fff" stroke="${OUT}" stroke-width="3.5"/><ellipse cx="${x}" cy="550" rx="30" ry="8" fill="#f2ece6"/></g>`).join('') + '</g>';
     this.plates = [110, 200, 290].map(x => ({ x, y: 524 }));
     return { back, front };
   }
@@ -242,7 +250,7 @@ export class Scene {
       `<g data-hot="toilet">${img(fx('toilet'), -8, 418, 130)}</g>` +
       `<path d="M396 150 v150 h-70" stroke="url(#chrome)" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` +
       `<ellipse cx="205" cy="520" rx="170" ry="22" fill="${dark(tub, 0.25)}"/><ellipse cx="205" cy="522" rx="156" ry="15" fill="#7ccfff" opacity=".7"/>`;
-    const front = `<g data-hot="tub"><path d="M28 520 h354 q6 0 4 8 l-14 92 q-6 34 -44 34 h-250 q-38 0 -44 -34 l-14 -92 q-2 -8 4 -8z" fill="${tub}" stroke="${dark(tub, 0.28)}" stroke-width="3.5"/><path d="M40 536 h330" stroke="#fff" stroke-width="6" opacity=".8" stroke-linecap="round"/><path d="M70 654 l-10 22 M340 654 l10 22" stroke="url(#chrome)" stroke-width="12" stroke-linecap="round"/>
+    const front = `<g data-hot="tub"><path d="M28 520 h354 q6 0 4 8 l-14 92 q-6 34 -44 34 h-250 q-38 0 -44 -34 l-14 -92 q-2 -8 4 -8z" fill="${tub}" stroke="${OUT}" stroke-width="4"/><path d="M40 536 h330" stroke="#fff" stroke-width="6" opacity=".8" stroke-linecap="round"/><path d="M70 654 l-10 22 M340 654 l10 22" stroke="url(#chrome)" stroke-width="12" stroke-linecap="round"/>
       ${img(fx('bubbles'), 36, 474, 62)}${img(fx('bubbles'), 306, 470, 58)}</g>
       <g data-hot="duck" id="duck">${img(fx('duck'), 300, 452, 64)}</g>
       <g data-hot="showerHead" id="showerHead" transform="translate(318 300)"><path d="M8 0 h-20" stroke="url(#chrome)" stroke-width="10" stroke-linecap="round"/><path d="M-12 -14 l-44 0 q-10 0 -10 10 l0 4 h64z" fill="url(#chrome)" stroke="#8fa2b6" stroke-width="2.5"/><g fill="#5a7a96">${[-54, -44, -34, -24, -14].map(x => `<circle cx="${x}" cy="4" r="2"/>`).join('')}</g></g>`;
@@ -256,13 +264,13 @@ export class Scene {
     const back = this.walls(540) + this.window(40, 120, 100, 110, { ...sky, ...(sky.moon ? {} : {}) }, '#a98bf0') +
       img(furnImg('1f5bc-fe0f'), 250, 150, 70, 70) +
       `<ellipse cx="205" cy="680" rx="170" ry="40" fill="${rug}" stroke="${dark(rug, 0.2)}" stroke-width="3"/>` +
-      `<g data-hot="bed"><path d="M40 540 v-150 q0 -40 40 -40 h250 q40 0 40 40 v150z" fill="${bc}" stroke="${dark(bc, 0.3)}" stroke-width="3.5"/><path d="M70 400 q135 -40 270 0" stroke="${light(bc, 0.35)}" stroke-width="8" fill="none" stroke-linecap="round"/>
-        <rect x="30" y="500" width="350" height="70" rx="22" fill="#fff6ee" stroke="#e2d0c0" stroke-width="3"/>
-        <path d="M150 498 q-20 -40 55 -42 q75 2 55 42 q-55 14 -110 0z" fill="#ffffff" stroke="#e2d0c0" stroke-width="3"/><path d="M168 480 q37 -10 74 0" stroke="#efe4da" stroke-width="4" fill="none"/></g>` +
-      `<g data-hot="lamp"><rect x="318" y="520" width="74" height="70" rx="10" fill="#c98b4e" stroke="#8a5a2e" stroke-width="3"/><rect x="326" y="540" width="58" height="10" rx="4" fill="#d9a06a"/>
+      `<g data-hot="bed"><path d="M40 540 v-150 q0 -40 40 -40 h250 q40 0 40 40 v150z" fill="${bc}" stroke="${OUT}" stroke-width="4"/><path d="M70 400 q135 -40 270 0" stroke="${light(bc, 0.35)}" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <rect x="30" y="500" width="350" height="70" rx="22" fill="#fff6ee" stroke="${OUT}" stroke-width="4"/>
+        <path d="M150 498 q-20 -40 55 -42 q75 2 55 42 q-55 14 -110 0z" fill="#ffffff" stroke="${OUT}" stroke-width="4"/><path d="M168 480 q37 -10 74 0" stroke="#efe4da" stroke-width="4" fill="none"/></g>` +
+      `<g data-hot="lamp"><rect x="318" y="520" width="74" height="70" rx="10" fill="#c98b4e" stroke="${OUT}" stroke-width="4"/><rect x="326" y="540" width="58" height="10" rx="4" fill="#d9a06a"/>
         ${lamp?.fx ? img(furnImg(lamp.fx), 322, 452, 66) : `<path d="M344 520 v-36" stroke="#8a5a2e" stroke-width="6"/><path d="M324 484 h44 l-8 -36 h-28z" fill="#ffe08a" stroke="#d9a400" stroke-width="3" stroke-linejoin="round"/>`}
         <circle id="lampGlow" cx="355" cy="470" r="80" fill="url(#glow)" opacity="${this.lampOn ? 0.9 : 0}" pointer-events="none"/></g>`;
-    const front = `<g id="blanket" style="display:none"><path d="M24 520 q180 -30 362 0 v80 q0 24 -24 24 h-314 q-24 0 -24 -24z" fill="${light(bc, 0.25)}" stroke="${dark(bc, 0.25)}" stroke-width="3.5"/><path d="M24 540 q180 -26 362 0" stroke="#fff" stroke-width="6" opacity=".7" fill="none"/><g fill="${light(bc, 0.55)}">${[70, 140, 210, 280, 340].map((x, i) => `<circle cx="${x}" cy="${575 + (i % 2) * 18}" r="9"/>`).join('')}</g></g>`;
+    const front = `<g id="blanket" style="display:none"><path d="M24 520 q180 -30 362 0 v80 q0 24 -24 24 h-314 q-24 0 -24 -24z" fill="${light(bc, 0.25)}" stroke="${OUT}" stroke-width="4"/><path d="M24 540 q180 -26 362 0" stroke="#fff" stroke-width="6" opacity=".7" fill="none"/><g fill="${light(bc, 0.55)}">${[70, 140, 210, 280, 340].map((x, i) => `<circle cx="${x}" cy="${575 + (i % 2) * 18}" r="9"/>`).join('')}</g></g>`;
     return { back, front };
   }
   setBlanket(on) { const b = this.svg.querySelector('#blanket'); if (b) b.style.display = on ? '' : 'none'; }
@@ -278,15 +286,16 @@ export class Scene {
   room_garden(F, sky) {
     const tree = findItem('garden', 'tree', F.tree) || { fx: '1f333' }, fc = F.fence || '#ffffff';
     const season = this.season(), C = SEASONS[season], winter = season === 'winter', autumn = season === 'autumn';
-    const leafy = tree.fx === '1f333' || (winter && tree.fx === '1f332');
+    const treeC = { ...tree, bare: season !== 'summer', c: winter ? '#e6f3fb' : autumn ? '#f2a24e' : tree.c };
+    const leafy = (winter && tree.fx === '1f332');
     const sun = sky.moon ? img(fx('moon'), 280, 70, 64) : img(fx('sun'), 270, 60, 86);
     const back = `<rect x="-200" y="0" width="800" height="800" fill="url(#skyG)"/>${sun}
       ${sky.moon ? `<g fill="#fff">${Array.from({ length: 24 }, (_, i) => `<circle cx="${(i * 73) % 420}" cy="${(i * 47) % 300 + 20}" r="${1 + (i % 3) * 0.6}"/>`).join('')}</g>` : ''}
       <g id="clouds">${sky.moon ? '' : img(fx('cloud'), 20, 90, 90) + img(fx('cloud'), 180, 150, 70)}</g>
       <ellipse cx="80" cy="470" rx="240" ry="110" fill="${C.hill1}"/><ellipse cx="360" cy="480" rx="220" ry="100" fill="${C.hill2}"/>
-      ${img(furnImg(tree.fx), -40, 250, 220, 220, `data-hot="tree" ${leafy && C.tree ? `style="filter:${C.tree}"` : ''}`)}
+      ${tree.draw ? piece(treeC, -34, 246, 214, 'data-hot="tree"') : img(furnImg(tree.fx), -40, 250, 220, 220, `data-hot="tree" ${leafy && C.tree ? `style="filter:${C.tree}"` : ''}`)}
       <rect x="-200" y="430" width="800" height="400" fill="${C.back}"/>
-      <g>${Array.from({ length: 14 }, (_, i) => `<path d="M${i * 32 - 6} 470 v-56 l11 -12 l11 12 v56z" fill="${fc}" stroke="${dark(fc, 0.25)}" stroke-width="2.5"/>`).join('')}<rect x="-200" y="426" width="800" height="10" fill="${fc}" stroke="${dark(fc, 0.25)}" stroke-width="2.5"/><rect x="-200" y="452" width="800" height="10" fill="${fc}" stroke="${dark(fc, 0.25)}" stroke-width="2.5"/>${winter ? `<g fill="#fff" stroke="#c9dcea" stroke-width="1.5">${Array.from({ length: 14 }, (_, i) => `<path d="M${i * 32 - 8} 412 q2 -14 13 -15 q11 1 13 15 q-13 6 -26 0z"/>`).join('')}</g>` : ''}</g>
+      <g>${Array.from({ length: 14 }, (_, i) => `<path d="M${i * 32 - 6} 470 v-56 l11 -12 l11 12 v56z" fill="${fc}" stroke="${OUT}" stroke-width="4"/>`).join('')}<rect x="-200" y="426" width="800" height="10" fill="${fc}" stroke="${OUT}" stroke-width="4"/><rect x="-200" y="452" width="800" height="10" fill="${fc}" stroke="${OUT}" stroke-width="4"/>${winter ? `<g fill="#fff" stroke="#c9dcea" stroke-width="1.5">${Array.from({ length: 14 }, (_, i) => `<path d="M${i * 32 - 8} 412 q2 -14 13 -15 q11 1 13 15 q-13 6 -26 0z"/>`).join('')}</g>` : ''}</g>
       <rect x="-200" y="468" width="800" height="340" fill="${C.ground}"/>
       <g stroke="${C.blade}" stroke-width="3" stroke-linecap="round">${Array.from({ length: 40 }, (_, i) => { const x = (i * 97) % 420 - 10, y = 490 + ((i * 53) % 280); return `<path d="M${x} ${y} l-4 -10 M${x} ${y} l3 -12 M${x} ${y} l8 -8"/>`; }).join('')}</g>
       ${winter ? `<g fill="#fff" opacity=".9"><ellipse cx="60" cy="500" rx="70" ry="12"/><ellipse cx="350" cy="650" rx="90" ry="16"/><ellipse cx="90" cy="690" rx="80" ry="14"/></g>${img(fx('snowman'), 292, 386, 96, 96, 'data-hot="snowman" id="snowman"')}`

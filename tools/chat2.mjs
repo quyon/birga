@@ -17,7 +17,7 @@ async function player(profile, name) {
     const k = 'birga.save.v1.' + profile;
     if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ animal: 'cat', petName: 'Momiq', myName: name, last: Date.now(), daily: { last: Date.now(), streak: 1 } }));
   }, profile, name);
-  await p.goto(`${base}?net=local&profile=${profile}&hour=13`, { waitUntil: 'networkidle0' }); await W(1200);
+  await p.goto(`${base}?view=pet&net=local&profile=${profile}&hour=13`, { waitUntil: 'networkidle0' }); await W(1200);
   // headless Chrome freezes background tabs: bring a page to the front before touching it
   for (const m of ['click', 'type', '$eval', '$$eval', '$', 'evaluate', 'screenshot', 'reload']) {
     const f = p[m].bind(p); p[m] = async (...a) => { if (front !== p) { await p.bringToFront(); front = p; await W(150); } return f(...a); };
@@ -71,7 +71,7 @@ await A.click('[data-love="hug"]'); await W(600);
 check(await B.$$eval('.sys.love', es => es.length) >= 1, 'B sees the hug line');
 const hugs = [await A.$eval('.sys.love', e => e.textContent), await B.$eval('.sys.love', e => e.textContent)];
 check(hugs[0].includes('Siz Malikani') && hugs[1].includes('Bunyod sizni'), 'hug worded for each side: ' + hugs.join(' | '));
-check((await B.$eval('#toast', e => e.textContent)).includes('Bunyod'), 'B toast names Bunyod');
+check((await B.$eval('#toast', e => e.textContent)).includes('Bunyod'), 'B toast names Bunyod: ' + await B.$eval('#toast', e => e.textContent));
 await A.click('[data-stk]'); await W(200); await A.click('[data-s="e1f970"]'); await W(600);
 check(await B.$$eval('.msg.st img', es => es.length) >= 1, 'B sees the sticker');
 await shot(A, 'a-chat'); await shot(B, 'b-chat');

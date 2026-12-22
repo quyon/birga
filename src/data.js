@@ -120,13 +120,13 @@ export const FOOD_CATS = [
 // ---------- ANIMALS ----------
 // Procedural chibi animals. Colors: fur, belly/muzzle, ear inner, eye iris, nose
 export const ANIMALS = [
-  { id: 'cat', name: 'Momiq', label: { uz: 'Mushukcha', ru: 'Котёнок', en: 'Kitten' }, fur: '#f7953e', fur2: '#fff4e6', stripe: '#d96b22', inner: '#ff9fae', iris: '#1fa86e', nose: '#ff8fa3', ears: 'cat', tail: 'cat', whiskers: true, outfit: { neck: 'bell' }, fav: ['shrimp', 'milk', 'sushi'], lashes: true, voice: 1.0, personality: { uz: 'Qiziquvchan va o‘ynoqi', ru: 'Любопытный и игривый', en: 'Curious and playful' } },
-  { id: 'bunny', name: 'Oppoq', label: { uz: 'Quyoncha', ru: 'Зайчик', en: 'Bunny' }, fur: '#fbf7f4', fur2: '#ffffff', line: '#b9a9b4', inner: '#ffb3c4', iris: '#4a3fb8', nose: '#ff8fa8', ears: 'bunny', tail: 'puff', whiskers: true, outfit: { neck: 'bigbow' }, fav: ['carrot', 'cabbage', 'strawberry'], lashes: true, voice: 1.25, personality: { uz: 'Uyatchan va mehribon', ru: 'Застенчивый и нежный', en: 'Shy and gentle' } },
-  { id: 'panda', name: 'Pandi', label: { uz: 'Panda', ru: 'Панда', en: 'Panda' }, fur: '#f8f6f2', fur2: '#ffffff', limbs: '#2e2a33', patch: '#2e2a33', inner: '#2e2a33', iris: '#8a4a22', nose: '#2e2a33', ears: 'round', earColor: '#2e2a33', line: '#8a8290', tail: 'puff', outfit: { neck: 'bandana', hat: 'leaf' }, fav: ['manti', 'cucumber', 'peach'], voice: 0.8, personality: { uz: 'Dangasa va yeyimli', ru: 'Ленивый обжора', en: 'Lazy foodie' } },
-  { id: 'puppy', name: 'Kuchuk', label: { uz: 'Kuchukcha', ru: 'Щенок', en: 'Puppy' }, fur: '#e7b25a', fur2: '#fff3db', inner: '#c98a3a', iris: '#6b3f1f', nose: '#3a2a2a', ears: 'floppy', earColor: '#b97a33', tail: 'dog', outfit: { neck: 'bandana' }, fav: ['steak', 'chicken', 'ribs'], voice: 0.95, personality: { uz: 'Sadoqatli va quvnoq', ru: 'Верный и весёлый', en: 'Loyal and cheerful' } },
-  { id: 'bear', name: 'Ayiqcha', label: { uz: 'Ayiqcha', ru: 'Медвежонок', en: 'Bear cub' }, fur: '#a26a42', fur2: '#e9c9a3', inner: '#e9c9a3', iris: '#3d2415', nose: '#3a2420', ears: 'round', tail: 'puff', outfit: { neck: 'bow' }, fav: ['honey', 'blueberry', 'shrimp'], voice: 0.75, personality: { uz: 'Quchoqlashni yaxshi ko‘radi', ru: 'Обожает обниматься', en: 'Loves hugs' } },
-  { id: 'fox', name: 'Tulki', label: { uz: 'Tulkicha', ru: 'Лисёнок', en: 'Fox kit' }, fur: '#ee7a2e', fur2: '#ffffff', inner: '#3a2a2a', iris: '#e0a020', nose: '#2e2226', ears: 'fox', tail: 'fox', limbs: '#4a3330', whiskers: true, outfit: { neck: 'scarf' }, fav: ['chicken', 'grapes', 'pudding'], lashes: true, voice: 1.1, personality: { uz: 'Ayyor va hazilkash', ru: 'Хитрый шутник', en: 'Clever prankster' } },
-  { id: 'koala', name: 'Koala', label: { uz: 'Koala', ru: 'Коала', en: 'Koala' }, fur: '#9aa0a8', fur2: '#eef0f2', inner: '#f2f2f2', iris: '#3b3030', nose: '#3a3438', ears: 'koala', tail: 'none', bigNose: true, outfit: { hat: 'leaf' }, fav: ['cabbage', 'kiwi', 'choy'], voice: 0.85, personality: { uz: 'Xotirjam va uyquchi', ru: 'Спокойный соня', en: 'Calm sleepyhead' } },
+  { id: 'cat', name: 'Momiq', label: { uz: 'Mushukcha', ru: 'Котёнок', en: 'Kitten' }, fur: '#ffa94d', fur2: '#fff3df', stripe: '#e07a1f', inner: '#ff9fae', iris: '#1fa86e', nose: '#4a2c22', ears: 'cat', tail: 'cat', whiskers: true, outfit: { neck: 'bell' }, fav: ['shrimp', 'milk', 'sushi'], lashes: true, voice: 1.0, personality: { uz: 'Qiziquvchan va o‘ynoqi', ru: 'Любопытный и игривый', en: 'Curious and playful' } },
+  { id: 'bunny', name: 'Oppoq', label: { uz: 'Quyoncha', ru: 'Зайчик', en: 'Bunny' }, fur: '#fbf7f4', fur2: '#ffffff', inner: '#ffb3c4', iris: '#4a3fb8', nose: '#e8718c', ears: 'bunny', tail: 'puff', whiskers: true, outfit: { neck: 'bigbow' }, fav: ['carrot', 'cabbage', 'strawberry'], lashes: true, voice: 1.25, personality: { uz: 'Uyatchan va mehribon', ru: 'Застенчивый и нежный', en: 'Shy and gentle' } },
+  { id: 'panda', name: 'Pandi', label: { uz: 'Panda', ru: 'Панда', en: 'Panda' }, fur: '#f8f6f2', fur2: '#ffffff', limbs: '#4a4452', patch: '#5a5262', inner: '#2e2a33', iris: '#8a4a22', nose: '#2e2a33', ears: 'round', earColor: '#4a4452', tail: 'puff', outfit: { neck: 'bandana', hat: 'leaf' }, fav: ['manti', 'cucumber', 'peach'], voice: 0.8, personality: { uz: 'Dangasa va yeyimli', ru: 'Ленивый обжора', en: 'Lazy foodie' } },
+  { id: 'puppy', name: 'Kuchuk', label: { uz: 'Kuchukcha', ru: 'Щенок', en: 'Puppy' }, fur: '#fff3de', fur2: '#ffffff', inner: '#c98a3a', iris: '#6b3f1f', nose: '#3a2a2a', ears: 'floppy', earColor: '#c98a4b', tail: 'dog', outfit: { neck: 'bandana' }, fav: ['steak', 'chicken', 'ribs'], voice: 0.95, personality: { uz: 'Sadoqatli va quvnoq', ru: 'Верный и весёлый', en: 'Loyal and cheerful' } },
+  { id: 'bear', name: 'Ayiqcha', label: { uz: 'Ayiqcha', ru: 'Медвежонок', en: 'Bear cub' }, fur: '#b87d50', fur2: '#e9c9a3', inner: '#e9c9a3', iris: '#3d2415', nose: '#3a2420', ears: 'round', tail: 'puff', outfit: { neck: 'bow' }, fav: ['honey', 'blueberry', 'shrimp'], voice: 0.75, personality: { uz: 'Quchoqlashni yaxshi ko‘radi', ru: 'Обожает обниматься', en: 'Loves hugs' } },
+  { id: 'fox', name: 'Tulki', label: { uz: 'Tulkicha', ru: 'Лисёнок', en: 'Fox kit' }, fur: '#f58a3c', fur2: '#ffffff', inner: '#3a2a2a', iris: '#e0a020', nose: '#2e2226', ears: 'fox', tail: 'fox', limbs: '#4a3330', whiskers: true, outfit: { neck: 'scarf' }, fav: ['chicken', 'grapes', 'pudding'], lashes: true, voice: 1.1, personality: { uz: 'Ayyor va hazilkash', ru: 'Хитрый шутник', en: 'Clever prankster' } },
+  { id: 'koala', name: 'Koala', label: { uz: 'Koala', ru: 'Коала', en: 'Koala' }, fur: '#aeb7c4', fur2: '#eef0f2', inner: '#f2f2f2', iris: '#3b3030', nose: '#3a3438', ears: 'koala', tail: 'none', bigNose: true, outfit: { hat: 'leaf' }, fav: ['cabbage', 'kiwi', 'choy'], voice: 0.85, personality: { uz: 'Xotirjam va uyquchi', ru: 'Спокойный соня', en: 'Calm sleepyhead' } },
   { id: 'chick', name: 'Jo‘ja', label: { uz: 'Jo‘ja', ru: 'Цыплёнок', en: 'Chick' }, fur: '#ffd84a', fur2: '#fff4b8', inner: '#ffd84a', iris: '#2e2a33', nose: '#ff9a2a', ears: 'none', tail: 'none', beak: true, tuft: true, outfit: { hat: 'flower' }, fav: ['corn', 'peas', 'watermelon'], voice: 1.45, personality: { uz: 'Shovqinli va baxtli', ru: 'Шумный и счастливый', en: 'Loud and happy' } },
 ];
 
@@ -154,18 +154,18 @@ export const WALLPAPERS = [
   { id: 'paws', price: 0 }, { id: 'stripes', price: 120 }, { id: 'dots', price: 120 }, { id: 'hearts', price: 180 },
   { id: 'stars', price: 180 }, { id: 'atlas', price: 250 }, { id: 'clouds', price: 200 }, { id: 'checks', price: 150 },
 ];
-export const WALL_COLORS = ['#7fd0c8', '#ffd59e', '#c6b5ff', '#ffb8c9', '#a9d8ff', '#cfe8a8', '#f5efe4', '#ffcf7a'];
+export const WALL_COLORS = ['#ffe0b5', '#7fd0c8', '#ffd59e', '#c6b5ff', '#ffb8c9', '#a9d8ff', '#cfe8a8', '#f5efe4', '#ffcf7a'];
 export const FLOORS = [{ id: 'wood', price: 0 }, { id: 'darkwood', price: 150 }, { id: 'tiles', price: 150 }, { id: 'carpet', price: 200 }, { id: 'herring', price: 250 }];
 const L = (uz, ru, en) => ({ uz, ru, en });
 const hues = (base, fx, list, price) => list.map(([n, h], i) => ({ id: `${base}-${n}`, fx, hue: h, price: i ? price : 0 }));
 export const FURNITURE = {
   home: [
-    { slot: 'sofa', label: L('Divan', 'Диван', 'Sofa'), items: hues('sofa', '1f6cb-fe0f', [['orange', 170], ['blue', 0], ['pink', 110], ['green', -95], ['purple', 45], ['teal', -45], ['red', 140], ['yellow', -160]], 250) },
-    { slot: 'tv', label: L('Televizor', 'Телевизор', 'TV'), items: [{ id: 'tv-retro', fx: '1f4fa', price: 0 }, { id: 'tv-pink', fx: '1f4fa', hue: 120, price: 200 }, { id: 'tv-mint', fx: '1f4fa', hue: -60, price: 200 }] },
+    { slot: 'sofa', label: L('Divan', 'Диван', 'Sofa'), items: [{ id: 'sofa-orange', draw: 'sofa', c: '#ff9f5a', price: 0 }, { id: 'sofa-blue', draw: 'sofa', c: '#7fb4ff', price: 250 }, { id: 'sofa-pink', draw: 'sofa', c: '#ff9ac1', price: 250 }, { id: 'sofa-green', draw: 'sofa', c: '#8fd08a', price: 0 }, { id: 'sofa-purple', draw: 'sofa', c: '#b79bf0', price: 250 }, { id: 'sofa-teal', draw: 'sofa', c: '#6fcfc4', price: 250 }, { id: 'sofa-red', draw: 'sofa', c: '#f27d6b', price: 250 }, { id: 'sofa-yellow', draw: 'sofa', c: '#ffd35c', price: 250 }] },
+    { slot: 'tv', label: L('Televizor', 'Телевизор', 'TV'), items: [{ id: 'tv-retro', draw: 'tv', c: '#ffb35c', price: 0 }, { id: 'tv-pink', draw: 'tv', c: '#ff9ac1', price: 200 }, { id: 'tv-mint', draw: 'tv', c: '#7fd6c2', price: 200 }] },
     { slot: 'rug', label: L('Gilam', 'Ковёр', 'Rug'), kind: 'color', colors: ['#ffb347', '#7fd0c8', '#ff9ab8', '#b9a8ff', '#ffe066', '#8fd36a', '#ef6b6b', '#6fa8ff'], price: 120 },
-    { slot: 'plant', label: L('Gul', 'Растение', 'Plant'), items: [{ id: 'plant', fx: '1fab4', price: 0 }, { id: 'cactus', fx: '1f335', price: 80 }, { id: 'palm', fx: '1f334', price: 140 }, { id: 'tulips', fx: '1f337', price: 100 }, { id: 'sunflower', fx: '1f33b', price: 100 }] },
-    { slot: 'decor', label: L('Devor bezagi', 'Декор', 'Wall decor'), items: [{ id: 'picture', fx: '1f5bc-fe0f', price: 0 }, { id: 'clock', fx: '1f570-fe0f', price: 90 }, { id: 'mirror', fx: '1fa9e', price: 120 }, { id: 'rainbow', fx: '1f308', price: 150 }] },
-    { slot: 'toy', label: L('O‘yinchoq', 'Игрушка', 'Toy'), items: [{ id: 'teddy', fx: '1f9f8', price: 0 }, { id: 'balloon', fx: '1f388', price: 60 }, { id: 'gift', fx: '1f381', price: 80 }, { id: 'books', fx: '1f4da', price: 70 }, { id: 'trophy', fx: '1f3c6', price: 200 }] },
+    { slot: 'plant', label: L('Gul', 'Растение', 'Plant'), items: [{ id: 'plant', draw: 'plant', c: '#ff9a7a', price: 0 }, { id: 'cactus', fx: '1f335', price: 80 }, { id: 'palm', fx: '1f334', price: 140 }, { id: 'tulips', fx: '1f337', price: 100 }, { id: 'sunflower', fx: '1f33b', price: 100 }] },
+    { slot: 'decor', label: L('Devor bezagi', 'Декор', 'Wall decor'), items: [{ id: 'picture', draw: 'picture', c: '#ffcf7a', price: 0 }, { id: 'clock', fx: '1f570-fe0f', price: 90 }, { id: 'mirror', fx: '1fa9e', price: 120 }, { id: 'rainbow', fx: '1f308', price: 150 }] },
+    { slot: 'toy', label: L('O‘yinchoq', 'Игрушка', 'Toy'), items: [{ id: 'teddy', draw: 'teddy', c: '#c98f5e', price: 0 }, { id: 'balloon', fx: '1f388', price: 60 }, { id: 'gift', fx: '1f381', price: 80 }, { id: 'books', fx: '1f4da', price: 70 }, { id: 'trophy', fx: '1f3c6', price: 200 }] },
     { slot: 'wall', label: L('Gulqog‘oz', 'Обои', 'Wallpaper'), kind: 'wall' },
     { slot: 'floor', label: L('Pol', 'Пол', 'Floor'), kind: 'floor' },
   ],
@@ -188,12 +188,12 @@ export const FURNITURE = {
     { slot: 'floor', label: L('Pol', 'Пол', 'Floor'), kind: 'floor' },
   ],
   garden: [
-    { slot: 'tree', label: L('Daraxt', 'Дерево', 'Tree'), items: [{ id: 'tree', fx: '1f333', price: 0 }, { id: 'pine', fx: '1f332', price: 120 }, { id: 'palm', fx: '1f334', price: 150 }, { id: 'cactus', fx: '1f335', price: 100 }] },
+    { slot: 'tree', label: L('Daraxt', 'Дерево', 'Tree'), items: [{ id: 'tree', draw: 'tree', c: '#7fce78', price: 0 }, { id: 'pine', fx: '1f332', price: 120 }, { id: 'palm', fx: '1f334', price: 150 }, { id: 'cactus', fx: '1f335', price: 100 }] },
     { slot: 'fence', label: L('Devor', 'Забор', 'Fence'), kind: 'color', colors: ['#ffffff', '#d9a46a', '#ffb3c9', '#8fd3c7', '#ffe08a'], price: 120 },
   ],
 };
 export const DEFAULT_FURN = {
-  home: { sofa: 'sofa-orange', tv: 'tv-retro', rug: '#ffb347', plant: 'plant', decor: 'picture', toy: 'teddy', wall: 'paws|#7fd0c8', floor: 'wood' },
+  home: { sofa: 'sofa-green', tv: 'tv-retro', rug: '#ff9ab8', plant: 'plant', decor: 'picture', toy: 'teddy', wall: 'dots|#ffe0b5', floor: 'wood' },
   kitchen: { fridge: '#9be3c8', cloth: '#f07a3c', wall: 'checks|#ffd59e', floor: 'tiles' },
   bath: { tub: '#ffffff', wall: 'tiles|#a9d8ff', floor: 'tiles' },
   bed: { bed: '#ff9f5a', rug: '#b9a8ff', lamp: 'lampA', wall: 'stars|#c6b5ff', floor: 'wood' },
@@ -250,7 +250,7 @@ export const T = {
     dragSponge: 'Sovunni hayvonchaga surting', dragShower: 'Dushni surib ko‘pikni yuving', dragTowel: 'Sochiq bilan quriting', clean: 'Toza!', wantsToilet: 'Hojatxonaga borishim kerak!',
     lightsOff: 'Chiroqni o‘chiring', sleeping: 'Uxlayapti…', tapFood: 'Ovqatni og‘ziga suring yoki bosing',
     profile: 'Profil', you: 'Siz',
-    channel: 'Kanal', bigscreen: 'Katta ekran', ch_aqua: 'Akvarium', ch_space: 'Koinot', ch_nature: 'Tabiat', ch_cartoon: 'Multfilm', ch_us: 'Biz kanali', fav: 'Sevimli', favNote: 'Sevimli taomi — ko‘proq xursand qiladi', together: 'Birga', days: 'kun', tvHint: 'Ekranni bosing — kanal almashadi',
+    channel: 'Kanal', bigscreen: 'Katta ekran', us: 'Biz', more: 'Yana', eggTitle: 'Sizga tuxum keldi!', eggTap: 'Tuxumni bosing', eggHi: 'Salom, men {n}!', ch_aqua: 'Akvarium', ch_space: 'Koinot', ch_nature: 'Tabiat', ch_cartoon: 'Multfilm', ch_us: 'Biz kanali', fav: 'Sevimli', favNote: 'Sevimli taomi — ko‘proq xursand qiladi', together: 'Birga', days: 'kun', tvHint: 'Ekranni bosing — kanal almashadi',
     // partner chat
     chat: 'Chat', chatSoon: 'Chat tez orada', chatSoonD: 'Sherigingiz bilan yozishish uchun server hali ulanmagan. Keyingi yangilanishda ishga tushadi.',
     connecting: 'Ulanmoqda…', pairTitle: 'Sherigingiz bilan bog‘laning', pairDesc: 'Kod yarating va uni sherigingizga yuboring — yoki uning kodini kiriting. Shunda jonivoringiz ikkalangizniki bo‘ladi.',
@@ -279,7 +279,7 @@ export const T = {
     dragSponge: 'Потрите мылом питомца', dragShower: 'Смойте пену душем', dragTowel: 'Вытрите полотенцем', clean: 'Чисто!', wantsToilet: 'Мне нужно в туалет!',
     lightsOff: 'Выключите свет', sleeping: 'Спит…', tapFood: 'Перетащите еду ко рту или нажмите',
     profile: 'Профиль', you: 'Вы',
-    channel: 'Канал', bigscreen: 'Большой экран', ch_aqua: 'Аквариум', ch_space: 'Космос', ch_nature: 'Природа', ch_cartoon: 'Мультик', ch_us: 'Наш канал', fav: 'Любимое', favNote: 'Любимая еда — радует сильнее', together: 'Вместе', days: 'дн.', tvHint: 'Нажмите на экран — сменится канал',
+    channel: 'Канал', bigscreen: 'Большой экран', us: 'Мы', more: 'Ещё', eggTitle: 'Вам яйцо!', eggTap: 'Нажимайте на яйцо', eggHi: 'Привет, я {n}!', ch_aqua: 'Аквариум', ch_space: 'Космос', ch_nature: 'Природа', ch_cartoon: 'Мультик', ch_us: 'Наш канал', fav: 'Любимое', favNote: 'Любимая еда — радует сильнее', together: 'Вместе', days: 'дн.', tvHint: 'Нажмите на экран — сменится канал',
     // partner chat
     chat: 'Чат', chatSoon: 'Чат скоро', chatSoonD: 'Сервер для переписки с партнёром ещё не подключён. Он заработает в следующем обновлении.',
     connecting: 'Подключение…', pairTitle: 'Свяжитесь с партнёром', pairDesc: 'Создайте код и отправьте партнёру — или введите его код. Тогда питомец станет общим.',
@@ -308,7 +308,7 @@ export const T = {
     dragSponge: 'Rub the soap on your pet', dragShower: 'Rinse the foam with the shower', dragTowel: 'Dry with the towel', clean: 'Clean!', wantsToilet: 'I need the toilet!',
     lightsOff: 'Turn off the light', sleeping: 'Sleeping…', tapFood: 'Drag food to the mouth or tap it',
     profile: 'Profile', you: 'You',
-    channel: 'Channel', bigscreen: 'Big screen', ch_aqua: 'Aquarium', ch_space: 'Space', ch_nature: 'Nature', ch_cartoon: 'Cartoon', ch_us: 'Our channel', fav: 'Favourite', favNote: 'Favourite food makes your pet extra happy', together: 'Together', days: 'days', tvHint: 'Tap the screen to switch channels',
+    channel: 'Channel', bigscreen: 'Big screen', us: 'Us', more: 'More', eggTitle: 'An egg for you!', eggTap: 'Tap the egg', eggHi: 'Hi, I’m {n}!', ch_aqua: 'Aquarium', ch_space: 'Space', ch_nature: 'Nature', ch_cartoon: 'Cartoon', ch_us: 'Our channel', fav: 'Favourite', favNote: 'Favourite food makes your pet extra happy', together: 'Together', days: 'days', tvHint: 'Tap the screen to switch channels',
     // partner chat
     chat: 'Chat', chatSoon: 'Chat is coming soon', chatSoonD: 'The server for chatting with your partner isn’t connected yet. It will arrive in the next update.',
     connecting: 'Connecting…', pairTitle: 'Connect with your partner', pairDesc: 'Create a code and send it to your partner — or enter theirs. Then your pet belongs to both of you.',

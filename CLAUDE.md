@@ -21,9 +21,18 @@ Build yo'q: oddiy ES modullar. `main` branch = jonli sayt https://quyon.github.i
 | `src/data.js` | ovqat, mebel, kiyim, matnlar `T` (uz/ru/en), jonivor gaplari `LINES` |
 | `src/brain.js` | jonivorning o'z xatti-harakati: ehtiyoj va fe'lga qarab tanlov (utility AI) |
 | `src/net.js` | sherik aloqasi: `SupabaseNet` va sinov uchun `LocalNet` (`?net=local`) |
+| `src/hub.js` | "Biz" ekrani: umumiy vidjetlar |
 | `src/chat.js` | chat oynasi, juftlashish, stikerlar |
 | `src/config.js` | Supabase URL va public (publishable) kalit |
 | `supabase/schema.sql` | jadvallar, RLS, funksiyalar |
+
+## Holat (v4, 2026-12-23)
+Bosh ekran endi **"Biz"** (`src/hub.js`): Widgetable uslubidagi umumiy vidjetlar. Holat, kayfiyat bankasi, xatcha va rasm, uyqu,
+hisoblagichlar, masofa, muhim kun. Har vidjet `{"w":...}` hodisasi bo'lib `messages` ga `act` sifatida yoziladi (sxema o'zgarmagan),
+chat ularni ko'rsatmaydi (`isWidget`). Xonali o'yin "Jonivor" bo'limida, `?view=pet` uni to'g'ridan-to'g'ri ochadi.
+Jonivor va mebel: tekis rang + qalin `#4a2c22` kontur (original dizayn; Widgetable qahramonlari va logotipini ko'chirma).
+Har chiqarishda `tools/release.sh <raqam>` ni yurit (kesh). Sinov: `node tools/hub2.mjs <url> /tmp/h`.
+**Yo'q:** kunlik suratlar (Supabase Storage kerak), guruhlar, telefon bosh ekrani vidjeti (alohida Android/iOS ilova kerak).
 
 ## Holat (v3-chat)
 Vazifalar 1-7 bajarildi: `?net=local`, PGlite va haqiqiy Supabase da (`birga`, Frankfurt; uchta alohida brauzer) sinaldi.

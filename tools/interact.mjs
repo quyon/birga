@@ -1,7 +1,7 @@
 import puppeteer from 'puppeteer-core';
 import { chromePath } from './chrome.mjs';
 const [base, out, animal = 'cat'] = process.argv.slice(2);
-const b = await puppeteer.launch({ executablePath: chromePath(), args: ['--no-sandbox'] });
+const b = await puppeteer.launch({ executablePath: chromePath(), args: ['--no-sandbox', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling'] });
 const p = await b.newPage(); await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message)); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.type() + ' ' + m.text()); });
 await p.evaluateOnNewDocument((animal) => { localStorage.setItem('birga.save.v1', JSON.stringify({ animal, petName: 'Momiq', last: Date.now(), coins: 2000, daily: { last: Date.now(), streak: 1 }, needs: { hunger: 40, happy: 60, hygiene: 30, energy: 50 }, fridge: { apple: 2, shrimp: 2, chili: 1, osh: 1 } })); }, animal);
@@ -10,7 +10,7 @@ const shot = async n => p.screenshot({ path: `${out}-${n}.png` });
 const scr = (x, y) => p.evaluate((x, y) => { const s = window.BIRGA.scene.toScreen(x, y); const r = document.querySelector('#app').getBoundingClientRect(); return { x: s.x + r.left, y: s.y + r.top }; }, x, y);
 const petPt = n => p.evaluate(n => { const q = window.BIRGA.pet.point(n); const s = window.BIRGA.scene.toScreen(q.x, q.y); const r = document.querySelector('#app').getBoundingClientRect(); return { x: s.x + r.left, y: s.y + r.top }; }, n);
 const drag = async (a, bb, steps = 20) => { await p.mouse.move(a.x, a.y); await p.mouse.down(); for (let i = 1; i <= steps; i++) { await p.mouse.move(a.x + (bb.x - a.x) * i / steps, a.y + (bb.y - a.y) * i / steps); await W(16); } await p.mouse.up(); };
-await p.goto(base + '?hour=20', { waitUntil: 'networkidle0' }); await W(1500);
+await p.goto(base + '?view=pet&hour=20', { waitUntil: 'networkidle0' }); await W(1500);
 // TV
 await p.click('.tool[data-t="tv"]'); await W(1800); await shot('tv');
 await p.click('.tool[data-t="ch"]'); await W(400); await p.click('.tool[data-t="ch"]'); await W(1200); await shot('tv2');
