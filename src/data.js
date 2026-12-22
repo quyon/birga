@@ -347,5 +347,7 @@ export const LINES = {
   night: { uz: ['Kech bo‘ldi, uxlashga boramizmi?', 'Yulduzlar chiqibdi…'], ru: ['Уже поздно, пойдём спать?', 'Звёзды вышли…'], en: ['It’s late — bedtime?', 'The stars are out…'] },
   missed: { uz: ['Seni {h} soat kutdim!', 'Qayerda eding? Sog‘indim!'], ru: ['Я ждал тебя {h} ч!', 'Где ты был? Я скучал!'], en: ['I waited {h} hours for you!', 'Where were you? I missed you!'] },
   tv: { uz: ['Voy, qara-qara!', 'Ha-ha, zo‘r ekan!', 'Yana ko‘raylik!'], ru: ['Смотри-смотри!', 'Ха-ха, класс!', 'Давай ещё!'], en: ['Look, look!', 'Ha-ha, so cool!', 'Let’s keep watching!'] },
+  snowy: { uz: ['Qor yog‘yapti! Qor odam yasabmiz!', 'Brrr, hamma yoq oppoq!'], ru: ['Снег идёт! Мы слепили снеговика!', 'Бррр, всё белое!'], en: ['It’s snowing! We made a snowman!', 'Brrr, everything is white!'] },
+  leafy: { uz: ['Qara, barglar tushyapti!', 'Kuz keldi, barglar oltin rang!'], ru: ['Смотри, листья падают!', 'Осень, листья золотые!'], en: ['Look, the leaves are falling!', 'It’s autumn, all golden!'] },
   rub: { uz: ['Mrr… yoqimli!', 'Yana silagin!'], ru: ['Мрр… приятно!', 'Ещё погладь!'], en: ['Purr… nice!', 'More pets please!'] },
 };

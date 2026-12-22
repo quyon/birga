@@ -137,6 +137,7 @@ async function boot() {
   scene = new Scene(stage);
   scene.lampOn = S.lampOn; scene.tvInfo = tvInfo; scene.onBounce = () => sound.play('bounce');
   const qh = new URLSearchParams(location.search).get('hour'); if (qh !== null) scene.forceHour = +qh;
+  const qm = +QS.get('month'); if (qm >= 1 && qm <= 12) scene.forceMonth = qm; // ?month=1 shows winter
   await preload(); bar.style.width = '100%';
   scene.setRoom('home', S.furn, S.plots);
   makePet(S.animal || 'cat');
@@ -147,7 +148,7 @@ async function boot() {
   let last = performance.now();
   const loop = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; frame(dt); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
-  setInterval(() => { applyElapsed(); updateMeters(); updateNeeds(); growPlots(); save(); }, 10000);
+  setInterval(() => { applyElapsed(); updateMeters(); updateNeeds(); growPlots(); save(); if (scene.stale() && canAct()) { scene.setRoom(room, S.furn, S.plots); afterBuild(); } }, 10000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { applyElapsed(); updateMeters(); } });
 }
 // warm the image cache so rooms appear complete
@@ -295,6 +296,8 @@ function goRoom(r, instant) {
     f.classList.remove('on');
     if (!S.sleeping) pet.play(pick(['wave', 'happyTap']));
     roomHint();
+    const mood = { winter: 'snowy', autumn: 'leafy' }[scene.season()];
+    if (r === 'garden' && mood && !S.sleeping && Math.random() < 0.6) say(mood);
   }, instant ? 0 : 180);
 }
 // re-add per-room dynamic things after the scene was rebuilt
@@ -479,6 +482,7 @@ function hotTap(k) {
   else if (k === 'tv') { if (tvOn) switchChannel(); else setTv(true); }
   else if (k === 'duck') { sound.play('pop'); const d = scene.svg.querySelector('#duck'); d?.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-12deg)' }, { transform: 'rotate(0)' }], { duration: 300, transformOrigin: '330px 480px' }); pet.play('laugh'); }
   else if (k === 'toy' || k === 'plant' || k === 'decor' || k === 'tree') { sound.play('pop'); pet.play('happyTap'); pet.lookAt(down.sx, down.sy); }
+  else if (k === 'snowman') { sound.play('pop'); scene.emit('snow', 340, 420, 6, { spread: 40, vy: -40, size: 22, life: 1.4 }); scene.svg.querySelector('#snowman')?.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(0)' }], { duration: 500 }); pet.lookAt(340, 420); pet.play('laugh'); need('happy', 1); }
   else if (k === 'window') { pet.play('think'); }
   else if (k?.startsWith('plot')) plotTap(+k.slice(4));
 }

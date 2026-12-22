@@ -61,6 +61,15 @@ function skyAt(h) {
   return { top: '#141a46', bot: '#3c3a7d', night: 0.38, moon: true };
 }
 
+// ---------- seasons (device calendar, northern hemisphere) ----------
+const SEASONS = {
+  spring: { hill1: '#a9e487', hill2: '#9adf78', back: '#8ad968', ground: '#95e274', blade: '#62bf48', window: '#9be07a' },
+  summer: { hill1: '#9fdc7a', hill2: '#8fd36a', back: '#7fcf5c', ground: '#86d763', blade: '#5fb544', window: '#8fd36a' },
+  autumn: { hill1: '#e3bd62', hill2: '#d9a94c', back: '#cda345', ground: '#d9b558', blade: '#a9803a', window: '#dcb457', tree: 'hue-rotate(-62deg) saturate(1.25) brightness(1.08)' },
+  winter: { hill1: '#eef6fc', hill2: '#e0edf7', back: '#dce9f3', ground: '#f0f7fc', blade: '#b7cddd', window: '#eef6fb', tree: 'saturate(.4) brightness(1.3)' },
+};
+export const seasonOf = m => (m === 12 || m <= 2 ? 'winter' : m <= 5 ? 'spring' : m <= 8 ? 'summer' : 'autumn');
+
 // ---------- Birga TV channels (drawn in a 160x120 box) ----------
 export const TV_CHANNELS = ['aqua', 'space', 'nature', 'cartoon', 'us'];
 export class TvRender {
@@ -133,16 +142,19 @@ export class Scene {
     svg.innerHTML = `<defs id="sdefs"></defs><g id="sBack"></g><g id="sPet"></g><g id="sFront"></g><g id="sFx"></g><rect id="sNight" x="-200" y="0" width="800" height="800" fill="#141c48" opacity="0" pointer-events="none"/><g id="sTop"></g>`;
     host.appendChild(svg); this.svg = svg;
     this.defs = svg.querySelector('#sdefs'); this.back = svg.querySelector('#sBack'); this.petLayer = svg.querySelector('#sPet'); this.front = svg.querySelector('#sFront'); this.fx = svg.querySelector('#sFx'); this.night = svg.querySelector('#sNight'); this.top = svg.querySelector('#sTop');
-    this.parts = []; this.room = 'home'; this.furn = null; this.forceHour = null; this.lampOn = true; this.t = 0; this.tvOn = false; this.tvChannel = 0; this.plots = []; this.ambient = [];
+    this.parts = []; this.room = 'home'; this.furn = null; this.forceHour = null; this.forceMonth = null; this.falling = []; this.lampOn = true; this.t = 0; this.tvOn = false; this.tvChannel = 0; this.plots = []; this.ambient = [];
   }
   hour() { if (this.forceHour !== null) return this.forceHour; const d = new Date(); return d.getHours() + d.getMinutes() / 60; }
+  season() { return seasonOf(this.forceMonth || new Date().getMonth() + 1); }
+  // true when the time of day or the season has moved on since the room was drawn
+  stale() { return !!this.sky && (skyAt(this.hour()).top !== this.sky.top || this.season() !== this.drawnSeason); }
   toScene(cx, cy) { const p = this.svg.createSVGPoint(); p.x = cx; p.y = cy; return p.matrixTransform(this.svg.getScreenCTM().inverse()); }
   toScreen(x, y) { const p = this.svg.createSVGPoint(); p.x = x; p.y = y; const m = this.svg.getScreenCTM(); const r = p.matrixTransform(m); const hr = this.host.getBoundingClientRect(); return { x: r.x - hr.left, y: r.y - hr.top }; }
   setRoom(room, furn, plots) { this.room = room; if (furn) this.furn = furn; if (plots) this.plots = plots; this.build(); }
   rebuild() { this.build(); }
 
   build() {
-    const r = this.room, F = this.furn[r], sky = skyAt(this.hour()); this.sky = sky;
+    const r = this.room, F = this.furn[r], sky = skyAt(this.hour()); this.sky = sky; this.drawnSeason = this.season();
     const [wpType, wpColor] = (F.wall || 'paws|#7fd0c8').split('|');
     this.defs.innerHTML = wallPattern('wp', wpType, wpColor) + floorPattern('fl', F.floor || 'wood') +
       `<linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky.top}"/><stop offset="1" stop-color="${sky.bot}"/></linearGradient>
@@ -156,9 +168,9 @@ export class Scene {
     this.back.innerHTML = b.back; this.front.innerHTML = b.front + `<rect x="-200" y="0" width="800" height="800" fill="url(#vign)" pointer-events="none"/>`;
     this.hot = {}; this.svg.querySelectorAll('[data-hot]').forEach(e => this.hot[e.dataset.hot] = e);
     this.fx.innerHTML = ''; this.particles = [];
-    this.ambient = [];
+    this.ambient = []; this.falling = [];
     if (r === 'home') { const g = this.svg.querySelector('#tvScreen'); this.tv = new TvRender(g, () => this.tvInfo?.() || { clock: '', line1: '', line2: '' }); this.setTv(this.tvOn, true); }
-    if (r === 'garden') { this.setPlots(this.plots); this.spawnAmbient(); }
+    if (r === 'garden') { this.setPlots(this.plots); this.spawnAmbient(); this.spawnFalling(); }
     this.ball = r === 'home' ? { x: 336, y: 618, vx: 0, vy: 0, rot: 0, el: this.hot.ball } : null;
     this.updateNight();
   }
@@ -167,7 +179,7 @@ export class Scene {
     return `<g data-hot="window">
       <rect x="${x - 10}" y="${y - 10}" width="${w + 20}" height="${h + 20}" rx="14" fill="#fff" stroke="#e2d4c4" stroke-width="3"/>
       <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="url(#skyG)"/>${sun}
-      ${sky.moon ? '' : `<path d="M${x} ${y + h} q${w * 0.3} -${h * 0.3} ${w * 0.6} -${h * 0.1} q${w * 0.25} -${h * 0.18} ${w * 0.4} -${h * 0.05} v${h * 0.15} h-${w}z" fill="#8fd36a"/>`}
+      ${sky.moon ? '' : `<path d="M${x} ${y + h} q${w * 0.3} -${h * 0.3} ${w * 0.6} -${h * 0.1} q${w * 0.25} -${h * 0.18} ${w * 0.4} -${h * 0.05} v${h * 0.15} h-${w}z" fill="${SEASONS[this.season()].window}"/>`}
       <path d="M${x + w / 2} ${y} v${h} M${x} ${y + h / 2} h${w}" stroke="#fff" stroke-width="7"/>
       <rect x="${x - 16}" y="${y + h + 6}" width="${w + 32}" height="12" rx="6" fill="#fff" stroke="#e2d4c4" stroke-width="2"/>
       <path d="M${x - 22} ${y - 18} h${w + 44}" stroke="#b97a4a" stroke-width="6" stroke-linecap="round"/>
@@ -265,17 +277,21 @@ export class Scene {
   // ----- GARDEN -----
   room_garden(F, sky) {
     const tree = findItem('garden', 'tree', F.tree) || { fx: '1f333' }, fc = F.fence || '#ffffff';
+    const season = this.season(), C = SEASONS[season], winter = season === 'winter', autumn = season === 'autumn';
+    const leafy = tree.fx === '1f333' || (winter && tree.fx === '1f332');
     const sun = sky.moon ? img(fx('moon'), 280, 70, 64) : img(fx('sun'), 270, 60, 86);
     const back = `<rect x="-200" y="0" width="800" height="800" fill="url(#skyG)"/>${sun}
       ${sky.moon ? `<g fill="#fff">${Array.from({ length: 24 }, (_, i) => `<circle cx="${(i * 73) % 420}" cy="${(i * 47) % 300 + 20}" r="${1 + (i % 3) * 0.6}"/>`).join('')}</g>` : ''}
       <g id="clouds">${sky.moon ? '' : img(fx('cloud'), 20, 90, 90) + img(fx('cloud'), 180, 150, 70)}</g>
-      <ellipse cx="80" cy="470" rx="240" ry="110" fill="#9fdc7a"/><ellipse cx="360" cy="480" rx="220" ry="100" fill="#8fd36a"/>
-      ${img(furnImg(tree.fx), -40, 250, 220, 220, 'data-hot="tree"')}
-      <rect x="-200" y="430" width="800" height="400" fill="#7fcf5c"/>
-      <g>${Array.from({ length: 14 }, (_, i) => `<path d="M${i * 32 - 6} 470 v-56 l11 -12 l11 12 v56z" fill="${fc}" stroke="${dark(fc, 0.25)}" stroke-width="2.5"/>`).join('')}<rect x="-200" y="426" width="800" height="10" fill="${fc}" stroke="${dark(fc, 0.25)}" stroke-width="2.5"/><rect x="-200" y="452" width="800" height="10" fill="${fc}" stroke="${dark(fc, 0.25)}" stroke-width="2.5"/></g>
-      <rect x="-200" y="468" width="800" height="340" fill="#86d763"/>
-      <g stroke="#5fb544" stroke-width="3" stroke-linecap="round">${Array.from({ length: 40 }, (_, i) => { const x = (i * 97) % 420 - 10, y = 490 + ((i * 53) % 280); return `<path d="M${x} ${y} l-4 -10 M${x} ${y} l3 -12 M${x} ${y} l8 -8"/>`; }).join('')}</g>
-      ${img(fx('tulip'), 350, 520, 40)}${img(fx('hibiscus'), 10, 640, 40)}`;
+      <ellipse cx="80" cy="470" rx="240" ry="110" fill="${C.hill1}"/><ellipse cx="360" cy="480" rx="220" ry="100" fill="${C.hill2}"/>
+      ${img(furnImg(tree.fx), -40, 250, 220, 220, `data-hot="tree" ${leafy && C.tree ? `style="filter:${C.tree}"` : ''}`)}
+      <rect x="-200" y="430" width="800" height="400" fill="${C.back}"/>
+      <g>${Array.from({ length: 14 }, (_, i) => `<path d="M${i * 32 - 6} 470 v-56 l11 -12 l11 12 v56z" fill="${fc}" stroke="${dark(fc, 0.25)}" stroke-width="2.5"/>`).join('')}<rect x="-200" y="426" width="800" height="10" fill="${fc}" stroke="${dark(fc, 0.25)}" stroke-width="2.5"/><rect x="-200" y="452" width="800" height="10" fill="${fc}" stroke="${dark(fc, 0.25)}" stroke-width="2.5"/>${winter ? `<g fill="#fff" stroke="#c9dcea" stroke-width="1.5">${Array.from({ length: 14 }, (_, i) => `<path d="M${i * 32 - 8} 412 q2 -14 13 -15 q11 1 13 15 q-13 6 -26 0z"/>`).join('')}</g>` : ''}</g>
+      <rect x="-200" y="468" width="800" height="340" fill="${C.ground}"/>
+      <g stroke="${C.blade}" stroke-width="3" stroke-linecap="round">${Array.from({ length: 40 }, (_, i) => { const x = (i * 97) % 420 - 10, y = 490 + ((i * 53) % 280); return `<path d="M${x} ${y} l-4 -10 M${x} ${y} l3 -12 M${x} ${y} l8 -8"/>`; }).join('')}</g>
+      ${winter ? `<g fill="#fff" opacity=".9"><ellipse cx="60" cy="500" rx="70" ry="12"/><ellipse cx="350" cy="650" rx="90" ry="16"/><ellipse cx="90" cy="690" rx="80" ry="14"/></g>${img(fx('snowman'), 292, 386, 96, 96, 'data-hot="snowman" id="snowman"')}`
+        : autumn ? [[340, 512, 34, 'maple'], [14, 640, 36, 'fallenleaf'], [150, 640, 26, 'maple'], [250, 505, 24, 'fallenleaf'], [300, 660, 30, 'maple'], [60, 500, 24, 'maple']].map(([x, y, w, n]) => img(fx(n), x, y, w)).join('')
+          : img(fx('tulip'), 350, 520, 40) + img(fx('hibiscus'), 10, 640, 40)}`;
     const front = `<g id="plots">${[95, 205, 315].map((x, i) => `<g data-hot="plot${i}"><ellipse cx="${x}" cy="578" rx="52" ry="20" fill="#7a4a2c"/><ellipse cx="${x}" cy="572" rx="46" ry="14" fill="#9a603a"/><path d="M${x - 30} 570 q8 -4 16 0 M${x + 6} 574 q8 -4 16 0" stroke="#6a3c22" stroke-width="2.5" fill="none"/><g class="plant"></g></g>`).join('')}</g>
       <g id="can" data-hot="can" transform="translate(362 520)"><path d="M-26 -10 h40 v34 q0 8 -8 8 h-24 q-8 0 -8 -8z" fill="#4fb3e8" stroke="#2a7fb0" stroke-width="3"/><path d="M14 -2 l28 -18 l4 6 l-26 22" fill="#4fb3e8" stroke="#2a7fb0" stroke-width="3" stroke-linejoin="round"/><path d="M-22 -10 q14 -26 32 0" stroke="#2a7fb0" stroke-width="5" fill="none"/><circle cx="44" cy="-18" r="6" fill="#7fd0ff" stroke="#2a7fb0" stroke-width="2"/></g>`;
     return { back, front };
@@ -296,8 +312,19 @@ export class Scene {
     });
   }
   plotPos(i) { return { x: [95, 205, 315][i], y: 535 }; }
+  // snow in winter, leaves in autumn: a fixed set of flakes that wrap around, so it never piles up
+  spawnFalling() {
+    const s = this.season(), n = s === 'winter' ? 34 : s === 'autumn' ? 9 : 0;
+    for (let i = 0; i < n; i++) {
+      const snow = s === 'winter', size = snow ? rnd(3, 8) : rnd(20, 30), e = document.createElementNS(NS, snow ? 'circle' : 'image');
+      if (snow) { e.setAttribute('r', (size / 2).toFixed(1)); e.setAttribute('fill', '#fff'); e.setAttribute('stroke', '#bcd3e4'); e.setAttribute('stroke-width', 0.7); }
+      else { e.setAttribute('href', fx(i % 2 ? 'maple' : 'fallenleaf')); e.setAttribute('width', size); e.setAttribute('height', size); e.setAttribute('x', -size / 2); e.setAttribute('y', -size / 2); }
+      e.setAttribute('pointer-events', 'none'); e.setAttribute('class', 'fall'); this.fx.appendChild(e);
+      this.falling.push({ e, x: rnd(-60, 460), y: rnd(-20, 700), v: snow ? 22 + size * 6 : rnd(38, 62), sway: snow ? rnd(6, 16) : rnd(24, 44), ph: rnd(0, 6), spin: snow ? 0 : rnd(40, 80) });
+    }
+  }
   spawnAmbient() {
-    if (this.sky.moon) return;
+    if (this.sky.moon || !['spring', 'summer'].includes(this.season())) return;
     for (const n of ['butterfly', 'butterfly', 'bee']) { const e = document.createElementNS(NS, 'image'); e.setAttribute('href', fx(n)); e.setAttribute('width', 30); e.setAttribute('height', 30); this.fx.appendChild(e); this.ambient.push({ e, ph: Math.random() * 6, cx: rnd(80, 320), cy: rnd(330, 480) }); }
   }
 
@@ -326,6 +353,10 @@ export class Scene {
     }
     this.particles = this.particles.filter(p => { if (p.age >= p.life) { p.e.remove(); return false; } return true; });
     for (const a of this.ambient) { const t = this.t + a.ph; a.e.setAttribute('transform', `translate(${(a.cx + Math.cos(t * 0.5) * 90).toFixed(1)} ${(a.cy + Math.sin(t * 0.8) * 40).toFixed(1)}) scale(${(1 - Math.abs(Math.sin(t * 14)) * 0.3).toFixed(2)} 1)`); }
+    for (const f of this.falling) {
+      f.y += f.v * dt; if (f.y > 720) { f.y = -20; f.x = rnd(-60, 460); }
+      const a = this.t * 1.1 + f.ph; f.e.setAttribute('transform', `translate(${(f.x + Math.sin(a) * f.sway).toFixed(1)} ${f.y.toFixed(1)}) rotate(${(Math.sin(a) * f.spin).toFixed(1)})`);
+    }
     if (this.tv && this.room === 'home' && this.tvOn) this.tv.update(dt);
     // ball physics
     const b = this.ball; if (b && b.el) {
