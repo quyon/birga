@@ -1,15 +1,15 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender, swatchSvg, drawItem } from './scene.js?v=5';
-import { Pet } from './pet.js?v=5';
-import { Sound } from './audio.js?v=5';
-import { runGame } from './games.js?v=5';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=5';
-import { NET_CONFIG } from './config.js?v=5';
-import { Chat } from './chat.js?v=5';
-import { Brain } from './brain.js?v=5';
-import { Hub } from './hub.js?v=5';
-import { House } from './house.js?v=5';
-import { FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, PLANTS, GROW_MS, T, LINES } from './data.js?v=5';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender, swatchSvg, drawItem } from './scene.js?v=6';
+import { Pet } from './pet.js?v=6';
+import { Sound } from './audio.js?v=6';
+import { runGame } from './games.js?v=6';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=6';
+import { NET_CONFIG } from './config.js?v=6';
+import { Chat } from './chat.js?v=6';
+import { Brain } from './brain.js?v=6';
+import { Hub } from './hub.js?v=6';
+import { House } from './house.js?v=6';
+import { FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, PLANTS, GROW_MS, T, LINES } from './data.js?v=6';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -148,7 +148,7 @@ async function boot() {
   buildHud(); bindInput(); setupNet();
   brain = new Brain({ pet: () => pet, S: () => S, room: () => room, canAct, say, ballIdle: () => !!scene.ball && Math.abs(scene.ball.vx) < 1 && scene.ball.vy === 0, playBall: () => kickBall(true) });
   setTimeout(() => { $('#loading').style.opacity = 0; setTimeout(() => $('#loading').remove(), 400); }, 150);
-  if (!S.animal) onboarding(); else { if (QS.get('view') === 'pet') greet(); else goHub(true); if (S.sleeping) goRoom('bed', true); }
+  if (!S.animal) onboarding(); else { if (QS.get('view') === 'pet') greet(); else goPet(); if (S.sleeping) goRoom('bed', true); }
   let last = performance.now();
   const loop = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; frame(dt); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
@@ -274,7 +274,7 @@ function addCoins(n, from) {
 }
 function addXp(n) {
   const before = levelOf(S.xp); S.xp += n; const after = levelOf(S.xp); save(); refreshHud();
-  if (after > before) { sound.play('levelup'); haptic('success'); pet.play('celebrate'); const h = pet.point('top'); scene.emit('star', h.x, h.y, 14, { spread: 80, size: 30 }); toast(`<div style="font-size:22px">${t('levelUp')} ${after}</div><div class="price" style="justify-content:center"><span class="coin"></span>+100</div>`, 3000); addCoins(100); }
+  if (after > before) { sound.play('levelup'); haptic('success'); pet.play('celebrate'); const h = pet.point('top'); scene.emit('star', h.x, h.y, 14, { spread: 80, size: 30 }); const g = []; if (house?.open) { const ids = Object.keys(FOOD); while (g.length < 2) { const id = pick(ids); if (!g.includes(id)) g.push(id); } for (const id of g) S.fridge[id] = (S.fridge[id] || 0) + 1; house.levelUp(after, g); } else toast(`<div style="font-size:22px">${t('levelUp')} ${after}</div><div class="price" style="justify-content:center"><span class="coin"></span>+100</div>`, 3000); addCoins(100); }
 }
 function need(k, d, quiet) {
   const before = S.needs[k]; S.needs[k] = clamp(before + d, 0, 100);
@@ -802,7 +802,7 @@ function furnOptions(def) {
   return def.items;
 }
 const ownedFurn = id => S.owned.furn.includes(id);
-function previewFurnTo(val) { const F = structuredClone(S.furn); F[furnRoom][furnSlot] = val; house?.setFurn(F.home); scene.setRoom(room, F, S.plots); afterBuild(); if (tvOn) scene.setTv(true); }
+function previewFurnTo(val) { const F = structuredClone(S.furn); F[furnRoom][furnSlot] = val; house?.setFurn(F); scene.setRoom(room, F, S.plots); afterBuild(); if (tvOn) scene.setTv(true); }
 function restoreFurn() { house?.setFurn(null); scene.setRoom(room, S.furn, S.plots); afterBuild(); if (tvOn) scene.setTv(true); }
 function renderFurn() {
   const slots = FURNITURE[furnRoom]; const def = slots.find(s => s.slot === furnSlot); const opts = furnOptions(def);
@@ -935,7 +935,7 @@ function onboarding(change) {
       const name = el.querySelector('input').value.trim().slice(0, 16) || a.name;
       const changed = S.animal !== a.id; S.animal = a.id; S.petName = name; S.mood = 'happy';
       if (changed) S.outfit = { hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...(a.outfit || {}) };
-      save(); el.remove(); const start = () => { makePet(a.id); hud.style.display = ''; buildHud(); goHub(true); sound.play('yay');
+      save(); el.remove(); const start = () => { makePet(a.id); hud.style.display = ''; buildHud(); if (QS.get('view') === 'pet') goHub(true); else goPet(); sound.play('yay');
       sharedSet({ animal: S.animal, petName: S.petName, outfit: S.outfit }); setTimeout(maybeInvite, 600); };
       if (changed && !change) hatch(a, name, start); else start();
     };
@@ -963,7 +963,7 @@ function setupNet() {
     get S() { return S; }, get startCode() { return startCode; }, get netError() { return netError; },
   });
   house = new House({
-    app, icon, sound, toast, haptic, save, t, need, line, tvInfo, hub: () => hub, chat: () => chat, pet: () => pet, hour: () => scene.hour(), menu: houseMenu, sleep: () => setAsleep(true), wake: () => setAsleep(false), act: sendAct,
+    app, icon, sound, toast, haptic, save, t, need, line, tvInfo, hub: () => hub, chat: () => chat, pet: () => pet, hour: () => scene.hour(), menu: houseMenu, furniture: r => { room = r; openFurniture(); }, sleep: () => setAsleep(true), wake: () => setAsleep(false), act: sendAct,
     partnerName: () => chat?.partnerName() || '', online: () => !!net?.partnerPresence?.(), giftReady: dailyReady, poke: () => hub.act('poke'),
     level: () => { const n = levelOf(S.xp), a = lvlXp(n); return { n, k: (S.xp - a) / (lvlXp(n + 1) - a) }; },
     reward: (xp, coins) => { S.coins += coins; addXp(xp); }, pay: n => { if (S.coins < n) { sound.play('error'); toast(t('notEnough')); return false; } S.coins -= n; save(); refreshHud(); return true; },
@@ -1090,8 +1090,9 @@ function actText(a, who) {
 function onActivity(body, who) {
   let a = {}; try { a = JSON.parse(body); } catch { /* bad row */ }
   const img = /^assets\/[\w/.-]+\.webp$/.test(a.img || '') ? `<img src="${a.img}" alt="" style="width:30px;height:30px;vertical-align:middle"> ` : '';
-  if (!chat?.open) toast(img + esc(actText(a, who)), 2600);
-  if (house?.open) return house.remote(a);
+  const text = img + esc(actText(a, who));
+  if (house?.open) return house.remote(a, chat?.open ? '' : text);
+  if (!chat?.open) toast(text, 2600);
   if (!pet || S.sleeping || onbOpen) return;
   if (a.k === 'feed') { pet.play('chew'); setTimeout(() => pet.play(pet.cfg.fav?.includes(a.f) ? 'reactLove' : 'reactYum'), 1300); }
   if (a.k === 'wash') { pet.play('shake'); setTimeout(() => pet.play('celebrate'), 1100); }

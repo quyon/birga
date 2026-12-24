@@ -42,7 +42,7 @@ check(!!(await C.$('.onb')) && !(await C.evaluate(() => window.BIRGA.chat.open))
 await C.click('.onb #go'); await W(300); for (let i = 0; i < 5; i++) { await C.click('.egg'); await W(350); } await W(4000);
 check(await C.evaluate(() => window.BIRGA.chat.open), 'then the join screen opens');
 check((await C.$eval('#pname', e => e.value)) === 'Aziz' && (await C.$eval('#jcode', e => e.value)) === code2, 'name from Telegram and code filled in');
-await C.click('#join'); await W(1500);
+await C.click('#join'); const t0 = Date.now(); await C.waitForFunction(() => window.BIRGA.S.animal === 'panda', { timeout: 14000, polling: 100 }).catch(() => {}); console.log('shared after', Date.now() - t0, 'ms'); // the inviter's hidden tab runs on slow timers
 check(await C.evaluate(() => window.BIRGA.S.animal) === 'panda', 'C now shares Bunyod\'s panda');
 check(errs.length === 0, 'no errors on C ' + errs.join(';'));
 await done();

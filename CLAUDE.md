@@ -91,7 +91,8 @@ o'zgaruvchisida ber. `window.BIRGA` = debug hook.
 
 Rasmlar: Microsoft Fluent Emoji (MIT); yangisi uchun npm `@lobehub/fluent-emoji-3d`.
 
-## v5: "Uy" (src/house.js)
-- The "Jonivor" tab is one shared home, not rooms: the shared pet plus both players' characters walk in one SVG room (viewBox 400x560, parts depth-sorted by base y). Care = tap an item in the bottom tray (food, bath, potty, sleep, play).
-- The old room view (main.js/scene.js rooms) stays only behind `?view=pet` for tests. The garden is a card on the "Biz" board (hub.js gardenCard).
-- `house.remote(a)` replays the partner's care action. Test: `node tools/house2.mjs <url> <out-prefix>`.
+## v6: the house (src/house.js, src/art.js)
+- The app opens in the house. Full-screen rooms: home (walk, play, TV), kitchen (table close-up, food shelf), bath (rub with the soap; toilet), bed, garden (three pots, markup from hub.js gardenCard). Structure follows Widgetable; every character, room and icon is our own drawing in art.js — never copy Widgetable's art or logo.
+- `run()` guards one care scene at a time; `wait()`/`walk()` reject with 'left' when the room changes, so book rewards before the show or in `finally`.
+- The door button opens the "Biz" board (hub.js). The old room view stays only behind `?view=pet` for tests.
+- Tests: `node tools/house2.mjs <url> <out-prefix>`, `node tools/onb.mjs <url> <out-prefix>`.

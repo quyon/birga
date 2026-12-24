@@ -5,15 +5,14 @@ const b = await puppeteer.launch({ executablePath: chromePath(), args: ['--no-sa
 const p = await b.newPage(); await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message)); p.on('console', m => { if (['error','warning','warn'].includes(m.type())) errs.push(m.type() + ' ' + m.text()); });
 const W = ms => new Promise(r => setTimeout(r, ms));
-await p.goto(base + '?view=pet&hour=11', { waitUntil: 'networkidle0' }); await W(1500);
+await p.goto(base + '?hour=11', { waitUntil: 'networkidle0' }); await W(1500);
 await p.screenshot({ path: out + '-onb1.png' });
 await p.click('.onb [data-d="1"]'); await W(900); await p.screenshot({ path: out + '-onb2.png' });
 await p.click('.onb #go'); await W(400); for (let i = 0; i < 3; i++) { await p.click('.egg'); await W(350); } await p.screenshot({ path: out + '-egg.png' }); await p.click('.egg'); await W(350); await p.click('.egg'); await W(900); await p.screenshot({ path: out + '-hatch.png' }); await W(2600);
-await p.screenshot({ path: out + '-solo.png' }); await p.click('[data-tab="pet"]'); await W(900); await p.screenshot({ path: out + '-house.png' });
+await W(600); await p.screenshot({ path: out + '-house.png' });
 await p.click('#house [data-x="photo"]'); await W(2500); console.log('photo', await p.evaluate(() => { const i = document.querySelector('.photo img'); return i ? i.naturalWidth + 'x' + i.naturalHeight : 'none'; })); await p.click('#card .x'); await W(300);
-await p.click('#house [data-i="shop"]'); await W(500); await p.screenshot({ path: out + '-shop.png' }); await p.click('#card .x'); await W(300);
-await p.click('#house [data-x="gift"]'); await W(500); await p.screenshot({ path: out + '-gift.png' }); await p.click('#card .x'); await W(300);
-await p.setViewport({ width: 360, height: 640 }); await p.evaluate(() => { BIRGA.S.lang = 'ru'; BIRGA.house.build(); BIRGA.house.render(); }); await W(700); await p.screenshot({ path: out + '-small.png' }); await p.click('#house [data-i="f:apple"]'); await W(1300); await p.screenshot({ path: out + '-small2.png' }); await p.waitForFunction(() => !BIRGA.house.busy);
-await p.click('#house [data-k="play"]'); await W(300); await p.click('#house [data-i="games"]'); await W(500); await p.click('#card [data-g="catch"]'); await W(2500); await p.screenshot({ path: out + '-game.png' });
+await p.click('#house [data-x="shop"]'); await W(500); await p.click('#card .x'); await W(300); await p.click('#house [data-x="gift"]'); await W(500); await p.click('#card .x'); await W(300);
+await p.setViewport({ width: 360, height: 580 }); await p.evaluate(() => { BIRGA.S.lang = 'ru'; }); for (const r of ['home', 'kitchen', 'bath', 'bed', 'garden']) { await p.evaluate(r => { BIRGA.house.room = ''; BIRGA.house.go(r); }, r); await W(1100); await p.screenshot({ path: out + '-s-' + r + '.png' }); }
+await p.click('#house [data-x="games"]'); await W(500); await p.click('#card [data-g="catch"]'); await W(2000); await p.screenshot({ path: out + '-game.png' });
 console.log(errs.filter(e => !/favicon|404/.test(e)).join('\n') || 'no errors');
 await b.close();

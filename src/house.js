@@ -1,273 +1,298 @@
-// BIRGA — "Uy": one cosy room where the shared pet and both players' characters live together.
-// Small characters walk freely on the floor (depth sorted); care is done with items from the tray below.
-import { Pet } from './pet.js?v=5';
-import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=5';
-import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=5';
+// BIRGA — the shared home: four full-screen rooms and a garden.
+// home: walk around, play · kitchen: feeding at the table · bath: rub with soap · bed: tuck in · garden: three pots
+import { Pet } from './pet.js?v=6';
+import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=6';
+import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=6';
+import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt, gardenArt } from './art.js?v=6';
 
-const NS = 'http://www.w3.org/2000/svg', FX = n => `assets/fx/${n}.webp`;
-const OUT = '#4a2c22', LN = `stroke="${OUT}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
+const NS = 'http://www.w3.org/2000/svg', FX = n => `assets/fx/${n}.webp`, INK = '#5b3420';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
-const W = 400, H = 560, SIZE = 0.27; // scene box; the floor starts at y = 250
-const SPOT = { bed: [72, 330], tub: [84, 512], wc: [345, 306], table: [292, 506], mirror: [326, 408], tv: [270, 340], mid: [205, 430] };
-const FLOOR = { x0: 45, x1: 355, y0: 345, y1: 528 };
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const HABIT = { cat: 'groom', bunny: 'hop', panda: 'stretch', puppy: 'sniff', bear: 'stretch', fox: 'lookAround', koala: 'yawn', chick: 'chirp' };
+const ROOM_OF = { feed: 'kitchen', bath: 'bath', wc: 'bath', sleep: 'bed', play: 'home' };
+// vb: least height shown and the y kept in the middle; p: where the pet is and its size
+const VIEW = { home: [640, 420], bed: [640, 420], garden: [640, 430], kitchen: [400, 236], bath: [640, 392] };
+const PET = { home: [180, 612, 0.29], kitchen: [200, 318, 0.5], bath: [200, 462, 0.5], bed: [285, 648, 0.29], garden: [110, 560, 0.27] };
+const BED_AT = [150, 524, 0.36], SCRUB = 26;
 
 const TXT = {
-  uz: { home: '{n}ning uyi', feed: 'Ovqat', bath: 'Cho‘milish', wc: 'Hojatxona', sleep: 'Uyqu', play: 'O‘yin', shop: 'Do‘kon', soap: 'Sovun', sponge: 'Ko‘pikli', duck: 'O‘rdakli', paper: 'Qog‘oz', bed: 'Uxlatish', wake: 'Uyg‘otish', free: 'Bepul', ball: 'Koptok', hug: 'Quchoqlash', dance: 'Raqs', tickle: 'Qitiqlash', games: 'Tanga ishlash', tv: 'Televizor', nofood: 'Muzlatkich bo‘sh', full: 'To‘yganman!', clean: 'Men toza!', nowc: 'Hozir kerak emas', asleep: 'Uxlayapti… uyg‘otmang', today: 'Bugun boqdingiz', me: 'Siz', lv: 'Mehr', b_wc: 'Hojatxonaga boray!', invite: 'Birga boqish uchun taklif qiling', wear: 'Kiyim', decor: 'Mebel', gift: 'Sovg‘a', photo: 'Surat', heart: 'Rahmat!' },
-  ru: { home: 'Дом: {n}', feed: 'Еда', bath: 'Купание', wc: 'Туалет', sleep: 'Сон', play: 'Игры', shop: 'Магазин', soap: 'Мыло', sponge: 'С пеной', duck: 'С уточкой', paper: 'Бумага', bed: 'Уложить', wake: 'Разбудить', free: 'Бесплатно', ball: 'Мяч', hug: 'Обнять', dance: 'Танец', tickle: 'Щекотать', games: 'За монеты', tv: 'Телевизор', nofood: 'Холодильник пуст', full: 'Я наелся!', clean: 'Я чистый!', nowc: 'Пока не нужно', asleep: 'Спит… не будите', today: 'Заботились сегодня', me: 'Вы', lv: 'Любовь', b_wc: 'Мне надо в туалет!', invite: 'Пригласите, чтобы растить вместе', wear: 'Одежда', decor: 'Мебель', gift: 'Подарок', photo: 'Фото', heart: 'Спасибо!' },
-  en: { home: '{n}’s home', feed: 'Food', bath: 'Bath', wc: 'Potty', sleep: 'Sleep', play: 'Play', shop: 'Shop', soap: 'Soap', sponge: 'Bubbly', duck: 'Duck bath', paper: 'Paper', bed: 'Bedtime', wake: 'Wake up', free: 'Free', ball: 'Ball', hug: 'Hug', dance: 'Dance', tickle: 'Tickle', games: 'Earn coins', tv: 'TV', nofood: 'The fridge is empty', full: 'I’m full!', clean: 'I’m clean!', nowc: 'Not right now', asleep: 'Sleeping… shh', today: 'Cared today', me: 'You', lv: 'Love', b_wc: 'I need to potty!', invite: 'Invite someone to raise it together', wear: 'Outfit', decor: 'Furniture', gift: 'Gift', photo: 'Photo', heart: 'Thank you!' },
+  uz: { our: 'Bizning uy', home: 'Mehmonxona', kitchen: 'Oshxona', bath: 'Hammom', bed: 'Yotoqxona', garden: 'Bog‘', shop: 'Do‘kon', wear: 'Kiyim', furn: 'Mebel', games: 'Tanga', photo: 'Surat', chat: 'Chat', gift: 'Sovg‘a', exit: 'Biz', full: 'To‘yganman!', clean: 'Men toza!', nowc: 'Hozir kerak emas', b_wc: 'Hojatxonaga boray!', rub: 'Sovunni ushlab, jonivorga surting', sleep: 'Uxlatish', wake: 'Uyg‘otish', feedIt: 'Ovqat berish', bedIt: 'Uxlatish', later: 'Keyinroq', gone: '{n} uxlayapti', goSee: 'Yoniga borish', got: 'Olish', reward: '{n} uchun yangi sovg‘alar!', today: 'Bugun', me: 'Siz', invite: 'Taklif', ball: 'Koptok', hug: 'Erkalash', dance: 'Raqs', tickle: 'Qitiqlash', cm: 'sm', g: 'g' },
+  ru: { our: 'Наш дом', home: 'Гостиная', kitchen: 'Кухня', bath: 'Ванная', bed: 'Спальня', garden: 'Сад', shop: 'Магазин', wear: 'Одежда', furn: 'Мебель', games: 'Монеты', photo: 'Фото', chat: 'Чат', gift: 'Подарок', exit: 'Мы', full: 'Я наелся!', clean: 'Я чистый!', nowc: 'Пока не нужно', b_wc: 'Мне надо в туалет!', rub: 'Возьмите мыло и потрите питомца', sleep: 'Уложить', wake: 'Разбудить', feedIt: 'Покормить', bedIt: 'Уложить спать', later: 'Позже', gone: '{n} спит', goSee: 'Подойти', got: 'Забрать', reward: 'Новые подарки для {n}!', today: 'Сегодня', me: 'Вы', invite: 'Позвать', ball: 'Мяч', hug: 'Обнять', dance: 'Танец', tickle: 'Щекотать', cm: 'см', g: 'г' },
+  en: { our: 'Our home', home: 'Living room', kitchen: 'Kitchen', bath: 'Bathroom', bed: 'Bedroom', garden: 'Garden', shop: 'Shop', wear: 'Outfit', furn: 'Furniture', games: 'Coins', photo: 'Photo', chat: 'Chat', gift: 'Gift', exit: 'Us', full: 'I’m full!', clean: 'I’m clean!', nowc: 'Not right now', b_wc: 'I need to potty!', rub: 'Hold the soap and rub your pet', sleep: 'Tuck in', wake: 'Wake up', feedIt: 'Feed the pet', bedIt: 'Tuck in', later: 'Later', gone: '{n} is asleep', goSee: 'Go there', got: 'Collect', reward: 'New gifts for {n}!', today: 'Today', me: 'You', invite: 'Invite', ball: 'Ball', hug: 'Cuddle', dance: 'Dance', tickle: 'Tickle', cm: 'cm', g: 'g' },
 };
-const CATS = [['feed', 'apple'], ['bath', 'soap'], ['wc', 'paper'], ['sleep', 'bed'], ['play', 'ball']];
-const BATH = [['soap', 'soap', 35, 0], ['sponge', 'sponge', 55, 6], ['duck', 'duck', 90, 15]];
+const NAV = [['home', 'living'], ['kitchen', 'dining'], ['bath', 'bath'], ['bed', 'bed']];
+const RAIL = ['shop', 'wear', 'furn', 'games', 'photo', 'chat'];
+const PLAY = [['ball', 'ball'], ['hug', 'heart'], ['tickle', 'e1f602'], ['dance', 'notes']];
 
 export class House {
   constructor(ctx) {
-    this.c = ctx; this.open = false; this.cat = 'feed'; this.pets = {}; this.parts = []; this.busy = false; this.tvOn = false; this.ch = 0; this.nextMeet = 8;
+    this.c = ctx; this.open = false; this.room = 'home'; this.busy = false; this.tvOn = false; this.ch = 0; this.pan = 0; this.ps = []; this.rail = true;
     const el = document.createElement('div'); el.className = 'house'; el.id = 'house'; ctx.app.appendChild(el); this.el = el;
-    el.innerHTML = `<div class="hroom"><svg class="hsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice"></svg><div class="htags"></div><div class="htopb"></div></div><div class="hpanel"></div><div class="htabs"></div>`;
-    this.svg = el.querySelector('.hsvg'); this.tags = el.querySelector('.htags');
-    this.svg.addEventListener('click', e => this.tap(e));
+    el.innerHTML = `<div class="hroom"><svg class="hsvg"></svg><div class="htags"></div></div><div class="hui"></div>`;
+    this.svg = el.querySelector('.hsvg'); this.tags = el.querySelector('.htags'); this.ui = el.querySelector('.hui');
+    // drag sideways to look around the room; a short press is a tap
+    let p0 = null;
+    this.svg.addEventListener('pointerdown', e => { p0 = { x: e.clientX, pan: this.pan, moved: false }; });
+    this.svg.addEventListener('pointermove', e => { if (!p0 || !this.wide()) return; const d = e.clientX - p0.x; if (Math.abs(d) > 8) p0.moved = true; if (p0.moved) { this.pan = clamp(p0.pan - d * this.unit, -92, 92); this.fit(true); } });
+    window.addEventListener('pointerup', () => { if (p0) { this.dragged = p0.moved; p0 = null; } });
+    this.svg.addEventListener('click', e => { if (this.dragged) { this.dragged = false; return; } this.tap(e); });
     // never swap a button out from under a finger: a refresh waits until the press ends
     el.addEventListener('pointerdown', () => { this.down = true; }, true);
     for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, () => { if (!this.down) return; setTimeout(() => { this.down = false; if (this.late) { this.late = false; this.render(); } }, 60); }, true);
   }
   get S() { return this.c.S; }
   t(k) { return (TXT[this.S.lang] || TXT.uz)[k] ?? TXT.uz[k] ?? k; }
-  show(cat) { if (cat) this.cat = cat; this.open = true; this.el.classList.add('on'); this.build(); this.render(); }
-  hide() { this.open = false; this.el.classList.remove('on'); this.closeAll(); }
-  closeAll() { Object.values(this.pets).forEach(p => p.destroy()); this.pets = {}; this.parts = []; }
+  wide() { return ['home', 'bed'].includes(this.room); }
   hour() { return this.c.hour(); }
-
-  // ---- the room ----
-  fit() { // a low window shows the whole room smaller instead of cutting the wall off
-    const w = this.svg.clientWidth, h = this.svg.clientHeight; if (this.fw === w && this.fh === h) return; this.fw = w; this.fh = h;
-    const low = h / w < 1.2; this.svg.setAttribute('viewBox', low ? `0 96 ${W} ${H - 96}` : `0 0 ${W} ${H}`); this.svg.setAttribute('preserveAspectRatio', low ? 'xMidYMax meet' : 'xMidYMax slice');
+  show(cat) { this.open = true; this.el.classList.add('on'); this.go(cat ? ROOM_OF[cat] || cat : this.S.sleeping ? 'bed' : 'home', true); }
+  hide() { this.open = false; this.token = null; this.busy = false; this.el.classList.remove('on'); this.setTv(false); this.pet?.destroy(); this.pet = null; }
+  go(room, force) {
+    if (room === this.room && !force) return; this.token = {}; this.busy = false; this.room = room; this.pan = 0; this.bubble = null; this.prompt = null; this.foam = []; this.nextSay = performance.now() + 700; this.want = null;
+    this.el.dataset.room = room; this.build(); this.render();
+    if (room === 'bath' && !this.S.sleeping && this.S.needs.hygiene < 70) this.hand = true;
   }
+
+  // ---- drawing the rooms ----
   setFurn(f) { this.furn = f; if (this.open) this.build(); }
   build() {
-    const F = this.furn || this.S.furn.home, it = s => FURNITURE.home.find(x => x.slot === s)?.items?.find(i => i.id === F[s]);
-    const [wt, wc] = (F.wall || 'dots|#ffe0b5').split('|'), h = this.hour(), night = h < 6 || h >= 19, sky = night ? '#33407f' : h >= 17 ? '#ffbf8a' : '#aee3ff';
-    const old = {}; for (const k in this.pets) old[k] = { x: this.pets[k].x, y: this.pets[k].y };
-    this.closeAll();
-    this.svg.innerHTML = `<defs>${wallPattern('hwp', wt, wc)}${floorPattern('hfl', F.floor || 'wood')}</defs>
-      <rect x="-200" y="-500" width="800" height="752" fill="url(#hwp)"/><rect x="-200" y="250" width="800" height="400" fill="url(#hfl)"/><rect x="-200" y="242" width="800" height="12" fill="#fff6e6" stroke="${OUT}" stroke-width="3"/>
-      <g transform="translate(0 34)" ${LN}><path d="M22 84 h84 v78 h-84z" fill="${sky}"/>${night ? '<circle cx="84" cy="104" r="9" fill="#ffe9a8" stroke-width="2.5"/>' : '<circle cx="84" cy="106" r="11" fill="#ffd35c" stroke-width="2.5"/>'}<path d="M22 162 q24 -26 46 -8 q18 -16 38 -2 v10z" fill="${night ? '#4f7a6a' : '#96db8c'}" stroke-width="2.5"/><path d="M64 84 v78 M22 122 h84" stroke="#fff" stroke-width="5"/><path d="M22 84 h84 v78 h-84z" fill="none"/></g>
-      <g data-hot="wc" style="cursor:pointer" ${LN}><path d="M314 254 v-104 q0 -34 33 -34 t33 34 v104z" fill="#9fd8e8"/><path d="M326 244 v-90 q0 -24 21 -24 t21 24 v90z" fill="#c9ecf5" stroke-width="3"/><circle cx="332" cy="200" r="4.5" fill="#ffd35c" stroke-width="3"/></g><image href="${FX('toilet')}" x="331" y="146" width="32" height="32" pointer-events="none"/>
-      ${it('decor') ? piece(it('decor'), 262, 128, 42) : ''}
-      <ellipse cx="205" cy="446" rx="112" ry="48" fill="${F.rug || '#ff9ab8'}" ${LN}/><ellipse cx="205" cy="446" rx="92" ry="37" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="10 9" stroke-linecap="round" opacity=".7"/>
-      <g class="hl"></g><g class="hfx"></g><rect class="hnight" x="-200" y="-500" width="800" height="1200" fill="#1b2050" opacity="0" pointer-events="none"/>`;
-    this.layer = this.svg.querySelector('.hl'); this.fx = this.svg.querySelector('.hfx');
-    const add = (y, html, hot) => { const g = document.createElementNS(NS, 'g'); if (hot) { g.dataset.hot = hot; g.style.cursor = 'pointer'; } g.innerHTML = html; this.layer.appendChild(g); this.parts.push({ el: g, y }); return g; };
-    if (it('sofa')) add(296, piece(it('sofa'), 122, 172, 128));
-    const tv = it('tv');
-    add(300, `<g ${LN}><rect x="248" y="256" width="66" height="40" rx="8" fill="#e0a366"/></g>${piece(tv?.draw ? tv : { draw: 'tv', c: '#ffb35c' }, 247, 186, 70)}<svg x="257" y="208" width="38" height="31" viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice"><g class="htv"></g></svg>`, 'tv');
-    // bed: headboard and mattress behind the sleeper, blanket in front
-    add(318, `<g ${LN}><path d="M4 330 v-96 q0 -20 20 -20 h96 q20 0 20 20 v96z" fill="#ffb98a"/><rect x="0" y="282" width="144" height="54" rx="12" fill="#fff"/><rect x="38" y="262" width="68" height="34" rx="14" fill="#fff"/></g>`, 'bed');
-    add(341, `<g ${LN}><path d="M-2 306 q74 -18 148 0 v36 q0 10 -10 10 h-128 q-10 0 -10 -10z" fill="#8fb7ff"/><path d="M-2 318 q74 -18 148 0" stroke="#fff" stroke-width="7" fill="none"/><path d="M8 352 v8 M136 352 v8"/></g>`, 'bed');
-    // wardrobe mirror
-    add(398, `<g ${LN}><path d="M352 402 l-8 14 M388 402 l8 14"/><rect x="346" y="306" width="48" height="98" rx="24" fill="#ffcf7a"/><rect x="354" y="314" width="32" height="82" rx="16" fill="#d5f1ff"/></g><path d="M362 338 l14 -14 M362 356 l18 -18" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`, 'mirror');
-    // bath
-    add(490, `<ellipse cx="84" cy="470" rx="80" ry="17" fill="#fff" ${LN}/><ellipse cx="84" cy="472" rx="68" ry="11" fill="#8fdcff"/>`, 'tub');
-    add(530, `<g ${LN}><path d="M4 472 h160 q2 0 2 5 l-8 44 q-4 18 -24 18 h-100 q-20 0 -24 -18 l-8 -44 q0 -5 2 -5z" fill="#fff"/><path d="M36 539 v8 M132 539 v8"/></g><path d="M20 486 h110" stroke="#cfeefb" stroke-width="7" stroke-linecap="round"/><g class="suds" style="display:none">${[[22, 466, 15], [46, 458, 18], [122, 458, 17], [146, 467, 14], [70, 470, 13], [100, 470, 14]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#9fd8f2" stroke-width="3"/>`).join('')}</g>`, 'tub');
-    // food table
-    add(478, `<g ${LN}><path d="M262 486 l-6 44 M352 486 l6 44"/><ellipse cx="308" cy="482" rx="60" ry="17" fill="#ffd9a0"/><ellipse cx="308" cy="477" rx="30" ry="9" fill="#fff" stroke-width="3"/></g><image class="dish" x="288" y="444" width="38" height="38"/>`, 'table');
-    if (it('plant')) add(556, piece(it('plant'), 334, 480, 78));
-    if (it('toy')) add(352, piece(it('toy'), 190, 306, 40), 'toy');
-    this.ball = { x: 236, y: 500, z: 0, vz: 0, vx: 0, el: null }; this.ball.el = add(500, `<image href="${FX('ball')}" x="-13" y="-26" width="26" height="26"/>`, 'ball'); this.ballPart = this.parts.at(-1);
-    this.tv = new TvRender(this.svg.querySelector('.htv'), this.c.tvInfo); this.setTv(this.tvOn);
-    this.people(old); this.drawDish(); this.setNight();
+    const all = this.furn || this.S.furn, F = all[this.room], G = all.home, r = this.room, h = this.hour(), night = h < 6 || h >= 19, sky = night ? '#33407f' : h >= 17 ? '#ffbf8a' : '#aee3ff';
+    const it = (room, s) => FURNITURE[room].find(x => x.slot === s)?.items?.find(i => i.id === all[room][s]);
+    const old = this.pet && this.builtRoom === r ? [this.pet.x, this.pet.y] : null; this.builtRoom = r;
+    const wall = F.wall ? wallPattern('hwp', ...F.wall.split('|')) : '', base = `<defs>${wall}${F.floor ? floorPattern('hfl', F.floor) : ''}</defs><rect x="-300" y="-500" width="1000" height="905" fill="url(#hwp)"/><rect x="-300" y="402" width="1000" height="900" fill="url(#hfl)"/><rect x="-300" y="392" width="1000" height="13" fill="#fff8ec"/>`;
+    const soft = `<style>.soft [stroke="#4a2c22"]{stroke:#9a6440;stroke-width:2.4px}</style>`; let back = '', front = '';
+    if (r === 'home') {
+      back = base + livingWall(sky, night) + `<g class="soft">${it('home', 'decor') ? piece(it('home', 'decor'), 268, 236, 54) : ''}</g><g class="sign"></g>` + rugArt(180, 606, 132, 66, G.rug || '#ff9ab8') +
+        `<g class="soft">${it('home', 'sofa') ? piece(it('home', 'sofa'), 88, 314, 176) : ''}<g data-hot="tv" style="cursor:pointer"><path d="M286 426 h92 v48 q0 6 -6 6 h-80 q-6 0 -6 -6z" fill="#e2a870"/><path d="M294 434 h36 v36 h-36z M334 434 h36 v36 h-36z" fill="#f0c08c"/><circle cx="325" cy="452" r="3" fill="#a86f42"/><circle cx="339" cy="452" r="3" fill="#a86f42"/>${piece(it('home', 'tv')?.draw ? it('home', 'tv') : { draw: 'tv', c: '#ffb35c' }, 288, 340, 88)}<svg x="300.5" y="367.5" width="48" height="39" viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice"><g class="htv"></g></svg></g>${it('home', 'toy') ? `<g data-hot="toy" style="cursor:pointer">${piece(it('home', 'toy'), 2, 440, 66)}</g>` : ''}</g>`;
+      front = `<g class="soft">${it('home', 'plant') ? piece(it('home', 'plant'), 374, 556, 104) : ''}</g>`;
+    } else if (r === 'bed') {
+      const c = F.bed || '#ff9f5a', b = bedArt(c), lampFx = it('bed', 'lamp')?.fx;
+      back = base + bedroomWall(sky, night, !this.S.sleeping) + (lampFx ? `<image href="assets/furn/${lampFx}.webp" x="18" y="350" width="56" height="56" pointer-events="none"/>` : '') + wardrobeArt + rugArt(285, 640, 96, 44, F.rug || '#b9a8ff') + `<path d="M22 408 h48 v66 h-48z" fill="#e2a870"/><path d="M28 416 h36 v22 h-36z M28 444 h36 v22 h-36z" fill="#f0c08c"/><g data-hot="bed" style="cursor:pointer">${b[0]}</g>`;
+      front = `<g class="bedf" data-hot="bed" style="cursor:pointer">${b[1]}</g>`;
+    } else if (r === 'kitchen') { back = diningBack(F, wall); front = diningFront(F); }
+    else if (r === 'bath') { back = bathBack(F, wall) + tubBack(F.tub); front = tubFront(F.tub); }
+    else back = gardenArt(sky, night, piece(it('garden', 'tree') || { draw: 'tree', c: '#7fce78' }, 196, 214, 214), F.fence || '#ffffff');
+    this.svg.innerHTML = `${soft}<g class="bk">${back}</g><g class="pl"></g><g class="fr">${front}</g><g class="foam"></g><g class="hfx"></g><rect class="hnight" x="-300" y="-600" width="1000" height="1900" fill="#1b2050" opacity="0" pointer-events="none"/>`;
+    this.layer = this.svg.querySelector('.pl'); this.fx = this.svg.querySelector('.hfx'); this.ps = [];
+    if (r === 'home') { this.tv = new TvRender(this.svg.querySelector('.htv'), this.c.tvInfo); this.setTv(this.tvOn); this.sign(); }
+    this.hidePet(false); this.pet?.destroy(); const S = this.S, p = new Pet(ANIMALS.find(a => a.id === S.animal) || ANIMALS[0], this.layer), P = PET[r]; this.pet = p;
+    [p.x, p.y] = old || P; p.s = P[2]; p.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...S.outfit }, WARDROBE.find(w => w.slot === 'shirt').items); p.mood = S.mood; p.root.dataset.hot = 'pet'; p.root.style.cursor = 'pointer'; p.wait = 1.5;
+    p.on('fx', k => { if (['hearts', 'yum'].includes(k)) this.emit('heart', p.x, this.headY(), 5); if (k === 'confetti' || k === 'stars') this.emit('star', p.x, this.headY(), 6); }); p.on('sound', () => {});
+    this.outfitRef = this.c.pet()?.outfit; this.sig = this.signature(); if (r === 'kitchen') this.cutlery();
+    if (S.sleeping) { if (r === 'bed') this.toBed(); else this.hidePet(true); }
+    this.night(); this.fw = 0; this.fit();
   }
-  setTv(on) { this.tvOn = on; if (on) this.tv.set(TV_CHANNELS[this.ch % TV_CHANNELS.length]); else { this.tv.set(null); this.tv.g.innerHTML = '<rect width="160" height="120" fill="#26343f"/><path d="M0 0 h60 l-40 120 h-20z" fill="#fff" opacity=".12"/>'; } }
-  drawDish() { const id = this.foods()[0], im = this.svg.querySelector('.dish'); if (im) im.setAttribute('href', id ? foodImg(id) : ''); }
-  setNight() { const n = this.svg.querySelector('.hnight'), h = this.hour(); n?.setAttribute('opacity', this.S.sleeping ? 0.34 : h < 6 || h >= 21 ? 0.12 : 0); }
-  // who is home: the shared pet, my character, the partner's character
-  people(old = {}) {
-    const S = this.S, hub = this.c.hub(), P = hub.paired(), shirts = WARDROBE.find(w => w.slot === 'shirt').items;
-    const mk = (k, animal, outfit, pos) => { const p = new Pet(ANIMALS.find(a => a.id === animal) || ANIMALS[0], this.layer); p.s = k === 'pet' ? SIZE : SIZE * 0.94; [p.x, p.y] = old[k] ? [old[k].x, old[k].y] : pos; p.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...outfit }, shirts); p.root.dataset.hot = k; p.root.style.cursor = 'pointer'; p.key = k; p.ai = { wait: rnd(0.5, 3) }; p.on('sound', () => {}); this.pets[k] = p; const part = { el: p.root, y: p.y, p }; this.parts.push(part); return p; };
-    const p = mk('pet', S.animal || 'cat', S.outfit, SPOT.mid); p.mood = S.mood;
-    p.on('fx', k => { if (['hearts', 'yum'].includes(k)) this.emit('heart', p.x, p.y - 104, 5); if (k === 'confetti' || k === 'stars') this.emit('star', p.x, p.y - 104, 5); });
-    // both characters differ from the pet only by a shirt, so give each player a colour
-    mk('me', hub.me.av, { shirt: shirts.find(s => s.id !== 'none')?.id || 'none' }, [118, 408]);
-    if (P) mk('pt', hub.pt.av, { shirt: shirts.filter(s => s.id !== 'none')[1]?.id || 'none' }, [292, 420]);
-    this.outfitRef = this.c.pet()?.outfit; this.sig = this.signature();
-    if (S.sleeping) this.toBed(p, true);
+  cutlery() { // paws holding a fork and a knife over the table edge
+    const c = this.pet.cfg.limbs || this.pet.cfg.fur, g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'cut'); const st = `stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+    g.innerHTML = `<g transform="translate(112 250) rotate(-16)" ${st}><path d="M0 0 v-46 M-9 -66 v12 q0 9 9 9 t9 -9 v-12 M0 -66 v18" fill="none" stroke-width="9"/><path d="M0 0 v-46 M-9 -66 v12 q0 9 9 9 t9 -9 v-12 M0 -66 v18" fill="none" stroke="#e9eef2" stroke-width="4"/><ellipse cy="-6" rx="17" ry="15" fill="${c}"/></g><g transform="translate(288 250) rotate(16)" ${st}><path d="M-5 -20 v-46 q14 4 14 26 v20z" fill="#e9eef2"/><ellipse cy="-6" rx="17" ry="15" fill="${c}"/></g>`;
+    this.svg.querySelector('.fr').appendChild(g);
   }
+  face(svg, animal, outfit) { const p = new Pet(ANIMALS.find(a => a.id === animal) || ANIMALS[0], svg); p.x = p.y = 0; p.s = 1; p.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...outfit }, WARDROBE.find(w => w.slot === 'shirt').items); p.update(0); }
+  sign() { // the board on the wall: both players, the pet and its level
+    const g = this.svg.querySelector('.sign'); if (!g) return; const hub = this.c.hub(), P = hub.paired(), L = this.c.level(), w = 164, x = 180 - w / 2, y = 132;
+    const f = (cx, k) => `<circle cx="${cx}" cy="${y}" r="21" fill="#fff"/><circle cx="${cx}" cy="${y}" r="18" fill="${k === 'me' ? '#ffd9e4' : '#d5e8ff'}"/>` + (k === 'pt' && !P ? `<path d="M${cx - 8} ${y} h16 M${cx} ${y - 8} v16" stroke="#5a8fd0" stroke-width="5" stroke-linecap="round"/>` : `<svg data-f="${k}" x="${cx - 18}" y="${y - 19}" width="36" height="36" viewBox="-190 -500 380 380"></svg>`) + (k === 'pt' && this.c.online() ? `<circle cx="${cx + 15}" cy="${y + 14}" r="5.5" fill="#3fc95f" stroke="#fff" stroke-width="2.5"/>` : '');
+    g.innerHTML = `<g data-hot="sign" style="cursor:pointer"><path d="M${x + 24} ${y} L180 ${y - 74} L${x + w - 24} ${y}" fill="none" stroke="#a5714a" stroke-width="3"/><circle cx="180" cy="${y - 74}" r="5" fill="#a5714a"/><rect x="${x}" y="${y}" width="${w}" height="112" rx="16" fill="#c9845a"/><rect x="${x + 6}" y="${y + 6}" width="${w - 12}" height="100" rx="11" fill="#fff3d9"/><text x="180" y="${y + 41}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="16" fill="${INK}">${esc(this.t('our'))}</text><svg data-f="pet" x="${x + 14}" y="${y + 47}" width="50" height="50" viewBox="-190 -500 380 380"></svg><text x="${x + 72}" y="${y + 66}" font-family="Nunito,sans-serif" font-weight="900" font-size="14" fill="${INK}">${esc((this.S.petName || '').slice(0, 9))}</text><text x="${x + 72}" y="${y + 87}" font-family="Nunito,sans-serif" font-weight="900" font-size="12" fill="#c25a2a">Lv${L.n}</text><rect x="${x + 98}" y="${y + 77}" width="52" height="11" rx="5.5" fill="#efd6b5"/><rect x="${x + 98}" y="${y + 77}" width="${Math.max(6, 52 * L.k)}" height="11" rx="5.5" fill="#ff9f43"/>${f(157, 'me')}${f(203, 'pt')}</g>`;
+    this.face(g.querySelector('[data-f=pet]'), this.S.animal); this.face(g.querySelector('[data-f=me]'), hub.me.av); const q = g.querySelector('[data-f=pt]'); if (q) this.face(q, hub.pt.av);
+    this.signSig = this.sigOfSign();
+  }
+  sigOfSign() { const L = this.c.level(); return [L.n, Math.round(L.k * 26), this.c.online(), this.S.petName, this.S.lang].join(); }
   signature() { const h = this.c.hub(); return [this.S.animal, h.me.av, h.paired() ? h.pt.av : ''].join(); }
+  setTv(on) { this.tvOn = on; if (this.room !== 'home' || !this.tv) return; if (on) this.tv.set(TV_CHANNELS[this.ch % TV_CHANNELS.length]); else { this.tv.set(null); this.tv.g.innerHTML = '<rect width="160" height="120" fill="#26343f"/><path d="M0 0 h60 l-40 120 h-20z" fill="#fff" opacity=".12"/>'; } }
+  night() { const h = this.hour(); this.svg.querySelector('.hnight')?.setAttribute('opacity', this.S.sleeping && this.room !== 'garden' ? (this.room === 'bed' ? 0.3 : 0.12) : ['kitchen', 'bath'].includes(this.room) ? 0 : h < 6 || h >= 21 ? 0.1 : 0); }
+  fit(force) {
+    const w = this.svg.clientWidth, h = this.svg.clientHeight; if (!w || (!force && this.fw === w && this.fh === h)) return; this.fw = w; this.fh = h;
+    let [min, mid] = VIEW[this.room], vw = 400, vh = 400 * h / w; if (vh < min) { vw *= min / vh; vh = min; if (min === 640 && this.room !== 'bath') mid += 34; } this.unit = vw / w;
+    this.svg.setAttribute('viewBox', `${200 - vw / 2 + this.pan} ${mid - vh / 2} ${vw} ${vh}`);
+  }
 
-  // ---- panel ----
-  foods() { const f = this.pets.pet?.cfg.fav || []; return Object.entries(this.S.fridge).filter(([id, n]) => n > 0 && FOOD[id]).map(([id]) => id).sort((a, b) => f.includes(b) - f.includes(a)); }
-  val(k) { const N = this.S.needs; return { feed: N.hunger, bath: N.hygiene, wc: 100 - (this.S.bladder || 0), sleep: N.energy, play: N.happy }[k]; }
-  careToday() { // feeding, bathing, bedtime: counted from the shared log
+  // ---- buttons ----
+  val(r) { const N = this.S.needs; return { home: N.happy, kitchen: N.hunger, bath: Math.min(N.hygiene, 100 - (this.S.bladder || 0)), bed: N.energy }[r]; }
+  careToday() {
     const d = new Date().toDateString(), c = this.c.chat(), o = { me: 0, pt: 0 };
     if (!this.c.hub().paired()) { o.me = this.S.care?.d === d ? this.S.care.n : 0; return o; }
     for (const m of c?.msgs || []) if (m.kind === 'act' && new Date(m.created_at).toDateString() === d) o[m.sender === c.net.uid ? 'me' : 'pt']++;
     return o;
   }
-  render() {
-    if (!this.open) return;
-    if (this.down) { this.late = true; return; }
-    const S = this.S, t = k => this.t(k), icon = this.c.icon, P = this.c.hub().paired(), L = this.c.level(), care = this.careToday(), sleeping = !!S.sleeping;
-    this.el.querySelector('.htopb').innerHTML = `<div class="hsign">${esc(t('home').replace('{n}', S.petName || ''))}</div><div class="hchips"><button data-x="coins"><span class="coin"></span><b>${S.coins}</b></button><button data-x="gift" class="${this.c.giftReady() ? 'hot' : ''}" aria-label="${t('gift')}"><img src="${FX('gift')}" alt=""></button><button data-x="wear" aria-label="${t('wear')}">${icon('shirt')}</button><button data-x="furn" aria-label="${t('decor')}">${icon('sofa')}</button><button data-x="photo" aria-label="${t('photo')}">${icon('camera')}</button></div>`;
-    const it = (id, im, label, sub, cls = '') => `<button class="hit ${cls}" data-i="${id}"><span><img src="${im}" alt=""></span><b>${esc(label)}</b><small>${sub}</small></button>`;
-    const price = n => n ? `<span class="coin"></span>${n}` : t('free');
-    let tray = '';
-    if (sleeping && this.cat !== 'sleep') tray = `<p class="hmsg"><img src="${FX('zzz')}" alt=""> ${t('asleep')}</p>`;
-    else if (this.cat === 'feed') { const fav = this.pets.pet?.cfg.fav || []; tray = it('shop', FX('shop'), t('shop'), '+', 'shop') + (this.foods().map(id => it('f:' + id, foodImg(id), FOOD[id].name[S.lang] || FOOD[id].name.uz, `×${S.fridge[id]}`, fav.includes(id) ? 'fav' : '')).join('') || `<p class="hmsg">${t('nofood')}</p>`); }
-    else if (this.cat === 'bath') tray = BATH.map(([id, im, , c]) => it('b:' + id, FX(im), t(id), price(c))).join('');
-    else if (this.cat === 'wc') tray = it('wc', FX('paper'), t('paper'), t('free'));
-    else if (this.cat === 'sleep') tray = sleeping ? it('wake', FX('sun'), t('wake'), t('free')) : it('bed', FX('bed'), t('bed'), t('free'));
-    else tray = it('games', FX('game'), t('games'), '<span class="coin"></span>+', 'shop') + it('ball', FX('ball'), t('ball'), t('free')) + it('hug', FX('hugface'), t('hug'), t('free')) + it('tickle', FX('e1f602'), t('tickle'), t('free')) + it('dance', FX('notes'), t('dance'), t('free')) + it('tv', FX('tvset'), t('tv'), t('free'));
-    const pn = this.el.querySelector('.hpanel'), sc = pn.querySelector('.htray')?.scrollLeft || 0;
-    pn.innerHTML = `<div class="hrow"><span class="hlv"><img src="${FX('heart')}" alt=""><b>${L.n}</b></span><div class="hbar"><i style="width:${Math.round(L.k * 100)}%"></i></div>${P ? `<span class="hcare">${t('me')} <b>${care.me}</b> : <b>${care.pt}</b> ${esc(this.c.partnerName())}</span>` : `<button class="hinv" data-x="invite">+ ${t('invite')}</button>`}</div>
-      <div class="hcats">${CATS.map(([k, im]) => { const v = Math.round(this.val(k)); return `<button data-k="${k}" class="${k === this.cat ? 'on' : ''}"><span style="--v:${v}%;--k:${v >= 60 ? '#6fcf7f' : v >= 30 ? '#ffc04d' : '#ff6b5e'}"><img src="${FX(im)}" alt=""></span><b>${t(k)}</b></button>`; }).join('')}</div><div class="htray">${tray}</div>`;
-    pn.querySelector('.htray').scrollLeft = sc;
-    this.c.hub().tabs(this.el.querySelector('.htabs'), 'pet');
-    const click = () => { this.c.sound.unlock?.(); this.c.sound.play('click'); this.c.haptic('light'); };
-    this.el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { click(); this.cat = b.dataset.k; pn.querySelector('.htray').scrollLeft = 0; this.down = false; this.render(); });
-    this.el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { click(); this.item(b.dataset.i, b); });
-    this.el.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { click(); this.c.menu(b.dataset.x); });
+  shelf() { // cooked dishes on top, everything else in rows of five; favourites carry a heart
+    const S = this.S, fav = this.pet?.cfg.fav || [], own = id => S.fridge[id] || 0, nm = id => FOOD[id].name[S.lang] || FOOD[id].name.uz;
+    const all = Object.keys(FOOD), dish = all.filter(id => FOOD[id].cat === FOOD.osh?.cat).sort((a, b) => own(b) - own(a)).slice(0, 3);
+    const rest = all.filter(id => !dish.includes(id) && (own(id) || fav.includes(id))).sort((a, b) => (own(b) > 0) - (own(a) > 0) || fav.includes(b) - fav.includes(a));
+    for (const id of all) { if (rest.length >= 10) break; if (!dish.includes(id) && !rest.includes(id)) rest.push(id); }
+    const b = id => `<button class="fd ${own(id) ? '' : 'no'}" data-f="${id}" aria-label="${esc(nm(id))}"><img src="${foodImg(id)}" alt="">${fav.includes(id) ? '<svg class="hrt" viewBox="0 0 24 22"><path d="M12 21 C-4 10 3 -3 12 5 C21 -3 28 10 12 21z" fill="#ff6f91"/></svg>' : ''}<i>x${own(id)}</i></button>`;
+    const rows = []; for (let i = 0; i < rest.length; i += 5) { const r = rest.slice(i, i + 5); while (r.length < 5) r.push(null); rows.push(`<div class="frow">${r.map(id => id ? b(id) : '<span class="fd empty"></span>').join('')}</div>`); }
+    return `<div class="ftop"><button class="buy" data-x="shop">${sticker('shop')}<b>${this.t('shop')}</b></button><div class="frow fdish">${dish.map(b).join('')}</div></div>${rows.join('')}`;
   }
-  cared() { const d = new Date().toDateString(), S = this.S; if (S.care?.d !== d) S.care = { d, n: 0 }; S.care.n++; }
+  render() {
+    if (!this.open) return; if (this.down) { this.late = true; return; }
+    const S = this.S, t = k => this.t(k), r = this.room, close = r === 'kitchen' || r === 'bath', un = this.c.hub().c.unread(), P = this.c.hub().paired(), care = this.careToday();
+    const sc = this.ui.querySelector('.fshelf')?.scrollTop || 0, away = S.sleeping && r !== 'bed';
+    const chip = `<div class="hl"><button class="hcoin" data-x="coins"><span class="coin"></span><b>${S.coins}</b></button>${close ? '' : `<button class="hgift ${this.c.giftReady() ? 'hot' : ''}" data-x="gift" aria-label="${t('gift')}">${sticker('gift')}</button>`}</div>`;
+    const alert = k => { if (S.sleeping) return k === 'bed' ? `<em class="al"><img src="${FX('zzz')}" alt=""></em>` : ''; return k !== r && this.val(k) < 45 ? `<em class="al"><svg data-face viewBox="-190 -500 380 380"></svg><u>!</u></em>` : ''; };
+    let html = chip;
+    if (close) html += `<button class="hx" data-x="close" aria-label="${t('home')}">${this.c.icon('x')}</button>`;
+    else html += `<button class="hexit" data-x="exit" aria-label="${t('exit')}">${sticker('exit')}</button><div class="hrail ${this.rail ? '' : 'shut'}">${this.rail ? RAIL.map(k => `<button data-x="${k}" aria-label="${t(k)}">${sticker(k)}<b>${t(k)}</b>${k === 'chat' && un ? `<span class="badge">${un}</span>` : ''}</button>`).join('') : ''}<button class="arr" data-x="rail" aria-label="menu"><svg viewBox="0 0 24 24"><path d="M6 ${this.rail ? 15 : 9} l6 ${this.rail ? -6 : 6} 6 ${this.rail ? 6 : -6}" stroke="#a88d74" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="hnav"><div class="bar">${NAV.map(([k, ic]) => `<button data-r="${k}" class="${k === r ? 'on' : ''}" aria-label="${t(k)}">${sticker(ic)}<b>${t(k)}</b>${alert(k)}</button>`).join('')}</div><button data-r="garden" class="gd ${r === 'garden' ? 'on' : ''}" aria-label="${t('garden')}">${sticker('garden')}<b>${t('garden')}</b>${S.plots.some(p => p.kind && (p.needsWater || p.stage >= 6)) && r !== 'garden' ? '<em class="dot"></em>' : ''}</button></div>`;
+    if (away && r !== 'garden') html += `<div class="hask"><p>${esc(t('gone').replace('{n}', S.petName || ''))}</p><button data-r="bed">${t('goSee')}</button></div>`;
+    else if (r === 'home') html += `<div class="hplay">${PLAY.map(([k, im]) => `<button data-p="${k}" aria-label="${t(k)}"><img src="${FX(im)}" alt=""><b>${t(k)}</b></button>`).join('')}</div>`;
+    if (r === 'home' && P) html += `<div class="hcare">${t('today')}: ${t('me')} <b>${care.me}</b> · ${esc(this.c.partnerName())} <b>${care.pt}</b></div>`;
+    if (r === 'bed') html += `<div class="hask one"><button data-b="${S.sleeping ? 'wake' : 'sleep'}">${t(S.sleeping ? 'wake' : 'sleep')}</button></div>`;
+    if (r === 'garden') html += `<div class="hgarden">${this.c.hub().gardenCard()}</div>`;
+    if (r === 'kitchen') html += `<div class="fshelf">${this.shelf()}</div>`;
+    if (r === 'bath' && !away) html += this.prompt ? `<div class="hask"><button data-r="${this.prompt}">${t(this.prompt === 'bed' ? 'bedIt' : 'feedIt')}</button><button class="lt" data-x="close">${t('later')}</button></div>` : `<div class="btray"><div class="sdish"></div><button class="hsoap ${this.hand ? 'hand' : ''}" aria-label="${t('rub')}">${soapSvg}</button><p>${t('rub')}</p></div>`;
+    this.ui.innerHTML = html; const sh = this.ui.querySelector('.fshelf'); if (sh) sh.scrollTop = sc;
+    this.ui.querySelectorAll('[data-face]').forEach(s => this.face(s, S.animal));
+    const on = (q, f) => this.ui.querySelectorAll(q).forEach(b => b.onclick = () => { this.c.sound.unlock?.(); this.c.sound.play('click'); this.c.haptic('light'); this.down = false; f(b); });
+    on('[data-r]', b => this.go(b.dataset.r)); on('[data-x]', b => this.menu(b.dataset.x)); on('[data-f]', b => this.run(() => this.feed(b.dataset.f, b))); on('[data-p]', b => this.run(() => this.fun(b.dataset.p)));
+    on('[data-b]', b => this.bedTap()); on('[data-pot]', b => { this.c.hub().pot(+b.dataset.pot); this.pet?.play('happyTap'); this.render(); });
+    const soap = this.ui.querySelector('.hsoap'); if (soap) this.soapDrag(soap);
+    if (this.signSig !== this.sigOfSign()) this.sign(); this.panelSig = this.uiSig();
+  }
+  uiSig() { const S = this.S; return [S.coins, !!S.sleeping, this.c.hub().c.unread(), NAV.map(([k]) => this.val(k) < 45), S.plots.map(p => [p.kind, p.stage, p.needsWater]), this.careToday().pt, this.room === 'garden' ? Math.floor(Date.now() / 20000) : 0].join(); }
+  menu(x) {
+    if (x === 'close') return this.go('home'); if (x === 'rail') { this.rail = !this.rail; return this.render(); }
+    if (x === 'exit') return this.c.hub().c.goHub(); if (x === 'chat') return this.c.hub().c.goChat();
+    if (x === 'furn') return this.c.furniture(this.room); this.c.menu(x);
+  }
 
   // ---- care ----
-  async item(id, btn) {
-    const S = this.S, pet = this.pets.pet;
-    if (id === 'shop') return this.c.menu('shop'); if (id === 'games') return this.c.menu('games');
-    if (id === 'wake') { this.c.wake(); this.fromBed(); return this.render(); }
-    if (id === 'tv') { this.toggleTv(); return; }
-    if (this.busy || S.sleeping) return;
-    this.busy = true; pet.ai.lock = true;
-    try {
-      if (id.startsWith('f:')) await this.feed(id.slice(2), btn);
-      else if (id.startsWith('b:')) await this.bath(BATH.find(b => b[0] === id.slice(2)));
-      else if (id === 'wc') await this.potty();
-      else if (id === 'bed') await this.bedtime();
-      else await this.fun(id);
-    } finally { this.busy = false; if (this.pets.pet) { this.pets.pet.ai.lock = false; this.pets.pet.ai.wait = 1.5; } this.render(); }
-  }
-  wait(ms) { return new Promise(r => setTimeout(r, ms)); }
-  go(p, [x, y], speed = 120) { return new Promise(r => { p.goal = { x, y, speed, done: r }; setTimeout(r, 6000); }); }
+  async run(f) { if (this.busy || this.S.sleeping || !this.pet) return; this.busy = true; const tk = this.token; this.pet.goal = null; try { await f(tk); } catch (e) { if (e !== 'left') throw e; } finally { if (this.token === tk) { this.busy = false; if (this.pet) this.pet.wait = 1.5; this.render(); } } }
+  // waiting stops for good when the player leaves the room, so a half-finished scene never runs on in another one
+  wait(ms) { const tk = this.token; return new Promise((r, j) => setTimeout(() => this.token === tk ? r() : j('left'), ms)); }
+  walk(x, y, speed = 120) { const p = this.pet, tk = this.token; return new Promise((r, j) => { p.goal = { x, y, speed, done: r }; setTimeout(() => this.token === tk ? r() : j('left'), 5000); }); }
+  cared() { const d = new Date().toDateString(), S = this.S; if (S.care?.d !== d) S.care = { d, n: 0 }; S.care.n++; }
+  headY() { return this.pet.y - 330 * this.pet.s; }
   async feed(id, btn) {
-    const S = this.S, d = FOOD[id], p = this.pets.pet; if (!d || !(S.fridge[id] > 0)) return;
+    const S = this.S, d = FOOD[id], p = this.pet; if (!d) return; if (!(S.fridge[id] > 0)) return this.c.menu('shop');
     if (S.needs.hunger >= 98) { p.play('reactNo'); this.say(this.t('full')); return this.wait(900); }
-    const from = btn?.querySelector('img')?.getBoundingClientRect(); S.fridge[id]--; this.c.save(); this.render();
-    await this.fly(foodImg(id), from, p); if (!this.pets.pet) return;
-    const drink = d.cat === 'drink' || d.react === 'drink', fav = p.cfg.fav?.includes(id);
-    const food = this.held(foodImg(id), p); p.play(drink ? 'drink' : 'chew', { dur: 1.7 }); this.c.sound.play(drink ? 'drink' : 'chew');
-    for (const k of [0.75, 0.5, 0.25]) { await this.wait(430); food.scale(k); } food.el.remove(); await this.wait(250);
-    p.play(fav ? 'reactLove' : { sour: 'reactSour', spicy: 'reactSpicy', cold: 'reactCold', drink: 'reactDrink', big: 'reactBig', veg: 'reactVeg' }[d.react] || 'reactYum');
-    this.say(this.c.line(fav ? 'fav' : ['sour', 'spicy', 'cold'].includes(d.react) ? d.react : 'yum'));
-    this.c.need('hunger', d.food); S.bladder = Math.min(100, (S.bladder || 0) + (drink ? 18 : 10)); S.fed++; if (fav) this.c.need('happy', 8);
-    this.cared(); this.c.reward(4, fav ? 8 : 3); this.c.act('feed', { f: id, img: foodImg(id) }); this.drawDish(); this.cheer(); await this.wait(1300);
+    const from = btn?.querySelector('img')?.getBoundingClientRect(), wanted = this.want === id; S.fridge[id]--; const n = btn?.querySelector('i'); if (n) n.textContent = 'x' + S.fridge[id];
+    // the reward is booked at once, the show follows
+    const drink = d.cat === 'drink' || d.react === 'drink', fav = p.cfg.fav?.includes(id), L0 = this.c.level().n;
+    this.c.need('hunger', d.food); S.bladder = Math.min(100, (S.bladder || 0) + (drink ? 18 : 10)); S.fed++; if (fav || wanted) this.c.need('happy', 8); this.cared(); this.c.act('feed', { f: id, img: foodImg(id) }); this.c.save(); this.want = null;
+    await this.fly(foodImg(id), from, p);
+    const im = document.createElementNS(NS, 'image'); im.setAttribute('href', foodImg(id)); this.fx.appendChild(im); const size = k => { const m = p.point('mouth'), w = 66 * k; for (const [a, v] of [['width', w], ['height', w], ['x', m.x - w / 2], ['y', m.y - w / 2 + 14]]) im.setAttribute(a, v); }; size(1);
+    p.play(drink ? 'drink' : 'chew', { dur: 1.7 }); this.c.sound.play(drink ? 'drink' : 'chew');
+    try { for (const k of [0.75, 0.5, 0.25]) { await this.wait(430); size(k); } } finally { im.remove(); this.c.reward(4, wanted ? 12 : fav ? 8 : 3); }
+    p.play(fav ? 'reactLove' : { sour: 'reactSour', spicy: 'reactSpicy', cold: 'reactCold', drink: 'reactDrink', big: 'reactBig', veg: 'reactVeg' }[d.react] || 'reactYum'); this.emit(fav || wanted ? 'heart' : 'star', p.x, this.headY(), wanted ? 10 : 5);
+    this.say(this.c.line(fav || wanted ? 'fav' : ['sour', 'spicy', 'cold'].includes(d.react) ? d.react : 'yum')); if (this.c.level().n === L0) await this.wait(1100);
   }
-  async bath([id, , pts, cost]) {
-    const S = this.S, p = this.pets.pet;
-    if (S.needs.hygiene >= 98) { this.say(this.t('clean')); return this.wait(700); }
-    if (cost && !this.c.pay(cost)) return;
-    await this.go(p, [SPOT.tub[0], 548]); p.play('jump'); await this.wait(350); [p.x, p.y] = SPOT.tub; this.inTub = p; this.svg.querySelector('.suds').style.display = '';
-    if (id === 'duck') this.emit('duck', 130, 470, 1, { life: 4, vy: 0, size: 30 });
-    this.c.sound.play('water'); for (let i = 0; i < 5; i++) { p.play(i % 2 ? 'laugh' : 'washGiggle'); this.emit('bubble', p.x, p.y - 70, 6, { size: 15 }); if (i % 2) this.c.sound.play('scrub'); await this.wait(720); }
-    this.svg.querySelector('.suds').style.display = 'none'; this.inTub = null; p.play('jump'); await this.wait(300); p.x = 186; p.y = 520; p.play('shake'); this.emit('drop', p.x, p.y - 70, 10, { size: 9 }); await this.wait(1000);
-    this.c.need('hygiene', pts); this.cared(); this.c.reward(8, 8); this.c.act('wash', { img: FX('soap') }); this.emit('sparkle', p.x, p.y - 80, 8); p.play('celebrate'); this.say(this.t('clean')); this.cheer(); await this.wait(1100);
+  // the soap follows the finger; rubbing the pet covers it in bubbles
+  soapDrag(el) {
+    let st = null; const home = () => { el.style.transform = ''; el.classList.remove('drag'); };
+    const move = e => { if (!st) return; el.style.transform = `translate(${e.clientX - st.x}px,${e.clientY - st.y}px) rotate(${Math.sin(e.clientX / 14) * 8}deg)`; const q = this.toScene(e.clientX, e.clientY); if (Math.hypot(q.x - 200, q.y - 305) < 112 && Math.hypot(q.x - (st.lx ?? -99), q.y - (st.ly ?? -99)) > 17) { st.lx = q.x; st.ly = q.y; this.rub(q.x, q.y); } };
+    el.onpointerdown = e => { this.c.sound.unlock?.(); if (this.busy || this.S.sleeping) return; if (this.S.needs.hygiene >= 98 && !this.foam.length) { this.say(this.t('clean')); return; } this.hand = false; el.classList.remove('hand'); el.classList.add('drag'); st = { x: e.clientX, y: e.clientY, t: Date.now() }; try { el.setPointerCapture(e.pointerId); } catch { /* fine without */ } this.c.sound.play('water'); };
+    el.onpointermove = move; el.onpointercancel = () => { st = null; home(); };
+    el.onpointerup = e => { if (!st) return; const tapped = Date.now() - st.t < 350 && Math.hypot(e.clientX - st.x, e.clientY - st.y) < 8; st = null; if (!tapped) return home(); this.autoRub(el); };
+  }
+  async autoRub(el) { // a plain tap: the soap does the round by itself
+    const b = el.getBoundingClientRect(), tk = this.token; if (this.auto) return; this.auto = true;
+    try { for (let i = 0; i < SCRUB + 4 && this.token === tk && !this.busy; i++) { const a = i * 0.9, x = 200 + Math.cos(a) * (38 + i * 1.6), y = 302 + Math.sin(a * 1.3) * 62, s = this.scr(x, y), o = this.el.getBoundingClientRect(); el.classList.add('drag'); el.style.transform = `translate(${s.x + o.left - b.left - b.width / 2}px,${s.y + o.top - b.top - b.height / 2}px)`; this.rub(x, y); await this.wait(110); } } catch { /* left the room */ } finally { this.auto = false; el.style.transform = ''; el.classList.remove('drag'); }
+  }
+  rub(x, y) {
+    if (this.busy) return; this.bubble = null; const g = this.svg.querySelector('.foam'), i = this.foam.length, b = { x: x + rnd(-20, 20), y: y + rnd(-16, 16), r: rnd(15, 27), i }; const e = document.createElementNS(NS, 'g'); e.innerHTML = bubble(0, 0, b.r, i); g.appendChild(e); b.e = e; e.setAttribute('transform', `translate(${b.x} ${b.y})`); this.foam.push(b);
+    if (i % 4 === 0) { this.c.sound.play('scrub'); this.c.haptic('light'); } if (i % 6 === 2 && !this.pet.busy()) this.pet.play(pick(['washGiggle', 'laugh'])); this.pet.setDirty(Math.min(this.pet.dirty ?? 0, 1 - i / SCRUB));
+    if (this.foam.length >= SCRUB) this.run(() => this.rinse());
+  }
+  async rinse() { // all foam lifts off as big bubbles
+    const S = this.S, p = this.pet; this.c.need('hygiene', 100); this.cared(); this.c.act('wash', { img: FX('soap') }); this.c.save(); this.ui.querySelector('.btray')?.classList.add('gone');
+    this.rising = performance.now(); this.c.sound.play('water'); p.setDirty(0); p.play('laugh'); await this.wait(1500); this.rising = 0; this.foam.forEach(b => b.e.remove()); this.foam = [];
+    p.play('celebrate'); this.emit('sparkle', p.x, this.headY(), 10); this.say(this.t('clean')); const L0 = this.c.level().n; this.c.reward(8, 8); if (this.c.level().n === L0) await this.wait(900); this.prompt = S.needs.hunger < 85 ? 'kitchen' : S.needs.energy < 70 ? 'bed' : null;
   }
   async potty() {
-    const S = this.S, p = this.pets.pet; if ((S.bladder || 0) < 8) { p.play('reactNo'); this.say(this.t('nowc')); return this.wait(900); }
-    await this.go(p, SPOT.wc); p.root.style.opacity = 0; this.svg.querySelector('[data-hot="wc"]').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(2px)' }, { transform: 'translateX(0)' }], { duration: 250, iterations: 5 });
-    await this.wait(1500); this.c.sound.play('flush'); await this.wait(700); p.root.style.opacity = 1; S.bladder = 0; this.c.need('hygiene', 4); this.cared(); this.c.reward(4, 4); p.play('happyTap'); this.emit('sparkle', p.x, p.y - 80, 5); await this.wait(800); await this.go(p, SPOT.mid);
+    const S = this.S, p = this.pet; if ((S.bladder || 0) < 8) { p.play('reactNo'); this.say(this.t('nowc')); return this.wait(800); }
+    S.bladder = 0; this.c.need('hygiene', 2); this.cared(); this.c.save(); p.play('jump'); await this.wait(350); const [x, y, s] = PET.bath, back = this.svg.querySelector('.bk'); this.layer.after(this.layer); back.after(this.layer);
+    this.svg.querySelector('.fr').after(this.layer); p.s = 0.3; p.x = 329; p.y = 262; p.play('toilet'); try { await this.wait(2300); this.c.sound.play('flush'); await this.wait(500); } finally { if (this.pet === p) { back.after(this.layer); p.s = s; p.x = x; p.y = y; } }
+    p.play('happyTap'); this.emit('sparkle', p.x, this.headY(), 6); this.c.reward(4, 4); await this.wait(600);
   }
-  async bedtime() { const p = this.pets.pet; p.play('yawn'); this.c.sound.play('yawn'); await this.wait(1300); await this.go(p, [150, 372]); p.play('jump'); await this.wait(350); this.toBed(p); this.c.sleep(); this.cared(); this.setNight(); }
-  toBed(p) { p.goal = null; [p.x, p.y] = [SPOT.bed[0], 338]; p.inBed = true; p.actions = []; p.play('sleep'); this.setNight(); }
-  fromBed() { const p = this.pets.pet; if (!p?.inBed) return; p.inBed = false; p.actions = []; p.x = 160; p.y = 384; p.play('stretch'); p.ai.wait = 3; this.setNight(); }
+  bedTap() { if (this.S.sleeping) { this.c.wake(); this.fromBed(); this.c.sound.play('happy'); return this.render(); } this.run(() => this.bedtime()); }
+  async bedtime() { const p = this.pet; p.play('yawn'); this.c.sound.play('yawn'); await this.wait(1200); await this.walk(232, 606); p.play('jump'); await this.wait(350); this.c.sleep(); this.cared(); this.toBed(); }
+  toBed() { const p = this.pet; p.goal = null; [p.x, p.y, p.s] = BED_AT; p.inBed = true; p.actions = []; this.hidePet(false); p.play('sleep'); this.lamp(); this.night(); }
+  fromBed() { const p = this.pet; this.hidePet(false); if (!p.inBed) return; p.inBed = false; p.actions = []; [p.x, p.y, p.s] = PET.bed; p.play('stretch'); p.wait = 3; this.lamp(); this.night(); }
+  lamp() { if (this.room !== 'bed') return; const g = this.svg.querySelector('[data-hot="lamp"] circle'); if (g) g.style.display = this.S.sleeping ? 'none' : ''; }
   async fun(id) {
-    const p = this.pets.pet, all = Object.values(this.pets);
-    if (id === 'hug') { const m = this.pets.me; await this.go(m, [p.x + this.side(p, m), p.y + 1], 170); m.play('hug'); p.play('hug'); this.emit('heart', (m.x + p.x) / 2, p.y - 96, 8); this.c.sound.play('love'); }
-    if (id === 'tickle') { p.play('laugh'); this.c.sound.play('laugh'); this.emit('star', p.x, p.y - 96, 4); }
-    if (id === 'dance') { this.c.sound.startMusic?.('dance'); all.forEach(q => { q.goal = null; q.ai.lock = true; q.play('dance'); }); for (let i = 0; i < 8; i++) { this.emit('note', rnd(90, 310), 370, 1); await this.wait(550); } all.forEach(q => { q.stop('dance'); q.ai.lock = false; }); this.c.sound.stopMusic?.(); }
-    if (id === 'ball') { const m = this.pets.me; await Promise.all([this.go(p, [275, 455], 170), this.go(m, [135, 455], 170)]); m.face = 1; p.face = -1; for (let i = 0; i < 4; i++) { const f = i % 2 ? p : m, g = i % 2 ? m : p; f.play('kick'); this.c.sound.play('kick'); await this.toss(f.x + 26 * f.face, g.x + 26 * g.face, 468); g.play('jump'); } p.face = m.face = 1; }
-    this.c.need('happy', 12); this.c.reward(3, 2); await this.wait(id === 'dance' ? 100 : 1200);
+    const p = this.pet; this.c.need('happy', 12); this.cared();
+    if (id === 'hug') { p.play('hug'); this.emit('heart', p.x, this.headY(), 10); this.c.sound.play('love'); await this.wait(1500); }
+    if (id === 'tickle') { p.play('laugh'); this.c.sound.play('laugh'); this.emit('star', p.x, this.headY(), 5); await this.wait(1500); }
+    if (id === 'dance') { this.c.sound.startMusic?.('dance'); p.play('dance'); try { for (let i = 0; i < 8; i++) { this.emit('note', rnd(p.x - 80, p.x + 80), this.headY(), 1); await this.wait(550); } } finally { this.c.sound.stopMusic?.(); p.stop('dance'); } }
+    if (id === 'ball') {
+      await this.walk(110, 620, 170); p.face = 1; const im = document.createElementNS(NS, 'image'); im.setAttribute('href', FX('ball')); im.setAttribute('width', 34); im.setAttribute('height', 34); this.fx.appendChild(im);
+      try { for (let i = 0; i < 3; i++) { p.play('kick'); this.c.sound.play('kick'); const t0 = performance.now(); let k = 0; while (k < 1) { k = Math.min(1, (performance.now() - t0) / 950); const u = k < 0.5 ? k * 2 : 2 - k * 2; im.setAttribute('x', p.x + 30 + u * 150); im.setAttribute('y', p.y - 34 - Math.abs(Math.sin(k * Math.PI * 2)) * 90); await this.wait(24); } p.play('jump'); } } finally { im.remove(); }
+      p.play('celebrate'); await this.wait(700);
+    }
+    this.c.reward(3, 2);
   }
-  // which side of `p` is free for `me` to stand on: away from the third one and from the walls
-  side(p, me) { const o = Object.values(this.pets).find(q => q !== p && q !== me && Math.abs((q.goal || q).x - p.x) < 95 && Math.abs((q.goal || q).y - p.y) < 45); if (p.x > 300) return -56; if (p.x < 100) return 56; return o ? ((o.goal || o).x > p.x ? -56 : 56) : p.x > 200 ? -56 : 56; }
-  toss(x0, x1, y) { return new Promise(r => { this.ball.toss = { x0, x1, y, t: 0, done: r }; }); }
   toggleTv() { if (this.tvOn) { this.ch++; if (this.ch % TV_CHANNELS.length === 0) { this.setTv(false); return; } } this.setTv(true); this.c.sound.play('tab'); this.c.toast(this.c.t('ch_' + TV_CHANNELS[this.ch % TV_CHANNELS.length])); }
-  cheer() { for (const k of ['me', 'pt']) { const q = this.pets[k]; if (q && !q.goal && !q.inBed) q.play(pick(['happyTap', 'wave', 'jump'])); } }
-  // the partner just did something for the pet on their phone: show it here
-  async remote(a) {
-    if (!this.open) return; const p = this.pets.pet, q = this.pets.pt; this.render(); if (!p || !q || this.busy) return;
-    if (a.k === 'sleep') return this.toBed(p); if (a.k === 'wake') return this.fromBed(); if (p.inBed) return;
-    await this.go(q, [p.x + this.side(p, q), p.y + 1], 170); if (this.busy || !this.pets.pt) return; q.play('happyTap');
-    if (a.k === 'feed' && FOOD[a.f]) { const h = this.held(foodImg(a.f), p); p.play('chew'); await this.wait(1200); h.el.remove(); p.play(p.cfg.fav?.includes(a.f) ? 'reactLove' : 'reactYum'); } else { p.play('celebrate'); this.emit('sparkle', p.x, p.y - 80, 8); }
+
+  // the partner just did something on their phone
+  remote(a, text) {
+    if (!this.open || !this.pet) return; if (text) this.note(text);
+    if (a.k === 'sleep') { if (this.room === 'bed') this.toBed(); else this.hidePet(true); this.night(); } else if (a.k === 'wake') { this.fromBed(); this.night(); }
+    else if (!this.S.sleeping && !this.busy) { const p = this.pet; p.goal = null; if (a.k === 'feed' && FOOD[a.f]) this.run(async () => { await this.fly(foodImg(a.f), null, p); p.play('chew'); await this.wait(1200); p.play('reactYum'); this.emit('heart', p.x, this.headY(), 6); }); else { p.play('celebrate'); this.emit(a.k === 'wash' ? 'bubble' : 'heart', p.x, this.headY(), 8); } }
+    this.render();
+  }
+  note(html) { this.el.querySelector('.hnote')?.remove(); const d = document.createElement('div'); d.className = 'hnote'; d.innerHTML = `<svg viewBox="-190 -500 380 380"></svg><p>${html}</p>`; this.el.appendChild(d); this.face(d.querySelector('svg'), this.c.hub().pt.av); setTimeout(() => d.remove(), 3800); }
+  levelUp(n, gifts) { // new level: the pet has grown, two presents
+    this.el.querySelector('.hlvl')?.remove(); const S = this.S, d = document.createElement('div'); d.className = 'hlvl'; const cm = (10 + Math.sqrt(S.xp) * 0.85).toFixed(1), g = (40 + S.xp * 0.24).toFixed(0);
+    d.innerHTML = `<div class="box"><svg class="pp" viewBox="-190 -510 380 530"></svg><button class="hx" aria-label="x">${this.c.icon('x')}</button><h3>Lv${n}</h3><div class="grow"><span>↕ ${cm} ${this.t('cm')}</span><span>⚖ ${g} ${this.t('g')}</span></div><p>${esc(this.t('reward').replace('{n}', S.petName || ''))}</p><div class="gf">${gifts.map(id => `<i><img src="${foodImg(id)}" alt=""></i>`).join('')}<i><span class="coin"></span><b>+100</b></i></div><button class="ok">${this.t('got')}</button></div>`;
+    this.el.appendChild(d); this.face(d.querySelector('.pp'), S.animal, S.outfit); const shut = () => { d.remove(); this.c.sound.play('coin'); this.render(); }; d.querySelector('.ok').onclick = shut; d.querySelector('.hx').onclick = shut;
   }
 
+  hidePet(v) { this.hidden = v; if (this.layer) this.layer.style.display = v ? 'none' : ''; }
+
   // ---- small helpers ----
-  held(src, p) { const e = document.createElementNS(NS, 'image'); e.setAttribute('href', src); this.fx.appendChild(e); const scale = k => { const w = 40 * k, m = p.point('mouth'); e.setAttribute('width', w); e.setAttribute('height', w); e.setAttribute('x', m.x - w / 2 + 16); e.setAttribute('y', m.y - w / 2 + 10); }; scale(1); return { el: e, scale }; }
+  toScene(x, y) { const q = this.svg.createSVGPoint(); q.x = x; q.y = y; return q.matrixTransform(this.svg.getScreenCTM().inverse()); }
   scr(x, y) { const q = this.svg.createSVGPoint(); q.x = x; q.y = y; const r = q.matrixTransform(this.svg.getScreenCTM()), b = this.el.getBoundingClientRect(); return { x: r.x - b.left, y: r.y - b.top }; }
   fly(src, from, p) {
-    const b = this.el.getBoundingClientRect(), m = p.point('mouth'), to = this.scr(m.x, m.y), i = document.createElement('img'); i.src = src; i.className = 'hfly'; this.el.appendChild(i); p.goal = null; p.play('eatOpen');
-    const x0 = from ? from.left - b.left : to.x, y0 = from ? from.top - b.top : to.y + 200;
-    return i.animate([{ transform: `translate(${x0}px,${y0}px) scale(1)` }, { transform: `translate(${(x0 + to.x) / 2 - 24}px,${Math.min(y0, to.y) - 60}px) scale(1.25)`, offset: 0.55 }, { transform: `translate(${to.x - 24}px,${to.y - 24}px) scale(.8)` }], { duration: 620, easing: 'ease-in-out' }).finished.catch(() => {}).then(() => { i.remove(); p.stop('eatOpen'); });
+    const b = this.el.getBoundingClientRect(), m = p.point('mouth'), to = this.scr(m.x, m.y), i = document.createElement('img'); i.src = src; i.className = 'hfly'; this.el.appendChild(i); p.play('eatOpen');
+    const x0 = from ? from.left - b.left : b.width - 60, y0 = from ? from.top - b.top : 80;
+    const an = i.animate([{ transform: `translate(${x0}px,${y0}px) scale(1)` }, { transform: `translate(${(x0 + to.x) / 2 - 27}px,${Math.min(y0, to.y) - 50}px) scale(1.25)`, offset: 0.55 }, { transform: `translate(${to.x - 27}px,${to.y - 27}px) scale(1)` }], { duration: 600, easing: 'ease-in-out' }); // a hidden tab pauses animations, so never wait on one alone
+    return Promise.race([an.finished.catch(() => {}), new Promise(r => setTimeout(r, 900))]).then(() => { i.remove(); p.stop('eatOpen'); });
   }
-  say(text, ms = 2600) { if (text) this.bubble = { text, until: performance.now() + ms }; }
+  say(text, ms = 2800) { if (text) this.bubble = { text, until: performance.now() + ms }; }
   emit(kind, x, y, n = 4, o = {}) {
-    this.ps ||= []; for (let i = 0; i < n && this.ps.length < 70; i++) {
-      let e; if (kind === 'bubble' || kind === 'drop') { e = document.createElementNS(NS, 'circle'); e.setAttribute('r', (o.size || 14) * rnd(0.4, 0.8)); e.setAttribute('fill', kind === 'drop' ? '#8fdcff' : '#fff'); e.setAttribute('stroke', '#7cc4ea'); e.setAttribute('stroke-width', 2.5); }
-      else { const s = (o.size || 24) * rnd(0.8, 1.15); e = document.createElementNS(NS, 'image'); e.setAttribute('href', FX({ heart: 'heart', star: 'star', sparkle: 'sparkles', note: 'note', duck: 'duck', z: 'zzz' }[kind])); e.setAttribute('width', s); e.setAttribute('height', s); e.setAttribute('x', -s / 2); e.setAttribute('y', -s / 2); }
-      this.fx.appendChild(e); this.ps.push({ e, x: x + rnd(-34, 34) * (n > 1), y: y + rnd(-14, 14), vx: rnd(-14, 14) * (n > 1), vy: o.vy ?? rnd(-60, -26), t: 0, life: (o.life || 1.3) * rnd(0.8, 1.2) });
+    if (!this.fx) return; for (let i = 0; i < n && this.ps.length < 60; i++) {
+      let e; if (kind === 'bubble') { e = document.createElementNS(NS, 'g'); e.innerHTML = bubble(0, 0, rnd(6, 13), i); } else { const s = (o.size || 26) * rnd(0.8, 1.2); e = document.createElementNS(NS, 'image'); e.setAttribute('href', FX({ heart: 'heart', star: 'star', sparkle: 'sparkles', note: 'note', z: 'zzz' }[kind])); for (const [a, v] of [['width', s], ['height', s], ['x', -s / 2], ['y', -s / 2]]) e.setAttribute(a, v); }
+      this.fx.appendChild(e); const w = 110 * (this.pet?.s || 0.3) * 1.1; this.ps.push({ e, x: x + rnd(-w, w) * (n > 1), y: y + rnd(-16, 16), vx: rnd(-14, 14) * (n > 1), vy: o.vy ?? rnd(-62, -26), t: 0, life: (o.life || 1.4) * rnd(0.8, 1.2) });
     }
   }
   tap(e) {
     const h = e.target.closest('[data-hot]')?.dataset.hot; if (!h) return; this.c.sound.unlock?.(); this.c.haptic('light');
-    const cat = { wc: 'wc', bed: 'sleep', tub: 'bath', table: 'feed', ball: 'play' }[h]; if (cat) { this.c.sound.play('tab'); this.cat = cat; return this.render(); }
-    if (h === 'tv') return this.toggleTv(); if (h === 'mirror') return this.c.menu('wear'); if (h === 'toy') { this.emit('heart', 210, 316, 3); return this.c.sound.play('pop'); }
-    const p = this.pets[h]; if (!p || p.inBed || (this.busy && h === 'pet')) return;
-    if (h === 'pt') { this.c.poke(); return p.play('happyTap'); }
-    p.goal = null; p.play(pick(['happyTap', 'laugh', 'wave', 'jump'])); this.c.sound.play(h === 'pet' ? 'happy' : 'pop'); this.emit('heart', p.x, p.y - 98, 3);
-    if (h === 'pet' && Date.now() - (this.lastPat || 0) > 1500) { this.lastPat = Date.now(); this.c.need('happy', 2); }
+    if (h === 'tv') return this.toggleTv(); if (h === 'mirror') return this.c.menu('wear'); if (h === 'bed') return this.bedTap(); if (h === 'wc') return this.run(() => this.potty()); if (h === 'lamp') return this.c.sound.play('click');
+    if (h === 'toy') { this.emit('heart', 36, 440, 3); return this.c.sound.play('pop'); } if (h === 'sign') return this.c.hub().paired() ? this.c.hub().c.goHub() : this.c.menu('invite');
+    const p = this.pet; if (h !== 'pet' || !p || this.busy) return; if (p.inBed) return this.bedTap(); p.goal = null; p.wait = 2; p.play(pick(['happyTap', 'laugh', 'wave', 'jump'])); this.c.sound.play('happy'); this.emit('heart', p.x, this.headY(), 3);
+    if (Date.now() - (this.lastPat || 0) > 1500) { this.lastPat = Date.now(); this.c.need('happy', 2); }
   }
 
   // ---- life ----
   think(p, dt) {
-    const a = p.ai; if (a.lock || p.goal || p.inBed || p === this.inTub) return; if (p.busy()) return;
-    if ((a.wait -= dt) > 0) return; const r = Math.random(), home = Object.values(this.pets).filter(q => q !== p && !q.goal && !q.inBed && !q.ai.lock);
-    if (r < 0.5) { const y = rnd(FLOOR.y0 + 20, FLOOR.y1), low = y > 445; p.goal = { x: rnd(low ? 190 : FLOOR.x0 + 20, low ? 262 : FLOOR.x1 - 45), y, speed: rnd(38, 60) }; } // the tub and the table fill the lower corners
-    else if (r < 0.66 && home.length) { const q = pick(home); if (q.y > 350) { q.ai.wait = 6; p.goal = { x: q.x + this.side(q, p), y: q.y + 1, speed: 60, done: () => { const g = pick([['hug', 'heart'], ['wave', null], ['laugh', 'star'], ['dance', 'note']]); for (const z of [p, q]) { if (z.goal || z.ai.lock) continue; z.play(g[0], g[0] === 'dance' ? { loop: false, dur: 2 } : {}); } if (g[1]) this.emit(g[1], (p.x + q.x) / 2, p.y - 98, 4); } }; } }
-    else p.play(pick([HABIT[p.cfg.id] || 'groom', 'lookAround', 'wave', p.key === 'pet' ? 'jump' : 'think']));
-    a.wait = rnd(1.5, 5);
+    if (this.busy || p.goal || p.inBed || p.busy() || this.S.sleeping || this.foam.length || (p.wait -= dt) > 0) return; p.wait = rnd(1.5, 4.5); const close = this.room === 'kitchen' || this.room === 'bath';
+    if (!close && Math.random() < 0.55) { const [x0, x1, y0, y1] = { home: [70, 300, 560, 640], bed: [262, 330, 610, 660], garden: [60, 330, 500, 575] }[this.room]; p.goal = { x: rnd(x0, x1), y: rnd(y0, y1), speed: rnd(38, 60) }; } else p.play(pick(close ? ['lookAround', 'wave', 'happyTap', 'think'] : [HABIT[p.cfg.id] || 'groom', 'lookAround', 'wave', 'jump']));
   }
   update(dt) {
-    if (!this.open) return; const now = performance.now(), S = this.S, main = this.c.pet();
+    if (!this.open || !this.pet) return; const now = performance.now(), S = this.S, main = this.c.pet();
     if (this.sig !== this.signature() && !this.busy) { this.build(); this.render(); }
-    if (main && main.outfit !== this.outfitRef) { this.outfitRef = main.outfit; this.pets.pet.setOutfit(main.outfit, WARDROBE.find(w => w.slot === 'shirt').items); this.pets.pet.play('happyTap'); }
-    const pet = this.pets.pet; if (!!S.sleeping !== !!pet.inBed && !this.busy) S.sleeping ? this.toBed(pet) : this.fromBed();
-    pet.mood = S.mood; pet.setDirty(S.needs.hygiene < 30 ? 1 : 0);
-    for (const p of Object.values(this.pets)) {
-      this.think(p, dt); const g = p.goal;
-      if (g) { const dx = g.x - p.x, dy = g.y - p.y, d = Math.hypot(dx, dy), st = g.speed * dt; if (d <= st + 0.5) { p.x = g.x; p.y = g.y; p.goal = null; p.stop('stroll'); p.face = 1; g.done && g.done(); } else { p.x += dx / d * st; p.y += dy / d * st; if (Math.abs(dx) > 6) p.face = dx < 0 ? -1 : 1; if (!p.has('stroll')) p.play('stroll'); } }
-      else if (p.has('stroll')) p.stop('stroll');
-      p.update(dt);
-    }
-    const free = Object.values(this.pets).filter(p => !p.goal && !p.inBed && p !== this.inTub && p.root.style.opacity !== '0');
-    for (const p of free) for (const q of free) { const dx = q.x - p.x; if (p === q || Math.abs(dx) > 52 || Math.abs(q.y - p.y) > 40 || dx < 0) continue; const k = 34 * dt; if (p.x > FLOOR.x0 + 20) p.x -= k; if (q.x < FLOOR.x1 - 10) q.x += k; } // give each other room
-    const b = this.ball; if (b.toss) { const o = b.toss; o.t += dt / 0.55; const k = Math.min(1, o.t); b.x = o.x0 + (o.x1 - o.x0) * k; b.y = o.y; b.z = Math.sin(k * Math.PI) * 60; if (k >= 1) { b.toss = null; b.z = 0; o.done(); } }
-    b.el.setAttribute('transform', `translate(${b.x.toFixed(1)} ${(b.y - b.z).toFixed(1)}) rotate(${(b.x * 4 % 360).toFixed(0)} 0 -13)`); this.ballPart.y = b.y;
-    // nearer things are drawn later
-    for (const q of this.parts) if (q.p) q.y = q.p.y; const ord = [...this.parts].sort((x, y) => x.y - y.y), sig = ord.map(q => this.parts.indexOf(q)).join(); if (sig !== this.ord || this.layer.lastChild !== ord.at(-1).el) { this.ord = sig; ord.forEach(q => this.layer.appendChild(q.el)); }
-    this.ps = (this.ps || []).filter(q => { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; const k = q.t / q.life; if (k >= 1) { q.e.remove(); return false; } q.e.setAttribute('transform', `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)}) scale(${Math.min(1, k * 7).toFixed(2)})`); q.e.setAttribute('opacity', Math.min(1, (1 - k) * 2).toFixed(2)); return true; });
-    if (pet.inBed && Math.random() < dt * 0.7) this.emit('z', pet.x + 40, pet.y - 100, 1, { life: 2, size: 22, vy: -22 });
-    if (this.tvOn) this.tv.update(dt);
-    if (!this.nextSay || now > this.nextSay) { this.nextSay = now + rnd(9000, 15000); if (!S.sleeping && !this.busy) { const N = S.needs; this.say(S.bladder > 60 ? this.t('b_wc') : this.c.line(N.hunger < 35 ? 'hungry' : N.hygiene < 35 ? 'dirty' : N.energy < 25 ? 'sleepy' : N.happy < 35 ? 'bored' : 'hello'), 4200); } }
+    const p = this.pet; if (main && main.outfit !== this.outfitRef) { this.outfitRef = main.outfit; p.setOutfit(main.outfit, WARDROBE.find(w => w.slot === 'shirt').items); if (!p.inBed) p.play('happyTap'); }
+    if (!this.busy) { if (this.room === 'bed' && !!S.sleeping !== !!p.inBed) { S.sleeping ? this.toBed() : this.fromBed(); this.render(); } else if (this.room !== 'bed' && this.hidden !== !!S.sleeping) { this.hidePet(!!S.sleeping); this.night(); this.render(); } }
+    p.mood = S.mood; if (!this.foam.length && !this.busy) p.setDirty(clamp((55 - S.needs.hygiene) / 40, 0, 1));
+    this.think(p, dt); const g = p.goal;
+    if (g) { const dx = g.x - p.x, dy = g.y - p.y, d = Math.hypot(dx, dy), st = g.speed * dt; if (d <= st + 0.5) { p.x = g.x; p.y = g.y; p.goal = null; p.stop('stroll'); p.face = 1; g.done && g.done(); } else { p.x += dx / d * st; p.y += dy / d * st; if (Math.abs(dx) > 6) p.face = dx < 0 ? -1 : 1; if (!p.has('stroll')) p.play('stroll'); } } else if (p.has('stroll')) p.stop('stroll');
+    p.update(dt);
+    if (this.rising) { const k = (now - this.rising) / 1500; for (const b of this.foam) { const j = Math.max(0, k * 1.25 - (b.i % 9) * 0.03); b.e.setAttribute('transform', `translate(${(b.x + (b.x - 200) * j * 1.2 + Math.sin(j * 7 + b.i) * 14).toFixed(1)} ${(b.y - j * j * 620).toFixed(1)}) scale(${(1 + j * 2.4).toFixed(2)})`); } }
+    else for (const b of this.foam) b.e.setAttribute('transform', `translate(${b.x.toFixed(1)} ${(b.y + Math.sin(now / 420 + b.i) * 2).toFixed(1)}) scale(${Math.min(1, ((b.age = (b.age || 0) + dt) * 6)).toFixed(2)})`);
+    this.ps = this.ps.filter(q => { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; const k = q.t / q.life; if (k >= 1) { q.e.remove(); return false; } q.e.setAttribute('transform', `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)}) scale(${Math.min(1, k * 7).toFixed(2)})`); q.e.setAttribute('opacity', Math.min(1, (1 - k) * 2).toFixed(2)); return true; });
+    if (p.inBed && Math.random() < dt * 0.7) this.emit('z', p.x + 50, p.y - 130, 1, { life: 2, size: 24, vy: -22 });
+    if (this.tvOn && this.room === 'home') this.tv.update(dt);
+    if (now > this.nextSay) { this.nextSay = now + rnd(8000, 13000); if (!S.sleeping && !this.busy && !this.foam.length) { const N = S.needs; if (this.room === 'kitchen') { if (N.hunger < 96) { const own = Object.keys(S.fridge).filter(i => S.fridge[i] > 0 && FOOD[i]); this.want = own.length ? pick(own) : pick(p.cfg.fav); } } else this.say(S.bladder > 60 ? this.t('b_wc') : this.c.line(N.hunger < 35 ? 'hungry' : N.hygiene < 35 ? 'dirty' : N.energy < 25 ? 'sleepy' : N.happy < 35 ? 'bored' : 'hello'), 4600); } }
     this.fit(); this.drawTags(now);
-    if (now - (this.lastPanel || 0) > 5000 && !this.busy) { this.lastPanel = now; const k = CATS.map(c => Math.round(this.val(c[0]))).join() + S.coins; if (k !== this.panelSig) { this.panelSig = k; this.render(); } }
+    if (now - (this.lastPanel || 0) > 500 && !this.busy && !this.foam.length && !this.auto) { this.lastPanel = now; if (this.uiSig() !== this.panelSig) this.render(); }
   }
   drawTags(now) {
-    const hub = this.c.hub(), out = [];
-    for (const [k, p] of Object.entries(this.pets)) {
-      const top = p.point('top'), q = this.scr(top.x, (p.inBed ? p.y - 98 : top.y) - (p.cfg.id === 'bunny' ? 38 : 18));
-      const st = k === 'pet' ? null : (k === 'me' ? hub.me : hub.pt).st, name = k === 'pet' ? this.S.petName : k === 'me' ? this.t('me') : this.c.partnerName(), s = st && hub.status(st.s);
-      const on = k === 'pt' && this.c.online();
-      if (k === 'pet' && this.bubble && now < this.bubble.until) out.push(`<div class="hbub" style="left:${Math.max(84, Math.min(this.el.clientWidth - 84, q.x))}px;top:${q.y}px">${esc(this.bubble.text)}</div>`);
-      else out.push(`<div class="htag ${k}" style="left:${q.x.toFixed(0)}px;top:${q.y.toFixed(0)}px">${on ? '<i></i>' : ''}${esc(name)}${s ? `<img src="${FX(s.img)}" alt="">` : ''}</div>`);
+    const p = this.pet, S = this.S, W = this.el.clientWidth, name = esc(S.petName || ''), out = [], at = (x, y, cls, h) => { const q = this.scr(x, y); out.push(`<div class="${cls}" style="left:${clamp(q.x, 86, W - (cls === 'hbub' && this.wide() && this.rail ? 166 : 86)).toFixed(0)}px;top:${q.y.toFixed(0)}px">${h}</div>`); }, bar = (v, c) => `<s><i style="width:${Math.round(clamp(v, 4, 100))}%;background:${c}"></i></s>`;
+    const visible = !this.hidden, top = p.y - (p.cfg.id === 'bunny' ? 590 : 505) * p.s;
+    if (p.inBed) { const L = this.c.level(); at(150, 336, 'hbar', `<b>Lv${L.n}</b>${bar(L.k * 100, '#ff9f43')}`); at(150, 588, 'hbar', `<b>${name}</b>${bar(S.needs.energy, '#7f8cf0')}`); }
+    else if (visible) {
+      if (this.room === 'kitchen') at(200, 294, 'hplate', `<b>${name}</b>${bar(S.needs.hunger, '#ff9f43')}`);
+      if (this.room === 'bath' && !this.prompt) at(200, 470, 'hbar', `<b>${name}</b>${bar(this.foam.length && !this.rising ? S.needs.hygiene + (100 - S.needs.hygiene) * this.foam.length / SCRUB : S.needs.hygiene, '#4fc3dc')}`);
+      if (this.bubble && now < this.bubble.until) at(p.x, top - 4, 'hbub', esc(this.bubble.text)); else if (this.room === 'kitchen' && this.want && !this.busy) at(200, top - 2, 'hbub want', `<img src="${foodImg(this.want)}" alt="">`);
+      else if (!['kitchen', 'bath'].includes(this.room)) at(p.x, p.y + 27, 'hname', name);
     }
     const h = out.join(''); if (h !== this.tagSig) { this.tagSig = h; this.tags.innerHTML = h; }
   }
