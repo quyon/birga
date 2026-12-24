@@ -1,18 +1,19 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender, swatchSvg, drawItem } from './scene.js?v=7';
-import { Pet } from './pet.js?v=7';
-import { Sound } from './audio.js?v=7';
-import { runGame } from './games.js?v=7';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=7';
-import { NET_CONFIG } from './config.js?v=7';
-import { Chat } from './chat.js?v=7';
-import { Brain } from './brain.js?v=7';
-import { Hub } from './hub.js?v=7';
-import { House } from './house.js?v=7';
-import { Rooms } from './rooms.js?v=7';
-import { Pay } from './pay.js?v=7';
-import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=7';
-import { FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=7';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender, swatchSvg, drawItem } from './scene.js?v=8';
+import { Pet } from './pet.js?v=8';
+import { Sound } from './audio.js?v=8';
+import { runGame } from './games.js?v=8';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=8';
+import { NET_CONFIG } from './config.js?v=8';
+import { Chat } from './chat.js?v=8';
+import { Brain } from './brain.js?v=8';
+import { Hub } from './hub.js?v=8';
+import { Dress } from './dress.js?v=8';
+import { House } from './house.js?v=8';
+import { Rooms } from './rooms.js?v=8';
+import { Pay } from './pay.js?v=8';
+import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=8';
+import { FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=8';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -867,25 +868,10 @@ function furnSwatch(o) {
   return `<span class="sw" style="display:grid;place-items:center;background:#fff3d6;border-radius:50%">${icon('lamp', 'style="width:40px;height:40px;color:#e0a020"')}</span>`;
 }
 
-let wearSlot = 'hat', wearPreview = null;
-function liftPet(on) { const sp = SPOTS[room]; if (S.sleeping) return; pet.y = on ? sp.y - 230 : sp.y; }
-const ownWear = (slot, it) => (!it.price && !it.gem) || S.owned.wear.includes(slot + ':' + it.id) || (it.gem && pay?.owns(slot + ':' + it.id)) || defaultWear(slot, it.id);
-const defaultWear = (slot, id) => (ANIMALS.find(a => a.id === S.animal)?.outfit || {})[slot] === id;
-const VB = { hat: '-190 -530 380 380', glasses: '-170 -400 340 300', shirt: '-150 -230 300 240', neck: '-150 -230 300 240', back: '-250 -400 500 420' };
+let dress = null;
 function openWardrobe() {
-  liftPet(true);
-  const shirts = WARDROBE.find(w => w.slot === 'shirt').items, def = WARDROBE.find(w => w.slot === wearSlot), cur = S.outfit[wearSlot] || 'none', sel = wearPreview ?? cur, it = def.items.find(x => x.id === sel) || def.items[0], own = ownWear(wearSlot, it), y = $('#card .scroll')?.scrollTop || 0, same = $('#card')?.dataset.w === wearSlot;
-  const card = sheet(`${icon('shirt', 'style="width:26px;height:26px;color:var(--pink)"')} ${t('wardrobe')}<button class="gemchip" id="gemc">${GEM}${pay.gems}</button>`,
-    `<div class="tabs">${WARDROBE.map(w => `<button data-s="${w.slot}" class="${w.slot === wearSlot ? 'on' : ''}" style="--c:var(--pink)">${nm(w.label)}</button>`).join('')}</div>
-     <div class="scroll"><div class="grid wear">${def.items.map(o => `<button class="item ${o.id === sel ? 'sel' : ''} ${o.gem ? 'lux' : ''}" data-o="${o.id}">${o.id === 'none' ? `<span class="sw nn">${icon('x')}</span>` : `<svg data-w="${o.id}" viewBox="${VB[wearSlot]}"></svg>`}<span class="nm">${o.id === 'none' ? t('nothing') : esc(nm(o.name))}</span>${ownWear(wearSlot, o) ? `<span class="price own">${o.id === cur ? t('equipped') : t('owned')}</span>` : o.gem ? gemTag(o.gem) : coinTag(o.price)}</button>`).join('')}</div></div>
-     <div class="cta"><button class="btn green" id="wbuy"></button></div>`, () => { liftPet(false); delete $('#card').dataset.w; if (wearPreview !== null) { pet.setOutfit(S.outfit, shirts); wearPreview = null; } }, true);
-  card.dataset.w = wearSlot; if (same) card.querySelector('.scroll').scrollTop = y;
-  const cfg = ANIMALS.find(a => a.id === S.animal) || ANIMALS[0]; card.querySelectorAll('[data-w]').forEach(v => { const p = new Pet(cfg, v); p.x = p.y = 0; p.s = 1; p.setOutfit({ [wearSlot]: v.dataset.w }, shirts); p.update(0); });
-  const btn = card.querySelector('#wbuy'); btn.innerHTML = sel === cur ? t('equipped') : own ? t('apply') : `${t('buy')} ${it.gem ? GEM + it.gem : `<span class="coin"></span>${it.price}`}`; btn.disabled = sel === cur;
-  btn.onclick = async () => { if (!own) { if (it.gem) { if (!await pay.buy(wearSlot + ':' + sel, it.gem)) return; } else { if (S.coins < it.price) { sound.play('error'); toast(t('notEnough')); return; } S.coins -= it.price; S.owned.wear.push(wearSlot + ':' + sel); sound.play('buy'); } } S.outfit = { ...S.outfit, [wearSlot]: sel }; wearPreview = null; pet.setOutfit(S.outfit, shirts); save(); sharedSet({ outfit: S.outfit }); refreshHud(); pet.play('celebrate'); say('happy'); openWardrobe(); };
-  card.querySelector('#gemc').onclick = () => { closeSheet(); pay.show(); };
-  card.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (wearPreview !== null) pet.setOutfit(S.outfit, shirts); wearPreview = null; wearSlot = b.dataset.s; sound.play('tab'); openWardrobe(); });
-  card.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { wearPreview = b.dataset.o; pet.setOutfit({ ...S.outfit, [wearSlot]: wearPreview }, shirts); pet.play('happyTap'); sound.play('click'); openWardrobe(); });
+  dress ||= new Dress({ get S() { return S; }, app, icon, sound, toast, haptic, save, get pay() { return pay; }, wear: o => { S.outfit = o; pet.setOutfit(o, WARDROBE.find(w => w.slot === 'shirt').items); save(); sharedSet({ outfit: S.outfit }); refreshHud(); house?.render(); } });
+  dress.show();
 }
 
 function openGames() {
@@ -981,7 +967,7 @@ function onboarding(change) {
 // ---------- partner link (chat, shared pet) ----------
 // net.init() runs in the background: a slow or broken backend never blocks the game.
 function setupNet() {
-  pay = new Pay({ get S() { return S; }, tg, sheet, toast, sound, changed: () => { house?.render(); const g = $('#gemc'); if (g) g.innerHTML = GEM + pay.gems; } });
+  pay = new Pay({ get S() { return S; }, tg, sheet, toast, sound, changed: () => { house?.render(); const g = $('#gemc'); if (g) g.innerHTML = GEM + pay.gems; if (dress?.open) { dress.list(); dress.foot(); } } });
   hub = new Hub({
     app, tg, icon, sound, toast, haptic, save, t, myName, sheet, closeSheet, goPet, lines: LINES, net: () => net,
     partnerName: () => chat?.partnerName() || '', unread: () => unreadN, goChat: () => chat?.show(), settings: openSettings,
@@ -1088,11 +1074,12 @@ function adoptPet(p, at) {
   shared.pet = p; shared.at = Date.parse(at) || Date.now();
   const f = { ...p, ...(shared.set || {}) };
   const animalChanged = f.animal && f.animal !== S.animal;
+  if (f.outfit) { const o = { hat: 'none', glasses: 'none', shirt: 'none', neck: 'none' }; for (const k of ['back', 'skin', 'hand']) o[k] = animalChanged ? 'none' : S.outfit[k] || 'none'; f.outfit = { ...o, ...f.outfit }; } // an older server does not know the newer slots: keep ours
   const outfitChanged = f.outfit && JSON.stringify(f.outfit) !== JSON.stringify(S.outfit);
   const wasSleeping = !!S.sleeping, lampWas = S.lampOn;
   if (f.animal) S.animal = f.animal;
   if (f.petName) S.petName = f.petName;
-  if (f.outfit) S.outfit = { hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...f.outfit };
+  if (f.outfit) S.outfit = f.outfit;
   S.sleeping = f.sleeping || null; if (typeof f.lampOn === 'boolean') S.lampOn = f.lampOn;
   S.needs = sharedNeeds(); save();
   if (!pet || !scene || onbOpen) return;
@@ -1149,11 +1136,26 @@ function onIncoming(m, who) {
 function afterSend() { need('happy', 1); }
 
 // a new pet comes out of an egg: tap it until it cracks open
+// before the egg: the nest is dusty, sweep it with a finger (a tap sweeps a little too)
+const NEST = { uz: ['Uyani birga tayyorlaymiz', 'Supurgi bilan changni tozalang'], ru: ['Готовим гнёздышко', 'Сметите пыль метлой'], en: ['Let’s get the nest ready', 'Sweep the dust away'] };
+const nestArt = `<ellipse cy="26" rx="150" ry="24" fill="rgba(70,40,30,.16)"/><path d="M-138 -34 q138 -48 276 0 q4 62 -48 70 q-90 14 -180 0 q-52 -8 -48 -70z" fill="#d99a55" stroke="#4a2c22" stroke-width="7" stroke-linejoin="round"/><ellipse cy="-34" rx="130" ry="30" fill="#f6cf8f" stroke="#4a2c22" stroke-width="6"/><path d="M-110 6 q60 24 120 6 M-60 26 q70 8 140 -14 M20 0 q50 6 92 -14 M-126 -10 q40 16 84 12" stroke="#a8682f" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M-90 -36 q40 -16 84 -4 M6 -30 q44 -14 80 2" stroke="#fff0cc" stroke-width="7" fill="none" stroke-linecap="round"/>`;
 function hatch(a, name, done) {
+  onbOpen = true; const el = document.createElement('div'), T = NEST[S.lang] || NEST.uz; el.className = 'egg'; app.appendChild(el); let k = 0, last = null, over = false;
+  const bits = [[-84, -52, 0], [66, -58, 1], [-20, -40, 2], [104, -26, 0], [-112, -20, 1], [24, -20, 0], [-54, 10, 2], [70, 12, 1], [2, -66, 0], [-100, -76, 3], [96, -80, 3]];
+  el.innerHTML = `<h2>${T[0]}</h2><svg viewBox="-170 -190 340 260">${nestArt}${bits.map(([x, y, t]) => `<g class="bit" transform="translate(${x} ${y})">${['<path d="M-15 7 a11 11 0 0 1 3 -21 a13 13 0 0 1 23 2 a10 10 0 0 1 3 19 q-14 8 -29 0z" fill="#b9ada0" stroke="#8a7d70" stroke-width="3"/>', '<path d="M-12 8 q-4 -22 18 -22 q4 22 -18 22z M-12 8 L6 -14" fill="#a8b05a" stroke="#6d7434" stroke-width="3"/>', '<path d="M-8 6 l5 -13 l13 3 l-3 12z" fill="#e8c08a" stroke="#8a5a30" stroke-width="3"/>', '<g stroke="#fff" stroke-width="3" fill="none"><path d="M-26 -22 L26 26 M26 -22 L-26 26 M0 -30 V30 M-32 0 H32"/><path d="M-14 -12 L0 -17 L14 -12 L18 0 L14 13 L0 17 L-14 13 L-18 0z"/></g>'][t]}</g>`).join('')}</svg><p>${T[1]}</p><div class="nestb"><i></i></div><svg class="broom" viewBox="0 0 110 110"><path d="M100 8 L56 52" stroke="#4a2c22" stroke-width="13" stroke-linecap="round"/><path d="M100 8 L56 52" stroke="#c98f5e" stroke-width="6" stroke-linecap="round"/><path d="M44 42 L68 66 Q58 98 22 104 Q4 98 8 84 Q14 52 44 42z" fill="#ffcf5c" stroke="#4a2c22" stroke-width="5" stroke-linejoin="round"/><path d="M46 58 Q30 70 22 90 M56 68 Q46 80 38 94" stroke="#c98a24" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M40 44 L66 70" stroke="#ef5d57" stroke-width="8"/></svg>`;
+  const br = el.querySelector('.broom'), B = [...el.querySelectorAll('.bit')], put = (x, y) => { br.style.transform = `translate(${x}px,${y}px) rotate(${Math.sin(x / 12) * 14}deg)`; };
+  requestAnimationFrame(() => { if (!last) put(el.clientWidth * 0.72, el.clientHeight * 0.66); });
+  const add = d => { if (over) return; const was = k; k = Math.min(1, k + d); el.querySelector('.nestb i').style.width = k * 100 + '%'; B.forEach((b, i) => { b.style.opacity = i < k * B.length ? 0 : 1; b.style.transition = 'opacity .25s'; }); if (Math.floor(was * 12) !== Math.floor(k * 12)) { sound.play('scrub'); haptic('light'); } if (k >= 1) { over = true; sound.play('levelup'); haptic('success'); setTimeout(() => { el.remove(); crack(a, name, done); }, 650); } };
+  const at = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }; let moved = 0;
+  el.style.touchAction = 'none'; el.onpointerdown = e => { sound.unlock(); last = at(e); moved = 0; put(...last); };
+  el.onpointermove = e => { if (!last || !(e.buttons || e.pointerType === 'touch')) return; const q = at(e), d = Math.hypot(q[0] - last[0], q[1] - last[1]); moved += d; last = q; put(...q); add(d / 1500); };
+  el.onclick = () => { if (moved < 8) add(0.2); };
+}
+function crack(a, name, done) {
   onbOpen = true; const cfg = ANIMALS.find(x => x.id === a.id), dot = a.stripe || a.earColor || a.limbs || a.inner;
   const el = document.createElement('div'); el.className = 'egg'; app.appendChild(el); let n = 0, over = false;
   const cracks = ['M0 -150 l-14 22 l20 14 l-12 20', 'M-12 -94 l-26 16 l8 20 l-24 10', 'M-12 -94 l30 12 l-4 22 l28 12', 'M-54 -48 l-30 6 M42 -48 l34 -4'];
-  el.innerHTML = `<h2>${t('eggTitle')}</h2><svg viewBox="-170 -300 340 340"><ellipse cy="6" rx="104" ry="18" fill="rgba(70,40,30,.2)"/><g class="eg"><path d="M0 -240 C78 -240 112 -122 112 -76 C112 -12 62 8 0 8 C-62 8 -112 -12 -112 -76 C-112 -122 -78 -240 0 -240 Z" fill="${a.fur}" stroke="#4a2c22" stroke-width="8"/><g fill="${dot}" opacity=".75"><ellipse cx="-52" cy="-130" rx="20" ry="24"/><ellipse cx="46" cy="-172" rx="15" ry="18"/><ellipse cx="58" cy="-58" rx="23" ry="19"/><ellipse cx="-44" cy="-32" rx="16" ry="13"/></g><path d="M-58 -178 q14 -30 34 -38" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" opacity=".85"/><g class="cr" stroke="#4a2c22" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"></g></g><g class="hp"></g></svg><p>${t('eggTap')}</p>`;
+  el.innerHTML = `<h2>${t('eggTitle')}</h2><svg viewBox="-170 -300 340 340"><g transform="translate(0 -4) scale(1.08)">${nestArt}</g><g class="eg"><path d="M0 -240 C78 -240 112 -122 112 -76 C112 -12 62 8 0 8 C-62 8 -112 -12 -112 -76 C-112 -122 -78 -240 0 -240 Z" fill="${a.fur}" stroke="#4a2c22" stroke-width="8"/><g fill="${dot}" opacity=".75"><ellipse cx="-52" cy="-130" rx="20" ry="24"/><ellipse cx="46" cy="-172" rx="15" ry="18"/><ellipse cx="58" cy="-58" rx="23" ry="19"/><ellipse cx="-44" cy="-32" rx="16" ry="13"/></g><path d="M-58 -178 q14 -30 34 -38" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" opacity=".85"/><g class="cr" stroke="#4a2c22" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"></g></g><g class="hp"></g></svg><p>${t('eggTap')}</p>`;
   const g = el.querySelector('.eg');
   el.onclick = () => {
     sound.unlock(); if (over) return; n++; sound.play(n < 5 ? 'pop' : 'levelup'); haptic('medium');

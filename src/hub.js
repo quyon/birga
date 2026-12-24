@@ -1,8 +1,8 @@
 // BIRGA — "Biz" screen: the shared board of live widgets for two people.
 // Every widget is an event {w:kind, i:id, ...} saved locally and, once paired, sent as an 'act' message,
 // so both phones rebuild the same board from the same events. See reduce().
-import { Pet } from './pet.js?v=7';
-import { ANIMALS, MOODS, WARDROBE } from './data.js?v=7';
+import { Pet } from './pet.js?v=8';
+import { ANIMALS, MOODS, WARDROBE } from './data.js?v=8';
 
 const FX = n => `assets/fx/${n}.webp`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

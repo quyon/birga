@@ -1,7 +1,7 @@
 // BIRGA — 2D layered pet rig (SVG). Built like a Duolingo-style puppet:
 // separate eyes, brows, mouth, ears, arms, tail driven by a pose state, so a
 // few reusable pieces combine into many expressions and actions.
-import { HATS, GLASSES, SHIRTS, NECK, BACK } from './wear.js?v=7';
+import { HATS, GLASSES, SHIRTS, NECK, BACK, HAND, SKINS } from './wear.js?v=8';
 const NS = 'http://www.w3.org/2000/svg';
 const FX = n => `assets/fx/${n}.webp`;
 let UID = 0;
@@ -56,9 +56,10 @@ function beakSvg(shape) {
 }
 
 // ---------- the rig ----------
+const clampA = v => Math.max(-20, Math.min(62, v)).toFixed(1);
 export class Pet {
   constructor(cfg, layer) {
-    this.cfg = cfg; this.id = ++UID; this.layer = layer;
+    this.cfg = this.base = cfg; this.skin = 'none'; this.id = ++UID; this.layer = layer;
     this.x = 200; this.y = 600; this.s = 0.62; this.face = 1; this.visible = true;
     this.mood = 'happy'; this.need = null; this.lang = 'uz';
     this.actions = []; this.walk = null; this.t = 0; this.listeners = {};
@@ -79,7 +80,7 @@ export class Pet {
     this.col = { fur, fur2, line, lim, limLine, inner: c.inner || '#ffb3c2', nose: c.nose || '#4a2c22' };
     const C = this.col;
     const defs = `<defs>
-      <radialGradient id="${u}w" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#f4fbff"/><stop offset="1" stop-color="#cfe8f7"/></radialGradient>
+      <radialGradient id="${u}w" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#f4fbff"/><stop offset="1" stop-color="#cfe8f7"/></radialGradient><radialGradient id="${u}g"><stop offset=".15" stop-color="#5f564c" stop-opacity=".62"/><stop offset=".6" stop-color="#6b6258" stop-opacity=".42"/><stop offset="1" stop-color="#8a8178" stop-opacity="0"/></radialGradient>
     </defs>`;
     const F = fur, FL = lim, CR = fur2;
     const st = `stroke="${line}" stroke-width="${SW}" stroke-linejoin="round"`;
@@ -177,13 +178,15 @@ export class Pet {
           <g class="hat"></g>
           <g class="sweat" opacity="0"><path d="M118 -320 C110 -300 112 -286 122 -286 C132 -286 134 -300 118 -320 Z" fill="#9fdcff" stroke="#4aa8e8" stroke-width="2.5"/></g>
         </g>
+        <g class="hold" data-part="hand"></g>
         <g class="wet" opacity="0"></g>
+        <ellipse class="grime" cx="0" cy="-196" rx="196" ry="220" fill="url(#${u}g)" opacity="0" pointer-events="none"/>
       </g>`;
     const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'pet'); g.innerHTML = html; this.root = g; this.layer.appendChild(g);
     const q = s => g.querySelector(s);
     this.el = { shadow: q('.shadow'), body: q('.bodyG'), head: q('.headG'), tail: q('.tail'), armL: q('.armL'), armR: q('.armR'), earL: q('.earL'), earR: q('.earR'), feet: q('.feet'), footL: q('.feet').children[0], footR: q('.feet').children[1],
       eyeL: q('.eyeL'), eyeR: q('.eyeR'), browL: q('.browL'), browR: q('.browR'), mouth: q('.mouth'), tint: q('.tint'), blushL: q('.blushL'), blushR: q('.blushR'), tears: q('.tears'), sweat: q('.sweat'),
-      shirt: q('.shirt'), back: q('.back'), neck: q('.neckwear'), glasses: q('.glasses'), hat: q('.hat'), foamB: q('.foamB'), foamH: q('.foamH'), dirtB: q('.dirtB'), dirtH: q('.dirtH'), wet: q('.wet') };
+      shirt: q('.shirt'), back: q('.back'), hold: q('.hold'), grime: q('.grime'), neck: q('.neckwear'), glasses: q('.glasses'), hat: q('.hat'), foamB: q('.foamB'), foamH: q('.foamH'), dirtB: q('.dirtB'), dirtH: q('.dirtH'), wet: q('.wet') };
     for (const k of ['eyeL', 'eyeR']) { const e = this.el[k]; this.el[k + 'o'] = e.querySelector('.eo'); this.el[k + 'c'] = e.querySelector('.ec'); this.el[k + 'p'] = e.querySelector('.pu'); }
     this.earPos = earPos; this.isChick = isChick;
     this.el.footL.dataset.part = 'foot'; this.el.footR.dataset.part = 'foot'; this.el.tail.dataset.part = 'tail';
@@ -197,6 +200,12 @@ export class Pet {
 
   // ---- outfit ----
   setOutfit(o, shirts = []) {
+    const sk = SKINS[o.skin] ? o.skin : 'none';
+    if (sk !== this.skin) { // another fur colour: draw the pet again in the same place
+      const [f, f2, d, l] = SKINS[sk] || [], b = this.base; this.skin = sk;
+      this.cfg = sk === 'none' ? b : { ...b, fur: f, fur2: f2, line: l, inner: f2, ...(b.stripe ? { stripe: d } : {}), ...(b.limbs ? { limbs: d } : {}), ...(b.earColor ? { earColor: d } : {}), ...(b.patch ? { patch: d } : {}) };
+      const old = this.root, next = old.nextSibling; this._mouth = ''; this.build(); Object.assign(this.root.dataset, old.dataset); this.root.style.cursor = old.style.cursor; this.layer.insertBefore(this.root, next); old.remove();
+    }
     this.outfit = { ...o };
     const c = this.cfg, E = this.el, isChick = this.isChick;
     const img = (n, x, y, w, extra = '') => `<image href="${FX(n)}" x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}" ${extra}/>`;
@@ -213,6 +222,7 @@ export class Pet {
     // shirt
     const sh = shirts.find(s => s.id === o.shirt);
     if (E.back) E.back.innerHTML = BACK[o.back] || '';
+    if (E.hold) E.hold.innerHTML = HAND[o.hand] || '';
     if (SHIRTS[o.shirt]) E.shirt.innerHTML = SHIRTS[o.shirt]('w' + this.id);
     else if (sh && sh.id !== 'none' && !isChick) {
       const col = sh.color, dk = dark(col, 0.3), len = sh.atlas ? -16 : -54;
@@ -273,7 +283,7 @@ export class Pet {
   update(dt) {
     this.t += dt; const t = this.t;
     // base pose
-    const P = this.P = { x: 0, y: 0, sx: 1, sy: 1, rot: 0, headRot: 0, headX: 0, headY: 0, armL: -14, armR: 14, earL: 0, earR: 0, tail: Math.sin(t * 1.6) * 6, footL: 0, footR: 0,
+    const P = this.P = { x: 0, y: 0, sx: 1, sy: 1, rot: 0, headRot: 0, headX: 0, headY: 0, armL: -14, armR: HAND[this.outfit?.hand] ? -66 : 14, earL: 0, earR: 0, tail: Math.sin(t * 1.6) * 6, footL: 0, footR: 0,
       eyeOpen: 1, eyeL: null, eyeR: null, eyeMode: 'open', pupil: 1, mouth: 'smile', browL: 0, browR: 0, browY: 0, blush: 0.55, tears: 0, sweat: 0, tint: null, tintA: 0, lookX: 0, lookY: 0, shadow: 1 };
     // breathing
     const br = Math.sin(t * 2.4); P.sy = 1 + br * 0.012; P.sx = 1 - br * 0.008; P.headY = br * 1.5;
@@ -326,6 +336,7 @@ export class Pet {
     tr(E.head, `translate(${(P.headX || 0).toFixed(1)} ${(P.headY || 0).toFixed(1)}) rotate(${(P.headRot || 0).toFixed(2)} ${nx} ${ny})`);
     tr(E.armL, `translate(${this.isChick ? -84 : -66} -132) rotate(${(P.armL || 0).toFixed(1)})`);
     tr(E.armR, `translate(${this.isChick ? 84 : 66} -132) rotate(${(P.armR || 0).toFixed(1)})`);
+    if (HAND[this.outfit?.hand]) { const a = (P.armR || 0) * Math.PI / 180, L = 46; tr(E.hold, `translate(${((this.isChick ? 84 : 66) - Math.sin(a) * L).toFixed(1)} ${(-132 + Math.cos(a) * L).toFixed(1)}) rotate(${clampA(20 - (P.armR + 66) * 0.5)}) scale(.86)`); }
     tr(E.tail, `translate(${this.cfg.tail === 'fox' ? -60 : -70} -46) rotate(${(P.tail || 0).toFixed(1)})`);
     const fy = this.isChick ? -16 : -28;
     tr(E.footL, `translate(-50 ${(fy - (P.footL || 0)).toFixed(1)})`);
@@ -359,7 +370,7 @@ export class Pet {
     E.sweat.setAttribute('opacity', P.sweat.toFixed(2));
     if (P.tint) { E.tint.setAttribute('fill', P.tint); E.tint.setAttribute('opacity', P.tintA.toFixed(2)); } else E.tint.setAttribute('opacity', 0);
     E.wet.setAttribute('opacity', (this.wet * 0.95).toFixed(2));
-    E.dirtB.style.display = E.dirtH.style.display = this.dirty > 0.5 ? '' : 'none';
+    E.dirtB.style.display = E.dirtH.style.display = this.dirty > 0.5 ? '' : 'none'; E.grime.setAttribute('opacity', (this.dirty * 0.95).toFixed(2));
   }
   addFoam(x, y) { // scene coords -> local foam blob, returns zone
     const toLocal = g => { const m = g.getScreenCTM().inverse(); const svg = this.root.ownerSVGElement; const p = svg.createSVGPoint(); const sm = svg.getScreenCTM(); p.x = x; p.y = y; const sp = p.matrixTransform(sm); return sp.matrixTransform(m); };
@@ -451,6 +462,7 @@ const ACTIONS = {
   kiss: { dur: 1.4, sound: 'love', f: (P, k) => { P.eyeMode = 'closed'; P.mouth = 'kiss'; P.blush = 1; P.headRot += 8 * bump(k); }, at: [[0.4, 'fx:hearts']] },
   toilet: { dur: 2.4, f: (P, k) => { P.eyeMode = k < 0.6 ? 'squeeze' : 'happy'; P.mouth = k < 0.6 ? 'wavy' : 'smile'; P.sweat = k < 0.6 ? 1 : 0; } },
   rub: { dur: 0.8, loop: true, f: (P, k, t) => { P.eyeMode = 'happy'; P.mouth = 'smile'; P.blush = 1; P.headRot += Math.sin(t * 6) * 7; P.earL += 14; P.earR += 14; P.sy *= 1 - 0.02; } },
+  holdIt: { dur: 0.5, loop: true, f: (P, k, t) => { P.x += Math.sin(t * 38) * 2.2; P.armL = -34; P.armR = 34; P.eyeMode = 'squeeze'; P.mouth = 'sad'; P.sweat = 1; P.footL = Math.max(0, Math.sin(t * 9)) * 9; P.footR = Math.max(0, -Math.sin(t * 9)) * 9; } },
   speak: { dur: 0.26, loop: true, f: (P, k) => { P.mouth = k < 0.5 ? 'open' : 'smile'; P.headRot += Math.sin(k * Math.PI * 2) * 1.6; P.headY -= Math.abs(Math.sin(k * Math.PI)) * 3; } },
   stroll: { dur: 0.52, loop: true, f: (P, k) => { const q = Math.sin(k * Math.PI * 2); P.y -= Math.abs(q) * 10; P.rot += q * 3.5; P.footL = Math.max(0, q) * 14; P.footR = Math.max(0, -q) * 14; P.armL += q * 20; P.armR += q * 20; } },
   groom: { dur: 2.2, f: (P, k, t) => { const w = env(k, 0.15, 0.15); P.armR = lerp(P.armR, -128, w) + Math.sin(t * 14) * 10 * w; P.headRot += 10 * w; P.mouth = 'lick'; P.eyeMode = 'happy'; P.headY += 4 * w; } },

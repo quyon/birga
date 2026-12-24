@@ -8,7 +8,7 @@ const W = ms => new Promise(r => setTimeout(r, ms));
 await p.goto(base + '?hour=11', { waitUntil: 'networkidle0' }); await W(1500);
 await p.screenshot({ path: out + '-onb1.png' });
 await p.click('.onb [data-d="1"]'); await W(900); await p.screenshot({ path: out + '-onb2.png' });
-await p.click('.onb #go'); await W(400); for (let i = 0; i < 3; i++) { await p.click('.egg'); await W(350); } await p.screenshot({ path: out + '-egg.png' }); await p.click('.egg'); await W(350); await p.click('.egg'); await W(900); await p.screenshot({ path: out + '-hatch.png' }); await W(2600);
+await p.click('.onb #go'); await W(400); await p.mouse.move(120, 420); await p.mouse.down(); for (let i = 0; i < 4; i++) { await p.mouse.move(280, 440, { steps: 4 }); await p.mouse.move(120, 430, { steps: 4 }); } await p.screenshot({ path: out + '-nest.png' }); for (let i = 0; i < 4; i++) { await p.mouse.move(280, 440, { steps: 4 }); await p.mouse.move(120, 430, { steps: 4 }); } await p.mouse.up(); await W(900); for (let i = 0; i < 3; i++) { await p.click('.egg'); await W(350); } await p.screenshot({ path: out + '-egg.png' }); await p.click('.egg'); await W(350); await p.click('.egg'); await W(900); await p.screenshot({ path: out + '-hatch.png' }); await W(2600);
 await W(600); await p.screenshot({ path: out + '-house.png' });
 await p.click('#house [data-x="photo"]'); await W(2500); console.log('photo', await p.evaluate(() => { const i = document.querySelector('.photo img'); return i ? i.naturalWidth + 'x' + i.naturalHeight : 'none'; })); await p.click('#card .x'); await W(300);
 await p.click('#house [data-x="shop"]'); await W(500); await p.click('#card .x'); await W(300); await p.click('#house [data-x="gift"]'); await W(500); await p.click('#card .x'); await W(300);

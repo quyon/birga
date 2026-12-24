@@ -43,7 +43,7 @@ await B.evaluate(() => window.BIRGA.goRoom('bed')); await W(900); await B.screen
 await B.evaluate(() => window.BIRGA.wakeUp()); await W(2500);
 a = await st(A);
 check(!a.sleeping, 'B woke the pet; A sees it awake');
-await A.click('.side.r [data-a="wear"]'); await W(400); await A.click('#card [data-s="hat"]'); await W(300); await A.click('#card [data-o="doppi"]'); await W(300); await A.click('#wbuy'); await W(400); await A.click('#card .x'); await W(2500);
+await A.click('.side.r [data-a="wear"]'); await W(400); await A.click('#dress [data-t="hat"]'); await W(300); await A.click('#dress [data-o="doppi"]'); await W(300); if (await A.$('#dress [data-pay="coin"]')) await A.click('#dress [data-pay="coin"]'); await W(400); await A.click('#dress [data-x="close"]'); await W(2500);
 b = await st(B);
 check(b.outfit.hat === 'doppi', 'B sees the new doppi hat');
 

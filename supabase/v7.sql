@@ -59,7 +59,7 @@ begin
   if src->>'animal' in ('cat', 'bunny', 'panda', 'puppy', 'bear', 'fox', 'koala', 'chick') then o := o || jsonb_build_object('animal', src->>'animal'); end if;
   if jsonb_typeof(src->'petName') = 'string' and btrim(src->>'petName') <> '' then o := o || jsonb_build_object('petName', left(btrim(src->>'petName'), 16)); end if;
   if jsonb_typeof(src->'outfit') = 'object' then
-    o := o || jsonb_build_object('outfit', (select jsonb_object_agg(k2, case when jsonb_typeof(src->'outfit'->k2) = 'string' then to_jsonb(left(src->'outfit'->>k2, 24)) else '"none"'::jsonb end) from unnest(array['hat', 'glasses', 'shirt', 'neck', 'back']) k2));
+    o := o || jsonb_build_object('outfit', (select jsonb_object_agg(k2, case when jsonb_typeof(src->'outfit'->k2) = 'string' then to_jsonb(left(src->'outfit'->>k2, 24)) else '"none"'::jsonb end) from unnest(array['hat', 'glasses', 'shirt', 'neck', 'back', 'skin', 'hand']) k2));
   end if;
   if src ? 'sleeping' then o := o || jsonb_build_object('sleeping', case when jsonb_typeof(src->'sleeping') = 'number' and (src->>'sleeping')::float8 > 0 then src->'sleeping' else 'null'::jsonb end); end if;
   if jsonb_typeof(src->'lampOn') = 'boolean' then o := o || jsonb_build_object('lampOn', src->'lampOn'); end if;

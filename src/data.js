@@ -224,7 +224,9 @@ export const WARDROBE = [
     { id: 'space', price: 0, gem: 70, name: { uz: 'Skafandr', ru: 'Шлем', en: 'Space helmet' } },
     { id: 'ducky', price: 260, name: { uz: 'O‘rdakcha', ru: 'Уточка', en: 'Ducky' } },
     { id: 'chef', price: 220, name: { uz: 'Oshpaz', ru: 'Повар', en: 'Chef' } },
-    { id: 'santa', price: 180, name: { uz: 'Qorbobo', ru: 'Дед Мороз', en: 'Santa hat' } } ] },
+    { id: 'santa', price: 180, name: { uz: 'Qorbobo', ru: 'Дед Мороз', en: 'Santa hat' } },
+    { id: 'bow', price: 240, n: 1, name: { uz: 'Bantik', ru: 'Бант', en: 'Bow' } },
+    { id: 'snow', price: 0, gem: 40, n: 1, name: { uz: 'Qor shapkasi', ru: 'Снежная шапка', en: 'Snow hat' } } ] },
   { slot: 'glasses', label: { uz: 'Ko‘zoynak', ru: 'Очки', en: 'Glasses' }, items: [
     { id: 'none', price: 0 }, { id: 'round', price: 120, name: { uz: 'Dumaloq', ru: 'Круглые', en: 'Round' } },
     { id: 'heart', price: 200, name: { uz: 'Yurakcha', ru: 'Сердечки', en: 'Hearts' } }, { id: 'sun', price: 180, name: { uz: 'Quyosh', ru: 'Солнечные', en: 'Sunglasses' } },
@@ -247,7 +249,9 @@ export const WARDROBE = [
     { id: 'suit', price: 0, gem: 80, name: { uz: 'Kosmonavt', ru: 'Космонавт', en: 'Astronaut' } },
     { id: 'sweater', price: 240, name: { uz: 'Sviter', ru: 'Свитер', en: 'Sweater' } },
     { id: 'sport', price: 280, name: { uz: 'Futbolchi', ru: 'Футболист', en: 'Footballer' } },
-    { id: 'santac', price: 260, name: { uz: 'Qorbobo to‘ni', ru: 'Шуба Мороза', en: 'Santa coat' } } ] },
+    { id: 'santac', price: 260, name: { uz: 'Qorbobo to‘ni', ru: 'Шуба Мороза', en: 'Santa coat' } },
+    { id: 'snowq', price: 0, gem: 90, n: 1, name: { uz: 'Qor malikasi', ru: 'Снежная королева', en: 'Snow queen' } },
+    { id: 'knit', price: 320, n: 1, name: { uz: 'Bayram sviteri', ru: 'Праздничный свитер', en: 'Festive sweater' } } ] },
   { slot: 'neck', label: { uz: 'Aksessuar', ru: 'Аксессуар', en: 'Accessory' }, items: [
     { id: 'none', price: 0 }, { id: 'bow', price: 90, name: { uz: 'Kapalak bog‘ich', ru: 'Бабочка', en: 'Bow tie' } },
     { id: 'scarf', price: 140, name: { uz: 'Sharf', ru: 'Шарф', en: 'Scarf' } }, { id: 'bell', price: 110, name: { uz: 'Qo‘ng‘iroqcha', ru: 'Колокольчик', en: 'Bell' } }, { id: 'bigbow', price: 120, name: { uz: 'Katta bant', ru: 'Большой бант', en: 'Big bow' } }, { id: 'bandana', price: 100, name: { uz: 'Ro‘mol', ru: 'Бандана', en: 'Bandana' } },
@@ -262,7 +266,43 @@ export const WARDROBE = [
     { id: 'fairy', price: 0, gem: 60, name: { uz: 'Pari qanoti', ru: 'Крылья феи', en: 'Fairy wings' } },
     { id: 'cape', price: 300, name: { uz: 'Plash', ru: 'Плащ', en: 'Cape' } },
     { id: 'pack', price: 240, name: { uz: 'Ryukzak', ru: 'Рюкзак', en: 'Backpack' } } ] },
+  { slot: 'hand', label: { uz: 'Qo‘lga', ru: 'В лапку', en: 'In paw' }, items: [
+    { id: 'none', price: 0 },
+    { id: 'candy', price: 180, n: 1, name: { uz: 'Yangi yil konfeti', ru: 'Карамельная трость', en: 'Candy cane' } },
+    { id: 'bouquet', price: 260, n: 1, name: { uz: 'Guldasta', ru: 'Букет', en: 'Bouquet' } },
+    { id: 'balloon', price: 0, gem: 35, n: 1, name: { uz: 'Yurak shar', ru: 'Шарик-сердце', en: 'Heart balloon' } },
+    { id: 'wand', price: 0, gem: 30, n: 1, name: { uz: 'Sehrli tayoqcha', ru: 'Волшебная палочка', en: 'Magic wand' } },
+    { id: 'ice', price: 160, n: 1, name: { uz: 'Muzqaymoq', ru: 'Мороженое', en: 'Ice cream' } },
+    { id: 'non', price: 140, n: 1, name: { uz: 'Issiq non', ru: 'Лепёшка', en: 'Hot non' } },
+    { id: 'choy', price: 140, n: 1, name: { uz: 'Piyola choy', ru: 'Пиала чая', en: 'Bowl of tea' } },
+    { id: 'teddyb', price: 300, n: 1, name: { uz: 'Ayiqcha', ru: 'Мишка', en: 'Teddy' } },
+    { id: 'giftb', price: 220, n: 1, name: { uz: 'Sovg‘a', ru: 'Подарок', en: 'Present' } } ] },
+  { slot: 'skin', label: { uz: 'Rang', ru: 'Окрас', en: 'Colour' }, items: [
+    { id: 'none', price: 0, name: { uz: 'O‘z rangi', ru: 'Свой', en: 'Own' } },
+    { id: 'snow', price: 500, n: 1, name: { uz: 'Qordek', ru: 'Снежный', en: 'Snow' } },
+    { id: 'honey', price: 500, n: 1, name: { uz: 'Asal', ru: 'Медовый', en: 'Honey' } },
+    { id: 'choco', price: 500, n: 1, name: { uz: 'Shokolad', ru: 'Шоколад', en: 'Chocolate' } },
+    { id: 'sky', price: 0, gem: 50, n: 1, name: { uz: 'Osmon', ru: 'Небесный', en: 'Sky' } },
+    { id: 'rose', price: 0, gem: 50, n: 1, name: { uz: 'Pushti', ru: 'Розовый', en: 'Rose' } },
+    { id: 'mint', price: 0, gem: 50, n: 1, name: { uz: 'Yalpiz', ru: 'Мятный', en: 'Mint' } },
+    { id: 'lilac', price: 0, gem: 50, n: 1, name: { uz: 'Siren', ru: 'Сиреневый', en: 'Lilac' } } ] },
 ];
+
+// whole looks, 15% cheaper than the pieces
+export const SETS = [
+  { id: 'snowq', n: 1, name: { uz: 'Qor malikasi', ru: 'Снежная королева', en: 'Snow queen' }, bg: '#dff1fc', w: { hat: 'snow', shirt: 'snowq', hand: 'wand', back: 'fairy' } },
+  { id: 'santa', n: 1, name: { uz: 'Qorbobo', ru: 'Дед Мороз', en: 'Santa' }, bg: '#ffe3e3', w: { hat: 'santa', shirt: 'santac', neck: 'scarf', hand: 'candy' } },
+  { id: 'malika', n: 1, name: { uz: 'Malika', ru: 'Принцесса', en: 'Princess' }, bg: '#ffe6f1', w: { hat: 'tiara', shirt: 'princess', neck: 'pearls', hand: 'balloon' } },
+  { id: 'milliy', n: 1, name: { uz: 'Milliy libos', ru: 'Национальный', en: 'Uzbek look' }, bg: '#fff1d2', w: { hat: 'doppi', shirt: 'chapan', hand: 'non' } },
+  { id: 'space', n: 1, name: { uz: 'Kosmonavt', ru: 'Космонавт', en: 'Astronaut' }, bg: '#e3e0fb', w: { hat: 'space', shirt: 'suit', back: 'rocket' } },
+  { id: 'cozy', n: 1, name: { uz: 'Qishki kecha', ru: 'Зимний вечер', en: 'Winter evening' }, bg: '#e2f5e8', w: { hat: 'bow', shirt: 'knit', hand: 'choy' } },
+  { id: 'angel', n: 1, name: { uz: 'Farishta', ru: 'Ангел', en: 'Angel' }, bg: '#eef6ff', w: { hat: 'halo', shirt: 'wedding', back: 'angel', hand: 'bouquet' } },
+  { id: 'hero', n: 1, name: { uz: 'Super qahramon', ru: 'Супергерой', en: 'Superhero' }, bg: '#ffeccc', w: { glasses: 'star', shirt: 'hero', back: 'cape' } },
+];
+// what a piece costs: diamonds for the special ones, coins or diamonds for the rest
+export const gemOf = i => i.gem || (i.price ? Math.ceil(i.price / 20) : 0);
+export const piece2 = (slot, id) => WARDROBE.find(w => w.slot === slot)?.items.find(i => i.id === id);
+export const setGem = s => Math.floor(Object.entries(s.w).reduce((a, [k, id]) => a + gemOf(piece2(k, id)), 0) * 0.85);
 
 // ---------- GARDEN ----------
 export const PLANTS = [ // ms: time of one growth step after watering

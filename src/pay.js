@@ -1,7 +1,7 @@
 // BIRGA — diamonds. Bought with Telegram Stars; the balance and the bought items live on the server.
 // The edge function supabase/functions/pay checks who is asking by Telegram's signed initData.
-import { NET_CONFIG } from './config.js?v=7';
-export const PACKS = [{ id: 's', gems: 60, stars: 50 }, { id: 'm', gems: 160, stars: 125, tag: 'top' }, { id: 'l', gems: 350, stars: 250 }, { id: 'xl', gems: 1000, stars: 650, tag: 'best' }];
+import { NET_CONFIG } from './config.js?v=8';
+export const PACKS = [{ id: 's', gems: 60, stars: 50 }, { id: 'm', gems: 160, stars: 125 }, { id: 'l', gems: 350, stars: 250 }, { id: 'xl', gems: 1000, stars: 650, tag: 'best' }];
 const TX = {
   uz: { title: 'Olmoslar', sub: 'Olmosga maxsus kiyim va xona uslublarini olasiz. O‘yin esa doim bepul.', soon: 'Olmos sotuvi tez orada Telegram ichida ochiladi. Hozircha kiyimni kiydirib ko‘rishingiz mumkin.', tg: 'Olmosni Telegram ichida sotib olasiz.', top: 'Ko‘p olinadi', best: 'Eng foydali', need: 'Yana {n} olmos kerak', ok: '+{n} olmos!', fail: 'To‘lov o‘tmadi', bought: 'Endi bu sizniki!' },
   ru: { title: 'Алмазы', sub: 'За алмазы — особые наряды и стили комнат. Сама игра всегда бесплатна.', soon: 'Продажа алмазов скоро откроется в Telegram. Пока наряды можно примерить.', tg: 'Алмазы покупаются внутри Telegram.', top: 'Популярно', best: 'Выгоднее всего', need: 'Нужно ещё {n}', ok: '+{n} алмазов!', fail: 'Оплата не прошла', bought: 'Теперь это ваше!' },

@@ -39,7 +39,7 @@ C.on('request', r => { if (r.url().includes('telegram-web-app.js')) r.respond({ 
 await C.goto(`${base}?view=pet&net=local&profile=c&hour=13`, { waitUntil: 'networkidle0' }); await W(1300);
 check(await C.evaluate(() => window.BIRGA.startCode) === code2, 'start_param read as ' + code2);
 check(!!(await C.$('.onb')) && !(await C.evaluate(() => window.BIRGA.chat.open)), 'new player first picks a pet');
-await C.click('.onb #go'); await W(300); for (let i = 0; i < 5; i++) { await C.click('.egg'); await W(350); } await W(4000);
+await C.click('.onb #go'); await W(300); for (let i = 0; i < 5; i++) { await C.click('.egg'); await W(150); } await W(900); for (let i = 0; i < 5; i++) { await C.click('.egg'); await W(350); } await W(4000);
 check(await C.evaluate(() => window.BIRGA.chat.open), 'then the join screen opens');
 check((await C.$eval('#pname', e => e.value)) === 'Aziz' && (await C.$eval('#jcode', e => e.value)) === code2, 'name from Telegram and code filled in');
 await C.click('#join'); const t0 = Date.now(); await C.waitForFunction(() => window.BIRGA.S.animal === 'panda', { timeout: 14000, polling: 100 }).catch(() => {}); console.log('shared after', Date.now() - t0, 'ms'); // the inviter's hidden tab runs on slow timers

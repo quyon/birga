@@ -105,3 +105,11 @@ Rasmlar: Microsoft Fluent Emoji (MIT); yangisi uchun npm `@lobehub/fluent-emoji-
 - **Garden** (`src/garden.js`): nine beds, shared through hidden `{"w":"gp"}` rows, newest wins.
 - **Diamonds** (`src/pay.js`, `supabase/functions/pay`): Telegram Stars only (Telegram's rule for digital goods). Change prices in data.js, then `node tools/payitems.mjs`; test `node tools/paytest.mjs`. Off until `payUrl` is set in config.js.
 - Outfits are drawn in `src/wear.js`. Three-player test: `node tools/rooms7.mjs <url> <out>`.
+
+## v8: lifting by hand, walk-in kitchen and bathroom, dressing room
+- Rooms `dine` and `wash` (src/interior.js) are walked in; `kitchen` (table) and `bath` (tub) are their close-ups. `FULL`/`CLOSE` in house.js map between them; furniture and needs use the close-up names.
+- Lifting: `canLift/lift/carry/zone/drop` in house.js. `DROP` holds the target boxes per room (wc, tub, table, bed, sofa), `AREA` the floor. Tapping a target still works as a second way.
+- Dirty pet: `.grime` shading in pet.js plus `dust()` puffs in house.js. Full bladder: `holdIt`.
+- src/dress.js: the dressing room. Trying on is free, unpaid pieces come off on closing. `price` = coins (diamond price from `gemOf`), `gem` = diamonds only. SETS cost 15% less. New slots `skin` (SKINS) and `hand` (HAND) in wear.js; both are in `petFields` and v7.sql. Run `node tools/payitems.mjs` after changing any price.
+- First start: sweep the nest (`hatch`), then the egg (`crack`).
+- No fake discounts, countdowns or popularity labels.

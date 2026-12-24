@@ -1,7 +1,7 @@
 // BIRGA — the garden: nine beds, an apple tree, a beehive and a pond, wide enough to look around (x -160…560).
-import { mix } from './pet.js?v=7';
-import { flower } from './art.js?v=7';
-import { PLANTS } from './data.js?v=7';
+import { mix } from './pet.js?v=8';
+import { flower } from './art.js?v=8';
+import { PLANTS } from './data.js?v=8';
 const lt = (c, k) => mix(c, '#ffffff', k), dk = (c, k) => mix(c, '#2b3a30', k), L = '#5b3420';
 export const BEDS = [[78, 520], [200, 520], [322, 520], [66, 606], [200, 606], [334, 606], [54, 700], [200, 700], [346, 700]];
 export const BED_PRICE = [0, 0, 0, 150, 250, 400, 600, 900, 1300], TREE_MS = 3 * 36e5, HIVE_MS = 4 * 36e5;

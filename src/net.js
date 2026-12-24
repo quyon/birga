@@ -2,8 +2,8 @@
 // Backend: Supabase (Postgres + Row Level Security + Realtime). Anonymous sign-in,
 // so nobody needs a password; only the two paired players can read their rows.
 // A local transport (BroadcastChannel + localStorage) is used for testing with ?net=local.
-import { NET_CONFIG } from './config.js?v=7';
-import { ANIMALS } from './data.js?v=7';
+import { NET_CONFIG } from './config.js?v=8';
+import { ANIMALS } from './data.js?v=8';
 
 // ---------- shared pet model ----------
 // The pair row holds the pet as it was at pet_at; needs then decay at fixed rates, so every client
@@ -31,7 +31,7 @@ export function petFields(src) {
   const o = {}; if (!src || typeof src !== 'object') return o;
   if (ANIMALS.some(a => a.id === src.animal)) o.animal = src.animal;
   if (typeof src.petName === 'string' && src.petName.trim()) o.petName = src.petName.trim().slice(0, 16);
-  if (src.outfit && typeof src.outfit === 'object') { o.outfit = {}; for (const k of ['hat', 'glasses', 'shirt', 'neck', 'back']) o.outfit[k] = typeof src.outfit[k] === 'string' ? src.outfit[k].slice(0, 24) : 'none'; }
+  if (src.outfit && typeof src.outfit === 'object') { o.outfit = {}; for (const k of ['hat', 'glasses', 'shirt', 'neck', 'back', 'skin', 'hand']) o.outfit[k] = typeof src.outfit[k] === 'string' ? src.outfit[k].slice(0, 24) : 'none'; }
   if ('sleeping' in src) o.sleeping = Number.isFinite(src.sleeping) && src.sleeping > 0 ? src.sleeping : null;
   if (typeof src.lampOn === 'boolean') o.lampOn = src.lampOn;
   return o;
