@@ -1,8 +1,8 @@
 // BIRGA — "Biz" screen: the shared board of live widgets for two people.
 // Every widget is an event {w:kind, i:id, ...} saved locally and, once paired, sent as an 'act' message,
 // so both phones rebuild the same board from the same events. See reduce().
-import { Pet } from './pet.js?v=6';
-import { ANIMALS, MOODS, WARDROBE } from './data.js?v=6';
+import { Pet } from './pet.js?v=7';
+import { ANIMALS, MOODS, WARDROBE } from './data.js?v=7';
 
 const FX = n => `assets/fx/${n}.webp`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -183,13 +183,13 @@ export class Hub {
   }
   gardenCard() { // three pots: tap to plant, water, harvest
     const now = Date.now(), G = this.c.garden;
-    return `<div class="pots">${this.c.S.plots.map((p, i) => { const d = G.def(p.kind), st = p.stage, w = [0, 34, 42, 50, 56, 62, 74][Math.max(0, st)] || 0, im = !p.kind ? '' : st >= 6 ? `assets/furn/${d.fx}.webp` : FX(st <= 2 ? 'seedling' : 'herb'), left = Math.max(0, Math.ceil((p.wateredAt + G.ms - now) / 60000)); return `<button data-pot="${i}"><span>${im && st > 0 ? `<img src="${im}" style="width:${w}px;height:${w}px" alt="">` : ''}</span><svg viewBox="0 0 80 56"><path d="M12 16 h56 l-8 34 q-1 4 -5 4 h-30 q-4 0 -5 -4z" fill="#ff9a7a" stroke="#4a2c22" stroke-width="4" stroke-linejoin="round"/><rect x="6" y="4" width="68" height="15" rx="6" fill="#ffb79f" stroke="#4a2c22" stroke-width="4"/></svg><b>${!p.kind ? this.t('plant') : st >= 6 ? this.t('pickIt') : p.needsWater ? this.t('waterIt') : left + ' ' + this.t('min')}</b></button>`; }).join('')}</div>`;
+    return `<div class="pots">${this.c.S.plots.slice(0, 3).map((p, i) => { const d = G.def(p.kind), st = p.stage, w = [0, 34, 42, 50, 56, 62, 74][Math.max(0, st)] || 0, im = !p.kind ? '' : st >= 6 ? `assets/furn/${d.fx}.webp` : FX(st <= 2 ? 'seedling' : 'herb'), left = Math.max(0, Math.ceil((p.wateredAt + (d?.ms || G.ms) - now) / 60000)); return `<button data-pot="${i}"><span>${im && st > 0 ? `<img src="${im}" style="width:${w}px;height:${w}px" alt="">` : ''}</span><svg viewBox="0 0 80 56"><path d="M12 16 h56 l-8 34 q-1 4 -5 4 h-30 q-4 0 -5 -4z" fill="#ff9a7a" stroke="#4a2c22" stroke-width="4" stroke-linejoin="round"/><rect x="6" y="4" width="68" height="15" rx="6" fill="#ffb79f" stroke="#4a2c22" stroke-width="4"/></svg><b>${!p.kind ? this.t('plant') : st >= 6 ? this.t('pickIt') : p.needsWater ? this.t('waterIt') : left + ' ' + this.t('min')}</b></button>`; }).join('')}</div>`;
   }
   petLine() { const S = this.c.S, N = S.needs, L = this.c.lines, k = S.sleeping ? null : N.hunger < 35 ? 'hungry' : N.hygiene < 35 ? 'dirty' : N.energy < 25 ? 'sleepy' : N.happy < 30 ? 'bored' : 'hello'; if (!k) return 'Zzz…'; const a = L[k]?.[S.lang] || L[k]?.uz || ['…']; return a[Math.floor(Date.now() / 60000) % a.length]; }
   fig(where, animal, st, outfit) {
     const g = this.el.querySelector(`[data-fig="${where}"]`); if (!g) return null;
     const cfg = ANIMALS.find(a => a.id === animal) || ANIMALS[0], p = new Pet(cfg, g);
-    p.x = 0; p.y = 0; p.s = 1; p.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...(where === 'pet' ? outfit : cfg.outfit?.neck ? { neck: cfg.outfit.neck } : {}) }, WARDROBE.find(w => w.slot === 'shirt').items);
+    p.x = 0; p.y = 0; p.s = 1; p.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...(where === 'pet' ? outfit : cfg.outfit?.neck ? { neck: cfg.outfit.neck } : {}) }, WARDROBE.find(w => w.slot === 'shirt').items);
     if (outfit.ghost) g.style.opacity = 0.25;
     const s = st && ST.find(x => x.id === st.s); if (s) { p._act = s.act; p._next = 0; }
     p.update(0); this.pets.push(p); return p;

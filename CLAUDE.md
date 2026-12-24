@@ -7,7 +7,7 @@ Foydalanuvchi: Bunyod. **U bilan o'zbekcha (lotin) gaplash.**
 - Har yangi funksiyadan oldin internetda professionallar buni qanday qilishini o'rgan.
 - Grafika 2D qoladi. 3D ga qaytma: egasi 3D hayvonlarni yomon deb topgan.
 - "Realistik" = jonli xatti-harakat: jonivor o'zi yuradi, o'ynaydi, reaksiya beradi.
-- Reklama va pulli devor yo'q. O'yin uz/ru/en tillarida, asosiysi o'zbekcha.
+- Reklama yo'q, o'yin bepul. Faqat bezak (kiyim, xona uslubi) olmosga sotiladi (egasining qarori, 2026-12-25). O'yin uz/ru/en tillarida, asosiysi o'zbekcha.
 
 ## Tuzilishi
 Build yo'q: oddiy ES modullar. `main` branch = jonli sayt https://quyon.github.io/birga/ (GitHub Pages, root).
@@ -96,3 +96,12 @@ Rasmlar: Microsoft Fluent Emoji (MIT); yangisi uchun npm `@lobehub/fluent-emoji-
 - `run()` guards one care scene at a time; `wait()`/`walk()` reject with 'left' when the room changes, so book rewards before the show or in `finally`.
 - The door button opens the "Biz" board (hub.js). The old room view stays only behind `?view=pet` for tests.
 - Tests: `node tools/house2.mjs <url> <out-prefix>`, `node tools/onb.mjs <url> <out-prefix>`.
+
+## v7: private rooms, media, talking pet, garden, diamonds
+- **Rooms** (`src/rooms.js`): `S.rooms.list`; `ROOM_KEYS` live in the current state and are swapped with `room.snap`, then the page reloads. Coins, fridge, owned items are the player's. One room = one `pairs` row (`S.pairId`, `net.want`). Nothing about a room may ever appear in another (rooms7.mjs checks it).
+- **Server**: `supabase/v7.sql` after `schema.sql` (test: `node tools/sql7test.mjs`). Without it the client falls back to the old functions: one room, no media (`net.old`).
+- **Media** (`src/media.js`): private bucket `media`, path `<room>/<sender>/<file>`, 15 MB, 120 files a day. Photos are redrawn at 1280 px (drops location data).
+- **Talk** (`src/talk.js`): on-device patterns, no AI service; `brain()` is pure (`node tools/talktest.mjs`). The self-harm intent must stay first.
+- **Garden** (`src/garden.js`): nine beds, shared through hidden `{"w":"gp"}` rows, newest wins.
+- **Diamonds** (`src/pay.js`, `supabase/functions/pay`): Telegram Stars only (Telegram's rule for digital goods). Change prices in data.js, then `node tools/payitems.mjs`; test `node tools/paytest.mjs`. Off until `payUrl` is set in config.js.
+- Outfits are drawn in `src/wear.js`. Three-player test: `node tools/rooms7.mjs <url> <out>`.

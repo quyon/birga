@@ -23,6 +23,12 @@ export class Sound {
     const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(this.master); s.start(t);
   }
+  // made-up pet speech: one short syllable for every few letters
+  babble(text, voice = 1) {
+    const w = [...String(text).toLowerCase()].filter(c => /[a-zа-яўқғҳё' ]/.test(c)), n = Math.min(26, Math.ceil(w.length / 2.6));
+    for (let i = 0; i < n; i++) { const c = w[Math.floor(i * w.length / n)]; if (c === ' ') continue; const f = (330 + (c.charCodeAt(0) * 37) % 260) * voice; this.tone(f, 0.075, { type: 'triangle', vol: 0.13, at: i * 0.085, slide: /[aeiouаеиоуя]/.test(c) ? 1.25 : 0.85 }); }
+    return n * 85;
+  }
   // cute animal voice: formant-ish chirp with random variation
   meow(pitch = 1, kind = 'meow') {
     const c = this.ensure(); if (!c || !this.sfx) return;

@@ -2,8 +2,8 @@
 // Backend: Supabase (Postgres + Row Level Security + Realtime). Anonymous sign-in,
 // so nobody needs a password; only the two paired players can read their rows.
 // A local transport (BroadcastChannel + localStorage) is used for testing with ?net=local.
-import { NET_CONFIG } from './config.js?v=6';
-import { ANIMALS } from './data.js?v=6';
+import { NET_CONFIG } from './config.js?v=7';
+import { ANIMALS } from './data.js?v=7';
 
 // ---------- shared pet model ----------
 // The pair row holds the pet as it was at pet_at; needs then decay at fixed rates, so every client
@@ -31,7 +31,7 @@ export function petFields(src) {
   const o = {}; if (!src || typeof src !== 'object') return o;
   if (ANIMALS.some(a => a.id === src.animal)) o.animal = src.animal;
   if (typeof src.petName === 'string' && src.petName.trim()) o.petName = src.petName.trim().slice(0, 16);
-  if (src.outfit && typeof src.outfit === 'object') { o.outfit = {}; for (const k of ['hat', 'glasses', 'shirt', 'neck']) o.outfit[k] = typeof src.outfit[k] === 'string' ? src.outfit[k].slice(0, 24) : 'none'; }
+  if (src.outfit && typeof src.outfit === 'object') { o.outfit = {}; for (const k of ['hat', 'glasses', 'shirt', 'neck', 'back']) o.outfit[k] = typeof src.outfit[k] === 'string' ? src.outfit[k].slice(0, 24) : 'none'; }
   if ('sleeping' in src) o.sleeping = Number.isFinite(src.sleeping) && src.sleeping > 0 ? src.sleeping : null;
   if (typeof src.lampOn === 'boolean') o.lampOn = src.lampOn;
   return o;
@@ -82,11 +82,35 @@ class SupabaseNet extends Emitter {
     if (error) throw new Error(error.status === 429 ? 'rate_limit' : this.err(error));
     this.useSession(data.session);
   }
-  err(e) { const m = e?.message || String(e); return m.match(/not_found|own_code|full|already_paired|rate_limit/)?.[0] || m; }
+  err(e) { const m = e?.message || String(e); return m.match(/not_found|own_code|full|already_paired|rate_limit|too_many|e_server/)?.[0] || m; }
+  // every room (pair row) of this account; the game shows one of them: `want`
   async loadPair() {
-    const { data, error } = await this.sb.from('pairs').select('*').or(`a.eq.${this.uid},b.eq.${this.uid}`).order('created_at', { ascending: false }).limit(1).maybeSingle();
-    if (error) throw error;
-    this.setPair(data || null); return this.pair;
+    this.all = await this.rows(); this.emit('rooms', this.all); // the listener may set `want`
+    this.verified = true; this.setPair(this.all.find(p => p.id === this.want) || null); return this.pair;
+  }
+  async rows() {
+    const { data, error } = await this.sb.from('pairs').select('*').or(`a.eq.${this.uid},b.eq.${this.uid}`).order('created_at', { ascending: false }).limit(12);
+    if (error) throw error; return data || [];
+  }
+  // new functions work per room; until v7.sql is installed the old ones serve the only room
+  async rpc(name, args, old, oldArgs) {
+    if (!this.old) { const r = await this.sb.rpc(name, args); if (r.error?.code !== 'PGRST202') return r; this.old = true; }
+    return old ? this.sb.rpc(old, oldArgs) : { error: { message: 'e_server' } };
+  }
+  async unreadIn(id, since) { const { count } = await this.sb.from('messages').select('id', { count: 'exact', head: true }).eq('pair_id', id).neq('sender', this.uid).neq('kind', 'act').gt('created_at', new Date(since || 0).toISOString()); return count || 0; }
+  // ---- files: private bucket, <room>/<sender>/<name>; links live one hour ----
+  async upload(blob, ext) {
+    const path = `${this.pair.id}/${this.uid}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await this.sb.storage.from('media').upload(path, blob, { contentType: blob.type.split(';')[0], cacheControl: '31536000' });
+    if (error) throw new Error(/quota|policy|row-level/i.test(error.message) ? 'media_limit' : /size|large/i.test(error.message) ? 'too_big' : 'media'); return path;
+  }
+  async mediaUrl(path) {
+    const c = (this.links ||= new Map()), h = c.get(path); if (h && h.till > Date.now()) return h.url;
+    const { data, error } = await this.sb.storage.from('media').createSignedUrl(path, 3600); if (error) throw new Error('media');
+    c.set(path, { url: data.signedUrl, till: Date.now() + 3300000 }); return data.signedUrl;
+  }
+  async wipeMedia() { // both folders of the room; the rows go with the room itself
+    try { for (const u of [this.pair.a, this.pair.b]) for (;;) { const f = `${this.pair.id}/${u}`, { data } = await this.sb.storage.from('media').list(f, { limit: 100 }); if (!data?.length) break; const { error } = await this.sb.storage.from('media').remove(data.map(x => `${f}/${x.name}`)); if (error || data.length < 100) break; } } catch { /* the room is closed anyway */ }
   }
   live() { return !!this.chReady && this.ch?.state === 'joined' && this.sb.realtime.isConnected(); }
   // fetch what the live channel may have missed: partner joined or left, pet, messages
@@ -94,8 +118,8 @@ class SupabaseNet extends Emitter {
     if (!this.uid || this.syncing) return; this.syncing = true;
     try {
       const had = this.pair;
-      const { data: p, error } = await this.sb.from('pairs').select('*').or(`a.eq.${this.uid},b.eq.${this.uid}`).order('created_at', { ascending: false }).limit(1).maybeSingle();
-      if (error || this.pair?.id !== had?.id) return; // offline, or paired/left meanwhile
+      if (!had) return; const all = await this.rows(); if (this.pair?.id !== had.id) return; // left meanwhile
+      this.all = all; const p = all.find(x => x.id === had.id);
       if (p?.id !== had?.id || p?.b !== had?.b) { this.setPair(p || null); if (had?.b && !p) this.emit('left'); return; }
       if (!p?.b) return;
       this.pair = p; if (p.pet && p.pet.by !== this.uid) this.emit('pet', p.pet, p.pet_at);
@@ -106,9 +130,10 @@ class SupabaseNet extends Emitter {
     const changed = (p?.id || null) !== (this.pair?.id || null);
     this.pair = p; if (changed) this.subscribe(); this.emit('pair', p);
   }
-  async createPair(name) { await this.signIn(); const { data, error } = await this.sb.rpc('create_pair', { p_name: name }); if (error) throw new Error(this.err(error)); this.setPair(data); return data; }
-  async joinPair(code, name) { await this.signIn(); const { data, error } = await this.sb.rpc('join_pair', { p_code: code, p_name: name }); if (error || data?.error) throw new Error(this.err(error || data.error)); this.setPair(data); this.broadcast('joined', { name }); return data; }
-  async leavePair() { this.broadcast('left', {}); const { error } = await this.sb.rpc('leave_pair'); if (error) throw new Error(this.err(error)); this.setPair(null); }
+  take(p) { this.want = p?.id || null; this.verified = true; this.all = [...(this.all || []).filter(x => x.id !== p?.id), ...(p ? [p] : [])]; this.setPair(p); return p; }
+  async createPair(name) { await this.signIn(); const { data, error } = await this.rpc('room_create', { p_name: name }, 'create_pair', { p_name: name }); if (error) throw new Error(this.err(error)); return this.take(data); }
+  async joinPair(code, name) { await this.signIn(); const args = { p_code: code, p_name: name }, { data, error } = await this.rpc('room_join', args, 'join_pair', args); if (error || data?.error) throw new Error(this.err(error || data.error)); const mine = this.pair; if (mine && !mine.b) await this.rpc('room_leave', { p_id: mine.id }).catch(() => {}); this.take(data); this.broadcast('joined', { name }); return data; }
+  async leavePair() { const p = this.pair; if (!p) return; if (p.b) await this.wipeMedia(); this.broadcast('left', {}); const { error } = await this.rpc('room_leave', { p_id: p.id }, 'leave_pair'); if (error) throw new Error(this.err(error)); this.all = (this.all || []).filter(x => x.id !== p.id); this.want = null; this.setPair(null); }
   async history(limit = 80) {
     if (!this.pair) return [];
     const { data, error } = await this.sb.from('messages').select('*').eq('pair_id', this.pair.id).not('body', 'like', '{"w"%').order('id', { ascending: false }).limit(limit);
@@ -120,7 +145,7 @@ class SupabaseNet extends Emitter {
     if (error) throw error; return (data || []).reverse();
   }
   async send(kind, body) { if (!this.pair?.b) return; const { error } = await this.sb.from('messages').insert({ pair_id: this.pair.id, kind, body: String(body).slice(0, 500) }); if (error) throw new Error(this.err(error)); if (!this.live()) this.sync(); }
-  async applyPet(delta, set, init) { const { data, error } = await this.sb.rpc('pet_apply', { p_delta: delta || {}, p_set: set || {}, p_init: init || null }); if (error) throw new Error(this.err(error)); if (this.pair?.id === data?.id) this.pair = data; return data; }
+  async applyPet(delta, set, init) { const { data, error } = await this.rpc('room_pet', { p_id: this.pair?.id, p_delta: delta || {}, p_set: set || {}, p_init: init || null }, 'pet_apply', { p_delta: delta || {}, p_set: set || {}, p_init: init || null }); if (error) throw new Error(this.err(error)); if (this.pair?.id === data?.id) this.pair = data; return data; }
   broadcast(event, payload) { this.ch?.send({ type: 'broadcast', event, payload: { ...payload, from: this.uid } }); }
   track(status) { this.status = status; if (this.chReady) this.ch.track(status); }
   subscribe() {
@@ -145,12 +170,13 @@ class LocalNet extends Emitter {
   db() { try { return JSON.parse(localStorage.getItem('birga.net.db')) || { pairs: [], msgs: [] }; } catch { return { pairs: [], msgs: [] }; } }
   put(d) { localStorage.setItem('birga.net.db', JSON.stringify(d)); }
   async init() {
-    this.uid = sessionStorage.getItem('birga.uid') || (crypto.randomUUID?.() || String(Math.random()).slice(2)); sessionStorage.setItem('birga.uid', this.uid);
+    const q = new URLSearchParams(location.search).get('profile'), keep = q ? { getItem: k => localStorage.getItem(k + '.' + q), setItem: (k, v) => localStorage.setItem(k + '.' + q, v) } : sessionStorage;
+    this.uid = keep.getItem('birga.uid') || (crypto.randomUUID?.() || String(Math.random()).slice(2)); keep.setItem('birga.uid', this.uid);
     this.bc.onmessage = ({ data: m }) => {
       if (m.from === this.uid) return;
       if (m.t === 'msg' && m.row.pair_id === this.pair?.id) this.emit(isWidget(m.row) ? 'widget' : 'message', m.row);
       // the row travels with the message: another tab's localStorage may lag behind the channel
-      if (m.t === 'pair' && m.row && (m.row.a === this.uid || m.row.b === this.uid)) { this.pair = m.row; this.emit('pair', this.pair); }
+      if (m.t === 'pair' && m.row && m.row.id === this.pair?.id) { this.pair = m.row; this.emit('pair', this.pair); }
       if (m.t === 'pair' && !m.row && m.id === this.pair?.id) { this.pair = null; this.emit('left'); this.emit('pair', null); }
       if (m.t === 'pet' && m.id === this.pair?.id) { this.pair.pet = m.pet; this.pair.pet_at = m.pet_at; this.emit('pet', m.pet, m.pet_at); }
       if (m.t === 'bc' && m.id === this.pair?.id) this.emit(m.event, m.payload);
@@ -158,10 +184,14 @@ class LocalNet extends Emitter {
     };
     this.ready = true; await this.loadPair(); setInterval(() => this.status && this.track(this.status), 4000); return true;
   }
-  async loadPair() { this.pair = this.db().pairs.find(p => p.a === this.uid || p.b === this.uid) || null; this.emit('pair', this.pair); return this.pair; }
-  async createPair(name) { const d = this.db(); d.pairs = d.pairs.filter(p => !(p.a === this.uid && !p.b)); const p = { id: String(Date.now()), code: Math.random().toString(16).slice(2, 8).toUpperCase(), a: this.uid, a_name: name, b: null, b_name: null, pet: null, pet_at: null, created_at: new Date().toISOString() }; d.pairs.push(p); this.put(d); this.pair = p; this.emit('pair', p); return p; }
-  async joinPair(code, name) { const d = this.db(); const p = d.pairs.find(x => x.code === code.trim().toUpperCase()); if (!p) throw new Error('not_found'); if (p.a === this.uid) throw new Error('own_code'); if (p.b && p.b !== this.uid) throw new Error('full'); p.b = this.uid; p.b_name = name; this.put(d); this.pair = p; this.bc.postMessage({ t: 'pair', row: p, from: this.uid }); this.emit('pair', p); return p; }
-  async leavePair() { const d = this.db(), id = this.pair?.id; d.pairs = d.pairs.filter(p => p.id !== id); this.put(d); this.pair = null; this.bc.postMessage({ t: 'pair', id, from: this.uid }); this.emit('pair', null); }
+  async loadPair() { this.all = this.db().pairs.filter(p => p.a === this.uid || p.b === this.uid).reverse(); this.emit('rooms', this.all); this.verified = true; this.pair = this.all.find(p => p.id === this.want) || null; this.emit('pair', this.pair); return this.pair; }
+  take(p) { this.want = p.id; this.verified = true; this.pair = p; this.all = [...(this.all || []).filter(x => x.id !== p.id), p]; this.emit('pair', p); return p; }
+  async createPair(name) { const d = this.db(), p = { id: String(Date.now()), code: (Math.random().toString(16) + '000000').slice(2, 8).toUpperCase(), a: this.uid, a_name: name, b: null, b_name: null, pet: null, pet_at: null, created_at: new Date().toISOString() }; d.pairs.push(p); this.put(d); return this.take(p); }
+  async joinPair(code, name) { const d = this.db(), p = d.pairs.find(x => x.code === code.trim().toUpperCase()); if (!p) throw new Error('not_found'); if (p.a === this.uid) throw new Error('own_code'); if (p.b && p.b !== this.uid) throw new Error('full'); p.b = this.uid; p.b_name = name; this.put(d); this.bc.postMessage({ t: 'pair', row: p, from: this.uid }); return this.take(p); }
+  async leavePair() { const d = this.db(), id = this.pair?.id; d.pairs = d.pairs.filter(p => p.id !== id); this.put(d); this.pair = null; this.want = null; this.all = (this.all || []).filter(p => p.id !== id); this.bc.postMessage({ t: 'pair', id, from: this.uid }); this.emit('pair', null); }
+  async unreadIn(id, since) { return this.db().msgs.filter(m => m.pair_id === id && m.sender !== this.uid && m.kind !== 'act' && Date.parse(m.created_at) > (since || 0)).length; }
+  async upload(blob, ext) { const path = `${this.pair.id}/${this.uid}/${Date.now().toString(36)}.${ext}`; await (await caches.open('birga-test-media')).put('/media/' + path, new Response(blob, { headers: { 'content-type': blob.type } })); return path; }
+  async mediaUrl(path) { const r = await (await caches.open('birga-test-media')).match('/media/' + path); if (!r) throw new Error('media'); return URL.createObjectURL(await r.blob()); }
   async history() { return this.db().msgs.filter(m => m.pair_id === this.pair?.id && !isWidget(m)).slice(-80); }
   async widgets() { return this.db().msgs.filter(m => m.pair_id === this.pair?.id && isWidget(m)).slice(-400); }
   async send(kind, body) { if (!this.pair?.b) return; const d = this.db(); const row = { id: Date.now() + Math.random(), pair_id: this.pair.id, sender: this.uid, kind, body: String(body).slice(0, 500), created_at: new Date().toISOString() }; d.msgs.push(row); this.put(d); this.bc.postMessage({ t: 'msg', row, from: this.uid }); this.emit(isWidget(row) ? 'widget' : 'message', row); }

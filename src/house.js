@@ -1,9 +1,11 @@
 // BIRGA — the shared home: four full-screen rooms and a garden.
 // home: walk around, play · kitchen: feeding at the table · bath: rub with soap · bed: tuck in · garden: three pots
-import { Pet } from './pet.js?v=6';
-import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=6';
-import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=6';
-import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt, gardenArt } from './art.js?v=6';
+import { Pet, ACTION_NAMES } from './pet.js?v=7';
+import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=7';
+import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=7';
+import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=7';
+import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=7';
+import { Talk } from './talk.js?v=7';
 
 const NS = 'http://www.w3.org/2000/svg', FX = n => `assets/fx/${n}.webp`, INK = '#5b3420';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -11,18 +13,18 @@ const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math
 const HABIT = { cat: 'groom', bunny: 'hop', panda: 'stretch', puppy: 'sniff', bear: 'stretch', fox: 'lookAround', koala: 'yawn', chick: 'chirp' };
 const ROOM_OF = { feed: 'kitchen', bath: 'bath', wc: 'bath', sleep: 'bed', play: 'home' };
 // vb: least height shown and the y kept in the middle; p: where the pet is and its size
-const VIEW = { home: [640, 420], bed: [640, 420], garden: [640, 430], kitchen: [400, 236], bath: [640, 392] };
-const PET = { home: [180, 612, 0.29], kitchen: [200, 318, 0.5], bath: [200, 462, 0.5], bed: [285, 648, 0.29], garden: [110, 560, 0.27] };
+const VIEW = { home: [640, 420], bed: [640, 420], garden: [640, 470], kitchen: [400, 236], bath: [640, 392] };
+const PET = { home: [180, 612, 0.29], kitchen: [200, 318, 0.5], bath: [200, 462, 0.5], bed: [285, 648, 0.29], garden: [140, 482, 0.24] };
 const BED_AT = [150, 524, 0.36], SCRUB = 26;
 
 const TXT = {
-  uz: { our: 'Bizning uy', home: 'Mehmonxona', kitchen: 'Oshxona', bath: 'Hammom', bed: 'Yotoqxona', garden: 'Bog‘', shop: 'Do‘kon', wear: 'Kiyim', furn: 'Mebel', games: 'Tanga', photo: 'Surat', chat: 'Chat', gift: 'Sovg‘a', exit: 'Biz', full: 'To‘yganman!', clean: 'Men toza!', nowc: 'Hozir kerak emas', b_wc: 'Hojatxonaga boray!', rub: 'Sovunni ushlab, jonivorga surting', sleep: 'Uxlatish', wake: 'Uyg‘otish', feedIt: 'Ovqat berish', bedIt: 'Uxlatish', later: 'Keyinroq', gone: '{n} uxlayapti', goSee: 'Yoniga borish', got: 'Olish', reward: '{n} uchun yangi sovg‘alar!', today: 'Bugun', me: 'Siz', invite: 'Taklif', ball: 'Koptok', hug: 'Erkalash', dance: 'Raqs', tickle: 'Qitiqlash', cm: 'sm', g: 'g' },
-  ru: { our: 'Наш дом', home: 'Гостиная', kitchen: 'Кухня', bath: 'Ванная', bed: 'Спальня', garden: 'Сад', shop: 'Магазин', wear: 'Одежда', furn: 'Мебель', games: 'Монеты', photo: 'Фото', chat: 'Чат', gift: 'Подарок', exit: 'Мы', full: 'Я наелся!', clean: 'Я чистый!', nowc: 'Пока не нужно', b_wc: 'Мне надо в туалет!', rub: 'Возьмите мыло и потрите питомца', sleep: 'Уложить', wake: 'Разбудить', feedIt: 'Покормить', bedIt: 'Уложить спать', later: 'Позже', gone: '{n} спит', goSee: 'Подойти', got: 'Забрать', reward: 'Новые подарки для {n}!', today: 'Сегодня', me: 'Вы', invite: 'Позвать', ball: 'Мяч', hug: 'Обнять', dance: 'Танец', tickle: 'Щекотать', cm: 'см', g: 'г' },
-  en: { our: 'Our home', home: 'Living room', kitchen: 'Kitchen', bath: 'Bathroom', bed: 'Bedroom', garden: 'Garden', shop: 'Shop', wear: 'Outfit', furn: 'Furniture', games: 'Coins', photo: 'Photo', chat: 'Chat', gift: 'Gift', exit: 'Us', full: 'I’m full!', clean: 'I’m clean!', nowc: 'Not right now', b_wc: 'I need to potty!', rub: 'Hold the soap and rub your pet', sleep: 'Tuck in', wake: 'Wake up', feedIt: 'Feed the pet', bedIt: 'Tuck in', later: 'Later', gone: '{n} is asleep', goSee: 'Go there', got: 'Collect', reward: 'New gifts for {n}!', today: 'Today', me: 'You', invite: 'Invite', ball: 'Ball', hug: 'Cuddle', dance: 'Dance', tickle: 'Tickle', cm: 'cm', g: 'g' },
+  uz: { our: 'Bizning uy', home: 'Mehmonxona', kitchen: 'Oshxona', bath: 'Hammom', bed: 'Yotoqxona', garden: 'Bog‘', shop: 'Do‘kon', wear: 'Kiyim', furn: 'Mebel', games: 'Tanga', photo: 'Surat', chat: 'Chat', gift: 'Sovg‘a', exit: 'Biz', full: 'To‘yganman!', clean: 'Men toza!', nowc: 'Hozir kerak emas', b_wc: 'Hojatxonaga boray!', rub: 'Sovunni ushlab, jonivorga surting', sleep: 'Uxlatish', wake: 'Uyg‘otish', feedIt: 'Ovqat berish', bedIt: 'Uxlatish', later: 'Keyinroq', gone: '{n} uxlayapti', goSee: 'Yoniga borish', rooms: 'Xonalar', talk: 'Suhbat', waterAll: 'Sug‘orish', got: 'Olish', reward: '{n} uchun yangi sovg‘alar!', today: 'Bugun', me: 'Siz', invite: 'Taklif', ball: 'Koptok', hug: 'Erkalash', dance: 'Raqs', tickle: 'Qitiqlash', cm: 'sm', g: 'g' },
+  ru: { our: 'Наш дом', home: 'Гостиная', kitchen: 'Кухня', bath: 'Ванная', bed: 'Спальня', garden: 'Сад', shop: 'Магазин', wear: 'Одежда', furn: 'Мебель', games: 'Монеты', photo: 'Фото', chat: 'Чат', gift: 'Подарок', exit: 'Мы', full: 'Я наелся!', clean: 'Я чистый!', nowc: 'Пока не нужно', b_wc: 'Мне надо в туалет!', rub: 'Возьмите мыло и потрите питомца', sleep: 'Уложить', wake: 'Разбудить', feedIt: 'Покормить', bedIt: 'Уложить спать', later: 'Позже', gone: '{n} спит', goSee: 'Подойти', rooms: 'Комнаты', talk: 'Болтать', waterAll: 'Полить всё', got: 'Забрать', reward: 'Новые подарки для {n}!', today: 'Сегодня', me: 'Вы', invite: 'Позвать', ball: 'Мяч', hug: 'Обнять', dance: 'Танец', tickle: 'Щекотать', cm: 'см', g: 'г' },
+  en: { our: 'Our home', home: 'Living room', kitchen: 'Kitchen', bath: 'Bathroom', bed: 'Bedroom', garden: 'Garden', shop: 'Shop', wear: 'Outfit', furn: 'Furniture', games: 'Coins', photo: 'Photo', chat: 'Chat', gift: 'Gift', exit: 'Us', full: 'I’m full!', clean: 'I’m clean!', nowc: 'Not right now', b_wc: 'I need to potty!', rub: 'Hold the soap and rub your pet', sleep: 'Tuck in', wake: 'Wake up', feedIt: 'Feed the pet', bedIt: 'Tuck in', later: 'Later', gone: '{n} is asleep', goSee: 'Go there', rooms: 'Rooms', talk: 'Talk', waterAll: 'Water all', got: 'Collect', reward: 'New gifts for {n}!', today: 'Today', me: 'You', invite: 'Invite', ball: 'Ball', hug: 'Cuddle', dance: 'Dance', tickle: 'Tickle', cm: 'cm', g: 'g' },
 };
 const NAV = [['home', 'living'], ['kitchen', 'dining'], ['bath', 'bath'], ['bed', 'bed']];
 const RAIL = ['shop', 'wear', 'furn', 'games', 'photo', 'chat'];
-const PLAY = [['ball', 'ball'], ['hug', 'heart'], ['tickle', 'e1f602'], ['dance', 'notes']];
+const PLAY = [['talk', 'chat'], ['ball', 'ball'], ['hug', 'heart'], ['tickle', 'e1f602'], ['dance', 'notes']];
 
 export class House {
   constructor(ctx) {
@@ -33,7 +35,7 @@ export class House {
     // drag sideways to look around the room; a short press is a tap
     let p0 = null;
     this.svg.addEventListener('pointerdown', e => { p0 = { x: e.clientX, pan: this.pan, moved: false }; });
-    this.svg.addEventListener('pointermove', e => { if (!p0 || !this.wide()) return; const d = e.clientX - p0.x; if (Math.abs(d) > 8) p0.moved = true; if (p0.moved) { this.pan = clamp(p0.pan - d * this.unit, -92, 92); this.fit(true); } });
+    this.svg.addEventListener('pointermove', e => { if (!p0 || !this.wide()) return; const d = e.clientX - p0.x; if (Math.abs(d) > 8) p0.moved = true; if (p0.moved) { const m = this.room === 'garden' ? 150 : 92; this.pan = clamp(p0.pan - d * this.unit, -m, m); this.fit(true); } });
     window.addEventListener('pointerup', () => { if (p0) { this.dragged = p0.moved; p0 = null; } });
     this.svg.addEventListener('click', e => { if (this.dragged) { this.dragged = false; return; } this.tap(e); });
     // never swap a button out from under a finger: a refresh waits until the press ends
@@ -42,12 +44,12 @@ export class House {
   }
   get S() { return this.c.S; }
   t(k) { return (TXT[this.S.lang] || TXT.uz)[k] ?? TXT.uz[k] ?? k; }
-  wide() { return ['home', 'bed'].includes(this.room); }
+  wide() { return ['home', 'bed', 'garden'].includes(this.room); }
   hour() { return this.c.hour(); }
   show(cat) { this.open = true; this.el.classList.add('on'); this.go(cat ? ROOM_OF[cat] || cat : this.S.sleeping ? 'bed' : 'home', true); }
-  hide() { this.open = false; this.token = null; this.busy = false; this.el.classList.remove('on'); this.setTv(false); this.pet?.destroy(); this.pet = null; }
+  hide() { this.talk?.hide(); this.open = false; this.token = null; this.busy = false; this.el.classList.remove('on'); this.setTv(false); this.pet?.destroy(); this.pet = null; }
   go(room, force) {
-    if (room === this.room && !force) return; this.token = {}; this.busy = false; this.room = room; this.pan = 0; this.bubble = null; this.prompt = null; this.foam = []; this.nextSay = performance.now() + 700; this.want = null;
+    if (room === this.room && !force) return; this.talk?.hide(); this.token = {}; this.busy = false; this.room = room; this.pan = 0; this.bubble = null; this.prompt = null; this.foam = []; this.nextSay = performance.now() + 700; this.want = null;
     this.el.dataset.room = room; this.build(); this.render();
     if (room === 'bath' && !this.S.sleeping && this.S.needs.hygiene < 70) this.hand = true;
   }
@@ -61,7 +63,7 @@ export class House {
     const wall = F.wall ? wallPattern('hwp', ...F.wall.split('|')) : '', base = `<defs>${wall}${F.floor ? floorPattern('hfl', F.floor) : ''}</defs><rect x="-300" y="-500" width="1000" height="905" fill="url(#hwp)"/><rect x="-300" y="402" width="1000" height="900" fill="url(#hfl)"/><rect x="-300" y="392" width="1000" height="13" fill="#fff8ec"/>`;
     const soft = `<style>.soft [stroke="#4a2c22"]{stroke:#9a6440;stroke-width:2.4px}</style>`; let back = '', front = '';
     if (r === 'home') {
-      back = base + livingWall(sky, night) + `<g class="soft">${it('home', 'decor') ? piece(it('home', 'decor'), 268, 236, 54) : ''}</g><g class="sign"></g>` + rugArt(180, 606, 132, 66, G.rug || '#ff9ab8') +
+      back = base + livingWall(sky, night) + `<g class="soft">${it('home', 'decor') ? piece(it('home', 'decor'), 268, 236, 54) : ''}</g><g class="sign"></g>` + this.cosy(night) + rugArt(180, 606, 132, 66, G.rug || '#ff9ab8') +
         `<g class="soft">${it('home', 'sofa') ? piece(it('home', 'sofa'), 88, 314, 176) : ''}<g data-hot="tv" style="cursor:pointer"><path d="M286 426 h92 v48 q0 6 -6 6 h-80 q-6 0 -6 -6z" fill="#e2a870"/><path d="M294 434 h36 v36 h-36z M334 434 h36 v36 h-36z" fill="#f0c08c"/><circle cx="325" cy="452" r="3" fill="#a86f42"/><circle cx="339" cy="452" r="3" fill="#a86f42"/>${piece(it('home', 'tv')?.draw ? it('home', 'tv') : { draw: 'tv', c: '#ffb35c' }, 288, 340, 88)}<svg x="300.5" y="367.5" width="48" height="39" viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice"><g class="htv"></g></svg></g>${it('home', 'toy') ? `<g data-hot="toy" style="cursor:pointer">${piece(it('home', 'toy'), 2, 440, 66)}</g>` : ''}</g>`;
       front = `<g class="soft">${it('home', 'plant') ? piece(it('home', 'plant'), 374, 556, 104) : ''}</g>`;
     } else if (r === 'bed') {
@@ -70,38 +72,48 @@ export class House {
       front = `<g class="bedf" data-hot="bed" style="cursor:pointer">${b[1]}</g>`;
     } else if (r === 'kitchen') { back = diningBack(F, wall); front = diningFront(F); }
     else if (r === 'bath') { back = bathBack(F, wall) + tubBack(F.tub); front = tubFront(F.tub); }
-    else back = gardenArt(sky, night, piece(it('garden', 'tree') || { draw: 'tree', c: '#7fce78' }, 196, 214, 214), F.fence || '#ffffff');
+    else { back = gardenScene(this.S, sky, night, piece(it('garden', 'tree') || { draw: 'tree', c: '#7fce78' }, -184, 330, 204), F.fence || '#ffffff'); front = `<g class="beds">${this.beds()}</g>`; }
     this.svg.innerHTML = `${soft}<g class="bk">${back}</g><g class="pl"></g><g class="fr">${front}</g><g class="foam"></g><g class="hfx"></g><rect class="hnight" x="-300" y="-600" width="1000" height="1900" fill="#1b2050" opacity="0" pointer-events="none"/>`;
     this.layer = this.svg.querySelector('.pl'); this.fx = this.svg.querySelector('.hfx'); this.ps = [];
     if (r === 'home') { this.tv = new TvRender(this.svg.querySelector('.htv'), this.c.tvInfo); this.setTv(this.tvOn); this.sign(); }
     this.hidePet(false); this.pet?.destroy(); const S = this.S, p = new Pet(ANIMALS.find(a => a.id === S.animal) || ANIMALS[0], this.layer), P = PET[r]; this.pet = p;
-    [p.x, p.y] = old || P; p.s = P[2]; p.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...S.outfit }, WARDROBE.find(w => w.slot === 'shirt').items); p.mood = S.mood; p.root.dataset.hot = 'pet'; p.root.style.cursor = 'pointer'; p.wait = 1.5;
+    [p.x, p.y] = old || P; p.s = P[2]; p.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...S.outfit }, WARDROBE.find(w => w.slot === 'shirt').items); p.mood = S.mood; p.root.dataset.hot = 'pet'; p.root.style.cursor = 'pointer'; p.wait = 1.5;
     p.on('fx', k => { if (['hearts', 'yum'].includes(k)) this.emit('heart', p.x, this.headY(), 5); if (k === 'confetti' || k === 'stars') this.emit('star', p.x, this.headY(), 6); }); p.on('sound', () => {});
     this.outfitRef = this.c.pet()?.outfit; this.sig = this.signature(); if (r === 'kitchen') this.cutlery();
     if (S.sleeping) { if (r === 'bed') this.toBed(); else this.hidePet(true); }
     this.night(); this.fw = 0; this.fit();
+  }
+  beds() { const S = this.S; return BEDS.map((_, i) => i > S.beds ? '' : gardenBed(i, S.plots[i], i < S.beds, BED_PRICE[i])).join(''); }
+  gardenDirty() { if (this.open && this.room === 'garden') { const g = this.svg.querySelector('.beds'); if (g) g.innerHTML = this.beds(); } this.render(); }
+  cosy(night) { // fairy lights, a floor lamp, books: small things that make the living room lived in
+    const L = ['#ffd36b', '#ff9ab8', '#8fd3ff', '#a9e6b0'];
+    return `<path d="M-120 96 q80 46 160 0 M260 96 q80 46 160 0 t160 0" fill="none" stroke="#a5714a" stroke-width="2.5"/>${[-96, -64, -32, 0, 24, 276, 304, 336, 368, 396, 440, 470].map((x, i) => { const u = x < 100 ? (x + 120) / 160 : ((x - 260) % 160) / 160; return `<circle cx="${x}" cy="${(98 + 46 * 2 * u * (1 - u)).toFixed(0)}" r="5.5" fill="${L[i % 4]}"/>${night ? `<circle cx="${x}" cy="${(98 + 46 * 2 * u * (1 - u)).toFixed(0)}" r="13" fill="${L[i % 4]}" opacity=".3"/>` : ''}`; }).join('')}
+      <g><path d="M70 482 v-140" stroke="#c98f5e" stroke-width="6" stroke-linecap="round"/><ellipse cx="70" cy="484" rx="20" ry="6" fill="#c98f5e"/><path d="M46 344 l12 -42 h24 l12 42z" fill="#ffe9a8"/><circle cx="70" cy="330" r="${night ? 74 : 44}" fill="#fff0a8" opacity="${night ? 0.3 : 0.16}"/></g>
+      ${night ? '' : '<path d="M-60 402 L58 402 L150 640 L-10 640z" fill="#fff" opacity=".13"/>'}`;
   }
   cutlery() { // paws holding a fork and a knife over the table edge
     const c = this.pet.cfg.limbs || this.pet.cfg.fur, g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'cut'); const st = `stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
     g.innerHTML = `<g transform="translate(112 250) rotate(-16)" ${st}><path d="M0 0 v-46 M-9 -66 v12 q0 9 9 9 t9 -9 v-12 M0 -66 v18" fill="none" stroke-width="9"/><path d="M0 0 v-46 M-9 -66 v12 q0 9 9 9 t9 -9 v-12 M0 -66 v18" fill="none" stroke="#e9eef2" stroke-width="4"/><ellipse cy="-6" rx="17" ry="15" fill="${c}"/></g><g transform="translate(288 250) rotate(16)" ${st}><path d="M-5 -20 v-46 q14 4 14 26 v20z" fill="#e9eef2"/><ellipse cy="-6" rx="17" ry="15" fill="${c}"/></g>`;
     this.svg.querySelector('.fr').appendChild(g);
   }
-  face(svg, animal, outfit) { const p = new Pet(ANIMALS.find(a => a.id === animal) || ANIMALS[0], svg); p.x = p.y = 0; p.s = 1; p.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...outfit }, WARDROBE.find(w => w.slot === 'shirt').items); p.update(0); }
+  face(svg, animal, outfit) { const p = new Pet(ANIMALS.find(a => a.id === animal) || ANIMALS[0], svg); p.x = p.y = 0; p.s = 1; p.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...outfit }, WARDROBE.find(w => w.slot === 'shirt').items); p.update(0); }
   sign() { // the board on the wall: both players, the pet and its level
     const g = this.svg.querySelector('.sign'); if (!g) return; const hub = this.c.hub(), P = hub.paired(), L = this.c.level(), w = 164, x = 180 - w / 2, y = 132;
     const f = (cx, k) => `<circle cx="${cx}" cy="${y}" r="21" fill="#fff"/><circle cx="${cx}" cy="${y}" r="18" fill="${k === 'me' ? '#ffd9e4' : '#d5e8ff'}"/>` + (k === 'pt' && !P ? `<path d="M${cx - 8} ${y} h16 M${cx} ${y - 8} v16" stroke="#5a8fd0" stroke-width="5" stroke-linecap="round"/>` : `<svg data-f="${k}" x="${cx - 18}" y="${y - 19}" width="36" height="36" viewBox="-190 -500 380 380"></svg>`) + (k === 'pt' && this.c.online() ? `<circle cx="${cx + 15}" cy="${y + 14}" r="5.5" fill="#3fc95f" stroke="#fff" stroke-width="2.5"/>` : '');
-    g.innerHTML = `<g data-hot="sign" style="cursor:pointer"><path d="M${x + 24} ${y} L180 ${y - 74} L${x + w - 24} ${y}" fill="none" stroke="#a5714a" stroke-width="3"/><circle cx="180" cy="${y - 74}" r="5" fill="#a5714a"/><rect x="${x}" y="${y}" width="${w}" height="112" rx="16" fill="#c9845a"/><rect x="${x + 6}" y="${y + 6}" width="${w - 12}" height="100" rx="11" fill="#fff3d9"/><text x="180" y="${y + 41}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="16" fill="${INK}">${esc(this.t('our'))}</text><svg data-f="pet" x="${x + 14}" y="${y + 47}" width="50" height="50" viewBox="-190 -500 380 380"></svg><text x="${x + 72}" y="${y + 66}" font-family="Nunito,sans-serif" font-weight="900" font-size="14" fill="${INK}">${esc((this.S.petName || '').slice(0, 9))}</text><text x="${x + 72}" y="${y + 87}" font-family="Nunito,sans-serif" font-weight="900" font-size="12" fill="#c25a2a">Lv${L.n}</text><rect x="${x + 98}" y="${y + 77}" width="52" height="11" rx="5.5" fill="#efd6b5"/><rect x="${x + 98}" y="${y + 77}" width="${Math.max(6, 52 * L.k)}" height="11" rx="5.5" fill="#ff9f43"/>${f(157, 'me')}${f(203, 'pt')}</g>`;
+    g.innerHTML = `<g data-hot="sign" style="cursor:pointer"><path d="M${x + 24} ${y} L180 ${y - 74} L${x + w - 24} ${y}" fill="none" stroke="#a5714a" stroke-width="3"/><circle cx="180" cy="${y - 74}" r="5" fill="#a5714a"/><rect x="${x}" y="${y}" width="${w}" height="112" rx="16" fill="#c9845a"/><rect x="${x + 6}" y="${y + 6}" width="${w - 12}" height="100" rx="11" fill="#fff3d9"/><text x="180" y="${y + 41}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="16" fill="${INK}">${esc((this.c.rooms()?.title() || this.t('our')).slice(0, 16))}</text><svg data-f="pet" x="${x + 14}" y="${y + 47}" width="50" height="50" viewBox="-190 -500 380 380"></svg><text x="${x + 72}" y="${y + 66}" font-family="Nunito,sans-serif" font-weight="900" font-size="14" fill="${INK}">${esc((this.S.petName || '').slice(0, 9))}</text><text x="${x + 72}" y="${y + 87}" font-family="Nunito,sans-serif" font-weight="900" font-size="12" fill="#c25a2a">Lv${L.n}</text><rect x="${x + 98}" y="${y + 77}" width="52" height="11" rx="5.5" fill="#efd6b5"/><rect x="${x + 98}" y="${y + 77}" width="${Math.max(6, 52 * L.k)}" height="11" rx="5.5" fill="#ff9f43"/>${f(157, 'me')}${f(203, 'pt')}</g>`;
     this.face(g.querySelector('[data-f=pet]'), this.S.animal); this.face(g.querySelector('[data-f=me]'), hub.me.av); const q = g.querySelector('[data-f=pt]'); if (q) this.face(q, hub.pt.av);
     this.signSig = this.sigOfSign();
   }
-  sigOfSign() { const L = this.c.level(); return [L.n, Math.round(L.k * 26), this.c.online(), this.S.petName, this.S.lang].join(); }
+  sigOfSign() { const L = this.c.level(); return [L.n, Math.round(L.k * 26), this.c.online(), this.S.petName, this.S.lang, this.c.rooms()?.title()].join(); }
   signature() { const h = this.c.hub(); return [this.S.animal, h.me.av, h.paired() ? h.pt.av : ''].join(); }
   setTv(on) { this.tvOn = on; if (this.room !== 'home' || !this.tv) return; if (on) this.tv.set(TV_CHANNELS[this.ch % TV_CHANNELS.length]); else { this.tv.set(null); this.tv.g.innerHTML = '<rect width="160" height="120" fill="#26343f"/><path d="M0 0 h60 l-40 120 h-20z" fill="#fff" opacity=".12"/>'; } }
   night() { const h = this.hour(); this.svg.querySelector('.hnight')?.setAttribute('opacity', this.S.sleeping && this.room !== 'garden' ? (this.room === 'bed' ? 0.3 : 0.12) : ['kitchen', 'bath'].includes(this.room) ? 0 : h < 6 || h >= 21 ? 0.1 : 0); }
   fit(force) {
-    const w = this.svg.clientWidth, h = this.svg.clientHeight; if (!w || (!force && this.fw === w && this.fh === h)) return; this.fw = w; this.fh = h;
-    let [min, mid] = VIEW[this.room], vw = 400, vh = 400 * h / w; if (vh < min) { vw *= min / vh; vh = min; if (min === 640 && this.room !== 'bath') mid += 34; } this.unit = vw / w;
-    this.svg.setAttribute('viewBox', `${200 - vw / 2 + this.pan} ${mid - vh / 2} ${vw} ${vh}`);
+    // while outfits are tried on, the camera moves so that the pet stands above the panel
+    const w = this.svg.clientWidth, h = this.svg.clientHeight, wear = !!document.querySelector('#sheet.on #card[data-w]') && !this.pet?.inBed; if (!w || (!force && this.fw === w && this.fh === h && this.fwear === wear)) return; this.fw = w; this.fh = h; this.fwear = wear;
+    let [min, mid] = this.talk?.open ? [400, 505] : VIEW[this.room], vw = 400, vh = 400 * h / w, pan = this.pan; if (vh < min) { vw *= min / vh; vh = min; if (min === 640 && this.room !== 'bath') mid += 34; } this.unit = vw / w;
+    if (wear && this.pet) { vw *= 0.8; vh *= 0.8; mid = this.pet.y + vh * 0.08; pan = this.pet.x - 200; }
+    this.svg.setAttribute('viewBox', `${200 - vw / 2 + pan} ${mid - vh / 2} ${vw} ${vh}`);
   }
 
   // ---- buttons ----
@@ -125,7 +137,7 @@ export class House {
     if (!this.open) return; if (this.down) { this.late = true; return; }
     const S = this.S, t = k => this.t(k), r = this.room, close = r === 'kitchen' || r === 'bath', un = this.c.hub().c.unread(), P = this.c.hub().paired(), care = this.careToday();
     const sc = this.ui.querySelector('.fshelf')?.scrollTop || 0, away = S.sleeping && r !== 'bed';
-    const chip = `<div class="hl"><button class="hcoin" data-x="coins"><span class="coin"></span><b>${S.coins}</b></button>${close ? '' : `<button class="hgift ${this.c.giftReady() ? 'hot' : ''}" data-x="gift" aria-label="${t('gift')}">${sticker('gift')}</button>`}</div>`;
+    const chip = `<div class="hl"><button class="hcoin" data-x="coins"><span class="coin"></span><b>${S.coins}</b></button><button class="hcoin hgem" data-x="gems"><img class="gem" src="${FX('gem')}" alt=""><b>${this.c.gems()}</b></button>${close ? '' : `<button class="hgift" data-x="rooms" aria-label="${t('rooms')}">${sticker('rooms')}${this.c.rooms()?.total() ? `<span class="badge">${this.c.rooms().total()}</span>` : ''}</button><button class="hgift ${this.c.giftReady() ? 'hot' : ''}" data-x="gift" aria-label="${t('gift')}">${sticker('gift')}</button>`}</div>`;
     const alert = k => { if (S.sleeping) return k === 'bed' ? `<em class="al"><img src="${FX('zzz')}" alt=""></em>` : ''; return k !== r && this.val(k) < 45 ? `<em class="al"><svg data-face viewBox="-190 -500 380 380"></svg><u>!</u></em>` : ''; };
     let html = chip;
     if (close) html += `<button class="hx" data-x="close" aria-label="${t('home')}">${this.c.icon('x')}</button>`;
@@ -135,18 +147,20 @@ export class House {
     else if (r === 'home') html += `<div class="hplay">${PLAY.map(([k, im]) => `<button data-p="${k}" aria-label="${t(k)}"><img src="${FX(im)}" alt=""><b>${t(k)}</b></button>`).join('')}</div>`;
     if (r === 'home' && P) html += `<div class="hcare">${t('today')}: ${t('me')} <b>${care.me}</b> · ${esc(this.c.partnerName())} <b>${care.pt}</b></div>`;
     if (r === 'bed') html += `<div class="hask one"><button data-b="${S.sleeping ? 'wake' : 'sleep'}">${t(S.sleeping ? 'wake' : 'sleep')}</button></div>`;
-    if (r === 'garden') html += `<div class="hgarden">${this.c.hub().gardenCard()}</div>`;
+    if (r === 'garden' && S.plots.some((p, i) => i < S.beds && p.kind && p.needsWater)) html += `<div class="hplay"><button data-w="1"><img src="${FX('shower')}" alt=""><b>${t('waterAll')}</b></button></div>`;
     if (r === 'kitchen') html += `<div class="fshelf">${this.shelf()}</div>`;
     if (r === 'bath' && !away) html += this.prompt ? `<div class="hask"><button data-r="${this.prompt}">${t(this.prompt === 'bed' ? 'bedIt' : 'feedIt')}</button><button class="lt" data-x="close">${t('later')}</button></div>` : `<div class="btray"><div class="sdish"></div><button class="hsoap ${this.hand ? 'hand' : ''}" aria-label="${t('rub')}">${soapSvg}</button><p>${t('rub')}</p></div>`;
     this.ui.innerHTML = html; const sh = this.ui.querySelector('.fshelf'); if (sh) sh.scrollTop = sc;
     this.ui.querySelectorAll('[data-face]').forEach(s => this.face(s, S.animal));
     const on = (q, f) => this.ui.querySelectorAll(q).forEach(b => b.onclick = () => { this.c.sound.unlock?.(); this.c.sound.play('click'); this.c.haptic('light'); this.down = false; f(b); });
-    on('[data-r]', b => this.go(b.dataset.r)); on('[data-x]', b => this.menu(b.dataset.x)); on('[data-f]', b => this.run(() => this.feed(b.dataset.f, b))); on('[data-p]', b => this.run(() => this.fun(b.dataset.p)));
-    on('[data-b]', b => this.bedTap()); on('[data-pot]', b => { this.c.hub().pot(+b.dataset.pot); this.pet?.play('happyTap'); this.render(); });
+    on('[data-r]', b => this.go(b.dataset.r)); on('[data-x]', b => this.menu(b.dataset.x)); on('[data-f]', b => this.run(() => this.feed(b.dataset.f, b))); on('[data-p]', b => b.dataset.p === 'talk' ? this.startTalk() : this.run(() => this.fun(b.dataset.p)));
+    on('[data-b]', () => this.bedTap()); on('[data-w]', () => { S.plots.forEach((p, i) => { if (i < S.beds && p.kind && p.needsWater) { this.c.water(i); this.splash(i); } }); this.pet?.play('happyTap'); this.gardenDirty(); });
     const soap = this.ui.querySelector('.hsoap'); if (soap) this.soapDrag(soap);
     if (this.signSig !== this.sigOfSign()) this.sign(); this.panelSig = this.uiSig();
   }
-  uiSig() { const S = this.S; return [S.coins, !!S.sleeping, this.c.hub().c.unread(), NAV.map(([k]) => this.val(k) < 45), S.plots.map(p => [p.kind, p.stage, p.needsWater]), this.careToday().pt, this.room === 'garden' ? Math.floor(Date.now() / 20000) : 0].join(); }
+  splash(i) { const [x, y] = BEDS[i]; this.emit('drop', x, y - 40, 7, { vy: 34, size: 17, life: 0.9 }); }
+  bed(i) { const S = this.S, p = S.plots[i], ripe = p.stage >= 6, dry = p.kind && p.needsWater && !ripe; this.c.plotTap(i); if (dry) this.splash(i); if (ripe) { this.emit('sparkle', BEDS[i][0], BEDS[i][1] - 40, 10); this.pet?.play('celebrate'); } this.gardenDirty(); }
+  uiSig() { const S = this.S; return [S.coins, this.c.gems(), this.c.rooms()?.total(), !!S.sleeping, this.c.hub().c.unread(), NAV.map(([k]) => this.val(k) < 45), S.plots.map(p => [p.kind, p.stage, p.needsWater]), this.careToday().pt, S.beds].join(); }
   menu(x) {
     if (x === 'close') return this.go('home'); if (x === 'rail') { this.rail = !this.rail; return this.render(); }
     if (x === 'exit') return this.c.hub().c.goHub(); if (x === 'chat') return this.c.hub().c.goChat();
@@ -221,6 +235,15 @@ export class House {
   }
   toggleTv() { if (this.tvOn) { this.ch++; if (this.ch % TV_CHANNELS.length === 0) { this.setTv(false); return; } } this.setTv(true); this.c.sound.play('tab'); this.c.toast(this.c.t('ch_' + TV_CHANNELS[this.ch % TV_CHANNELS.length])); }
 
+  // ---- talking ----
+  startTalk() {
+    if (this.busy || this.S.sleeping || this.room !== 'home') return; const c = this.c;
+    this.talk ||= new Talk({ root: this.el, icon: c.icon, sound: c.sound, save: c.save, t: c.t, get S() { return c.S; }, hour: () => this.hour(), me: () => c.S.myName || c.S.tgName || '', partner: () => c.hub().paired() ? c.partnerName() : '', care: () => this.careToday().pt, fav: () => { const f = FOOD[pick(this.pet.cfg.fav)]; return (f.name[this.S.lang] || f.name.uz).toLowerCase(); },
+      speak: (text, act, calm) => this.speak(text, act, calm), tell: c.tell, win: () => c.menu('talkwin'), go: r => r === 'invite' ? c.menu('invite') : this.go(r), onHide: () => { this.el.classList.remove('talking'); this.pet?.stop('speak'); this.fw = 0; this.fit(); this.render(); } });
+    this.el.classList.add('talking'); this.pan = 0; this.pet.goal = null; this.pet.x = 200; this.pet.y = 604; this.pet.face = 1; this.bubble = null; this.talk.show(); this.fw = 0; this.fit();
+  }
+  speak(text, act, calm) { const p = this.pet; if (!p) return; clearTimeout(this.sp); const ms = calm ? 1200 : this.c.sound.babble(text, p.cfg.voice || 1) || 1200; p.play('speak'); if (act && ACTION_NAMES.includes(act)) { p.play(act); if (['reactLove', 'hug'].includes(act)) this.emit('heart', p.x, this.headY(), 6); } this.sp = setTimeout(() => p.stop('speak'), Math.max(600, ms)); }
+
   // the partner just did something on their phone
   remote(a, text) {
     if (!this.open || !this.pet) return; if (text) this.note(text);
@@ -249,22 +272,23 @@ export class House {
   say(text, ms = 2800) { if (text) this.bubble = { text, until: performance.now() + ms }; }
   emit(kind, x, y, n = 4, o = {}) {
     if (!this.fx) return; for (let i = 0; i < n && this.ps.length < 60; i++) {
-      let e; if (kind === 'bubble') { e = document.createElementNS(NS, 'g'); e.innerHTML = bubble(0, 0, rnd(6, 13), i); } else { const s = (o.size || 26) * rnd(0.8, 1.2); e = document.createElementNS(NS, 'image'); e.setAttribute('href', FX({ heart: 'heart', star: 'star', sparkle: 'sparkles', note: 'note', z: 'zzz' }[kind])); for (const [a, v] of [['width', s], ['height', s], ['x', -s / 2], ['y', -s / 2]]) e.setAttribute(a, v); }
+      let e; if (kind === 'bubble') { e = document.createElementNS(NS, 'g'); e.innerHTML = bubble(0, 0, rnd(6, 13), i); } else { const s = (o.size || 26) * rnd(0.8, 1.2); e = document.createElementNS(NS, 'image'); e.setAttribute('href', FX({ heart: 'heart', star: 'star', sparkle: 'sparkles', note: 'note', z: 'zzz', drop: 'drop' }[kind])); for (const [a, v] of [['width', s], ['height', s], ['x', -s / 2], ['y', -s / 2]]) e.setAttribute(a, v); }
       this.fx.appendChild(e); const w = 110 * (this.pet?.s || 0.3) * 1.1; this.ps.push({ e, x: x + rnd(-w, w) * (n > 1), y: y + rnd(-16, 16), vx: rnd(-14, 14) * (n > 1), vy: o.vy ?? rnd(-62, -26), t: 0, life: (o.life || 1.4) * rnd(0.8, 1.2) });
     }
   }
   tap(e) {
     const h = e.target.closest('[data-hot]')?.dataset.hot; if (!h) return; this.c.sound.unlock?.(); this.c.haptic('light');
     if (h === 'tv') return this.toggleTv(); if (h === 'mirror') return this.c.menu('wear'); if (h === 'bed') return this.bedTap(); if (h === 'wc') return this.run(() => this.potty()); if (h === 'lamp') return this.c.sound.play('click');
-    if (h === 'toy') { this.emit('heart', 36, 440, 3); return this.c.sound.play('pop'); } if (h === 'sign') return this.c.hub().paired() ? this.c.hub().c.goHub() : this.c.menu('invite');
+    if (h === 'toy') { this.emit('heart', 36, 440, 3); return this.c.sound.play('pop'); } if (h === 'sign') return this.c.hub().paired() ? this.c.menu('rooms') : this.c.menu('invite');
+    if (h.startsWith('bed') && h.length > 3) return this.bed(+h.slice(3)); if (h === 'tree' || h === 'hive') { if (this.c.gift(h)) { this.emit('sparkle', h === 'tree' ? -84 : 460, h === 'tree' ? 400 : 480, 9); this.build(); this.render(); } return; } if (h === 'pond') { this.emit('bubble', 466, 640, 7); return this.c.sound.play('splash'); }
     const p = this.pet; if (h !== 'pet' || !p || this.busy) return; if (p.inBed) return this.bedTap(); p.goal = null; p.wait = 2; p.play(pick(['happyTap', 'laugh', 'wave', 'jump'])); this.c.sound.play('happy'); this.emit('heart', p.x, this.headY(), 3);
     if (Date.now() - (this.lastPat || 0) > 1500) { this.lastPat = Date.now(); this.c.need('happy', 2); }
   }
 
   // ---- life ----
   think(p, dt) {
-    if (this.busy || p.goal || p.inBed || p.busy() || this.S.sleeping || this.foam.length || (p.wait -= dt) > 0) return; p.wait = rnd(1.5, 4.5); const close = this.room === 'kitchen' || this.room === 'bath';
-    if (!close && Math.random() < 0.55) { const [x0, x1, y0, y1] = { home: [70, 300, 560, 640], bed: [262, 330, 610, 660], garden: [60, 330, 500, 575] }[this.room]; p.goal = { x: rnd(x0, x1), y: rnd(y0, y1), speed: rnd(38, 60) }; } else p.play(pick(close ? ['lookAround', 'wave', 'happyTap', 'think'] : [HABIT[p.cfg.id] || 'groom', 'lookAround', 'wave', 'jump']));
+    if (this.busy || this.talk?.open || p.goal || p.inBed || p.busy() || this.S.sleeping || this.foam.length || (p.wait -= dt) > 0) return; p.wait = rnd(1.5, 4.5); const close = this.room === 'kitchen' || this.room === 'bath';
+    if (!close && Math.random() < 0.55) { const [x0, x1, y0, y1] = { home: [70, 300, 560, 640], bed: [262, 330, 610, 660], garden: [40, 340, 474, 488] }[this.room]; p.goal = { x: rnd(x0, x1), y: rnd(y0, y1), speed: rnd(38, 60) }; } else p.play(pick(close ? ['lookAround', 'wave', 'happyTap', 'think'] : [HABIT[p.cfg.id] || 'groom', 'lookAround', 'wave', 'jump']));
   }
   update(dt) {
     if (!this.open || !this.pet) return; const now = performance.now(), S = this.S, main = this.c.pet();
@@ -280,12 +304,12 @@ export class House {
     this.ps = this.ps.filter(q => { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; const k = q.t / q.life; if (k >= 1) { q.e.remove(); return false; } q.e.setAttribute('transform', `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)}) scale(${Math.min(1, k * 7).toFixed(2)})`); q.e.setAttribute('opacity', Math.min(1, (1 - k) * 2).toFixed(2)); return true; });
     if (p.inBed && Math.random() < dt * 0.7) this.emit('z', p.x + 50, p.y - 130, 1, { life: 2, size: 24, vy: -22 });
     if (this.tvOn && this.room === 'home') this.tv.update(dt);
-    if (now > this.nextSay) { this.nextSay = now + rnd(8000, 13000); if (!S.sleeping && !this.busy && !this.foam.length) { const N = S.needs; if (this.room === 'kitchen') { if (N.hunger < 96) { const own = Object.keys(S.fridge).filter(i => S.fridge[i] > 0 && FOOD[i]); this.want = own.length ? pick(own) : pick(p.cfg.fav); } } else this.say(S.bladder > 60 ? this.t('b_wc') : this.c.line(N.hunger < 35 ? 'hungry' : N.hygiene < 35 ? 'dirty' : N.energy < 25 ? 'sleepy' : N.happy < 35 ? 'bored' : 'hello'), 4600); } }
+    if (now > this.nextSay) { this.nextSay = now + rnd(8000, 13000); if (!S.sleeping && !this.busy && !this.foam.length && !this.talk?.open) { const N = S.needs; if (this.room === 'kitchen') { if (N.hunger < 96) { const own = Object.keys(S.fridge).filter(i => S.fridge[i] > 0 && FOOD[i]); this.want = own.length ? pick(own) : pick(p.cfg.fav); } } else this.say(S.bladder > 60 ? this.t('b_wc') : this.c.line(N.hunger < 35 ? 'hungry' : N.hygiene < 35 ? 'dirty' : N.energy < 25 ? 'sleepy' : N.happy < 35 ? 'bored' : 'hello'), 4600); } }
     this.fit(); this.drawTags(now);
-    if (now - (this.lastPanel || 0) > 500 && !this.busy && !this.foam.length && !this.auto) { this.lastPanel = now; if (this.uiSig() !== this.panelSig) this.render(); }
+    if (now - (this.lastPanel || 0) > 500 && !this.busy && !this.foam.length && !this.auto) { this.lastPanel = now; const g = this.room === 'garden' ? S.plots.map(q => [q.kind, q.stage, q.needsWater]).join() + S.beds : ''; if (g !== this.gardenSig) { this.gardenSig = g; this.gardenDirty(); } if (this.uiSig() !== this.panelSig) this.render(); }
   }
   drawTags(now) {
-    const p = this.pet, S = this.S, W = this.el.clientWidth, name = esc(S.petName || ''), out = [], at = (x, y, cls, h) => { const q = this.scr(x, y); out.push(`<div class="${cls}" style="left:${clamp(q.x, 86, W - (cls === 'hbub' && this.wide() && this.rail ? 166 : 86)).toFixed(0)}px;top:${q.y.toFixed(0)}px">${h}</div>`); }, bar = (v, c) => `<s><i style="width:${Math.round(clamp(v, 4, 100))}%;background:${c}"></i></s>`;
+    const p = this.pet, S = this.S, W = this.el.clientWidth, name = esc(S.petName || ''), out = [], at = (x, y, cls, h) => { const q = this.scr(x, y); out.push(`<div class="${cls}" style="left:${(cls === 'pot' ? q.x : clamp(q.x, 86, W - (cls === 'hbub' && this.wide() && this.rail ? 166 : 86))).toFixed(0)}px;top:${q.y.toFixed(0)}px">${h}</div>`); }, bar = (v, c) => `<s><i style="width:${Math.round(clamp(v, 4, 100))}%;background:${c}"></i></s>`;
     const visible = !this.hidden, top = p.y - (p.cfg.id === 'bunny' ? 590 : 505) * p.s;
     if (p.inBed) { const L = this.c.level(); at(150, 336, 'hbar', `<b>Lv${L.n}</b>${bar(L.k * 100, '#ff9f43')}`); at(150, 588, 'hbar', `<b>${name}</b>${bar(S.needs.energy, '#7f8cf0')}`); }
     else if (visible) {
@@ -294,6 +318,7 @@ export class House {
       if (this.bubble && now < this.bubble.until) at(p.x, top - 4, 'hbub', esc(this.bubble.text)); else if (this.room === 'kitchen' && this.want && !this.busy) at(200, top - 2, 'hbub want', `<img src="${foodImg(this.want)}" alt="">`);
       else if (!['kitchen', 'bath'].includes(this.room)) at(p.x, p.y + 27, 'hname', name);
     }
+    if (this.room === 'garden') S.plots.forEach((q, i) => { if (i >= S.beds || !q.kind) return; const [x, y] = BEDS[i], left = q.wateredAt + this.c.growMs(q) - Date.now(), m = Math.ceil(left / 60000); at(x, y + 33, 'pot', q.stage >= 6 ? '<img src="assets/fx/sparkles.webp" alt="">' : q.needsWater ? `<img src="${FX('drop')}" alt="">` : left > 0 ? (m >= 60 ? Math.ceil(m / 60) + this.c.t('hour') : m + ' ' + this.c.t('min')) : '…'); });
     const h = out.join(''); if (h !== this.tagSig) { this.tagSig = h; this.tags.innerHTML = h; }
   }
 }

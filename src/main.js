@@ -1,15 +1,18 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender, swatchSvg, drawItem } from './scene.js?v=6';
-import { Pet } from './pet.js?v=6';
-import { Sound } from './audio.js?v=6';
-import { runGame } from './games.js?v=6';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=6';
-import { NET_CONFIG } from './config.js?v=6';
-import { Chat } from './chat.js?v=6';
-import { Brain } from './brain.js?v=6';
-import { Hub } from './hub.js?v=6';
-import { House } from './house.js?v=6';
-import { FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, PLANTS, GROW_MS, T, LINES } from './data.js?v=6';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender, swatchSvg, drawItem } from './scene.js?v=7';
+import { Pet } from './pet.js?v=7';
+import { Sound } from './audio.js?v=7';
+import { runGame } from './games.js?v=7';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=7';
+import { NET_CONFIG } from './config.js?v=7';
+import { Chat } from './chat.js?v=7';
+import { Brain } from './brain.js?v=7';
+import { Hub } from './hub.js?v=7';
+import { House } from './house.js?v=7';
+import { Rooms } from './rooms.js?v=7';
+import { Pay } from './pay.js?v=7';
+import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=7';
+import { FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=7';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -65,9 +68,10 @@ const fresh = () => ({
   v: 2, created: Date.now(), lang: 'uz', animal: null, petName: '', coins: 300, xp: 0, level: 1,
   needs: { hunger: 72, happy: 80, hygiene: 70, energy: 85 }, last: Date.now(), bladder: 0,
   fridge: { apple: 3, banana: 2, milk: 2, non: 2, osh: 1, carrot: 2, cookie: 2, water: 3, icecream: 1 },
-  owned: { furn: [], wear: [] }, furn: structuredClone(DEFAULT_FURN), outfit: { hat: 'none', glasses: 'none', shirt: 'none', neck: 'none' },
+  owned: { furn: [], wear: [] }, furn: structuredClone(DEFAULT_FURN), outfit: { hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none' },
   mood: 'happy', daily: { last: 0, streak: 0 }, sleeping: null, lampOn: true,
   plots: [{ kind: null, stage: -1 }, { kind: null, stage: -1 }, { kind: null, stage: -1 }],
+  beds: 3, tree: 0, hive: 0,
   best: { catch: 0, bubble: 0, memory: 0 }, settings: { sound: true, music: true }, plates: [], fed: 0,
 });
 function normalize(s) {
@@ -78,14 +82,15 @@ function normalize(s) {
   s.plates = (s.plates || []).filter(id => FOOD[id]);
   for (const r of ROOMS) { s.furn[r] = { ...DEFAULT_FURN[r], ...(s.furn?.[r] || {}) }; for (const def of FURNITURE[r]) { const v = s.furn[r][def.slot]; const ok = def.items ? def.items.some(i => i.id === v) : def.kind === 'color' ? def.colors.includes(v) : def.kind === 'floor' ? FLOORS.some(f => f.id === v) : /\|/.test(v || ''); if (!ok) s.furn[r][def.slot] = DEFAULT_FURN[r][def.slot]; } }
   s.plots = (s.plots || []).map(p => p.kind && PLANTS.some(x => x.id === p.kind) ? p : { kind: null, stage: -1 });
-  while (s.plots.length < 3) s.plots.push({ kind: null, stage: -1 });
+  while (s.plots.length < 9) s.plots.push({ kind: null, stage: -1 });
   if (!s.look4) { s.look4 = 1; const h = s.furn.home; if (h.wall === 'paws|#7fd0c8') h.wall = DEFAULT_FURN.home.wall; if (h.rug === '#ffb347') h.rug = DEFAULT_FURN.home.rug; if (h.sofa === 'sofa-orange') h.sofa = DEFAULT_FURN.home.sofa; }
-  s.v = 2; return s;
+  s.outfit = { back: 'none', ...s.outfit }; s.v = 2; return s;
 }
 let S = normalize(store.get());
 const CLOUD = tg?.CloudStorage && tg.isVersionAtLeast?.('6.9') ? tg.CloudStorage : null;
 let cloudTimer;
-const save = () => { S.last = Date.now(); store.set(S); if (CLOUD) { clearTimeout(cloudTimer); cloudTimer = setTimeout(cloudSave, 1500); } };
+let restarting = false; // the page is about to start again in another room: nothing may write the old state back
+const save = () => { if (restarting) return; S.last = Date.now(); store.set(S); if (CLOUD) { clearTimeout(cloudTimer); cloudTimer = setTimeout(cloudSave, 1500); } };
 function cloudSave() { try { const str = JSON.stringify(S); const parts = str.match(/[\s\S]{1,4000}/g) || ['']; parts.forEach((p, i) => CLOUD.setItem('birga_' + i, p)); CLOUD.setItem('birga_n', String(parts.length)); } catch { /* cloud unavailable */ } }
 function cloudLoad() {
   return new Promise(res => {
@@ -115,7 +120,7 @@ function applyElapsed(now = Date.now()) {
 const app = $('#app'), hud = $('#hud'), stage = $('#stage');
 const sound = new Sound(); sound.sfx = S.settings.sound; sound.music = S.settings.music;
 let onbOpen = false, brain = null, falling = null;
-let net = null, chat = null, hub = null, house = null, netError = '', unreadN = 0, startCode = null;
+let net = null, chat = null, hub = null, house = null, rooms = null, pay = null, netError = '', unreadN = 0, startCode = null;
 // shared pet state: server snapshot + local deltas not yet confirmed
 const shared = { on: false, pet: null, at: 0, skew: 0, pending: {}, inflight: null, set: null, init: null, timer: 0, initTimer: 0 };
 let scene, pet, room = 'home', foods = [], dragging = null, tool = null, showerOn = false, hintTimer, bubbleTimer, idleT = 0, lastTap = [], musicOn = false, tvOn = false, previewFurn = null, cursor = null;
@@ -167,7 +172,7 @@ function makePet(animalId) {
   const cfg = { ...ANIMALS.find(a => a.id === animalId) };
   pet = new Pet(cfg, scene.petLayer);
   pet.lang = S.lang; pet.mood = S.mood;
-  pet.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...S.outfit }, WARDROBE.find(w => w.slot === 'shirt').items);
+  pet.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...S.outfit }, WARDROBE.find(w => w.slot === 'shirt').items);
   placePet(room);
   pet.on('sound', n => soundFor(n));
   pet.on('fx', k => petFx(k));
@@ -365,6 +370,9 @@ function goHub(silent) { if (!hub || hub.open) return; house?.hide(); brain?.int
 function goPet(cat) { if (!house || house.open) return; hub?.hide(); chat?.open && chat.hide(); sound.play('tab'); house.show(cat || undefined); backBtn(true); }
 const line = k => pick(LINES[k]?.[S.lang] || LINES[k]?.uz || ['']);
 function houseMenu(x) {
+  if (x === 'rooms') rooms.show();
+  if (x === 'gems') pay.show();
+  if (x === 'talkwin') { addCoins(10); addXp(4); }
   if (x === 'coins' || x === 'games') openGames();
   if (x === 'shop') openFoodShop();
   if (x === 'gift') openDaily();
@@ -379,7 +387,7 @@ function setAsleep(on) { // bedtime and waking from the house: same effects as i
   else { const min = (Date.now() - S.sleeping) / 60000; S.sleeping = null; S.lampOn = true; sharedSet({ sleeping: null, lampOn: true }); sendAct('wake', { img: FX('sun') }); if (min > 1) addXp(10); }
   save(); trackPresence();
 }
-function waterPot(i) { const p = S.plots[i]; if (!p?.needsWater) return; p.needsWater = false; p.wateredAt = Date.now(); need('happy', 2); addXp(3); sound.play('grow'); haptic('light'); save(); }
+function waterPot(i) { const p = S.plots[i]; if (!p?.needsWater) return; p.needsWater = false; p.wateredAt = Date.now(); plotSync(i); need('happy', 2); addXp(3); sound.play('grow'); haptic('light'); save(); }
 function backBtn(on) { try { on ? tg?.BackButton.show() : tg?.BackButton.hide(); } catch { /* old client */ } }
 function stopMusic() { if (musicOn) { musicOn = false; sound.stopMusic(); pet?.stop('dance'); renderTools(); } }
 
@@ -720,11 +728,28 @@ function toggleLamp(silent) {
 }
 
 // ---------- garden ----------
-function plotTap(i) { const p = S.plots[i]; if (!p.kind) return openSeeds(i); if (p.stage >= 6) return harvest(i); hint(p.needsWater ? t('needsWater') : t('growing')); }
+function plotTap(i) {
+  const p = S.plots[i], price = i >= S.beds ? BED_PRICE[S.beds] : 0;
+  if (price) { if (S.coins < price) { sound.play('error'); toast(t('notEnough')); return; } S.coins -= price; S.beds++; sound.play('buy'); toast(t('newBed')); addXp(6); save(); refreshHud(); return; }
+  if (!p.kind) return openSeeds(i); if (p.stage >= 6) return harvest(i); if (p.needsWater) return waterPot(i);
+  toast(t('growIn').replace('{n}', Math.max(1, Math.ceil((p.wateredAt + growMs(p) - Date.now()) / 60000)))); sound.play('pop');
+}
+const growMs = p => PLANTS.find(x => x.id === p.kind)?.ms || GROW_MS;
+// the garden is shared: every change of a bed travels as a hidden row, the newest one wins
+function plotSync(i) { const p = S.plots[i]; p.ut = Date.now(); if (net?.ready && net.pair?.b) net.send('act', JSON.stringify({ w: 'gp', i: 'g' + p.ut.toString(36) + i, s: i, k: p.kind || '', g: p.stage, n: p.needsWater ? 1 : 0, t: p.wateredAt || 0, u: p.ut })).catch(() => {}); }
+function plotRow(m) {
+  let e; try { e = JSON.parse(m.body); } catch { return false; } const i = e.s; if (e.w !== 'gp' || !Number.isInteger(i) || i < 0 || i > 8 || !(e.u > (S.plots[i].ut || 0)) || e.u > Date.now() + 6e5) return false;
+  if (e.k && !PLANTS.some(x => x.id === e.k)) return false; S.plots[i] = e.k ? { kind: e.k, stage: clamp(e.g | 0, 0, 6), needsWater: !!e.n, wateredAt: +e.t || 0, ut: e.u } : { kind: null, stage: -1, ut: e.u }; S.beds = Math.max(S.beds, i + 1); return true;
+}
+function gardenGift(k) { // the apple tree gives an apple every 36 minutes, the hive honey every four hours
+  const now = Date.now(); if (k === 'tree') { const n = Math.min(5, Math.floor((now - (S.tree || 0)) / (TREE_MS / 5))); if (!n) { toast(t('treeWait')); return 0; } S.tree = now; S.fridge.apple = (S.fridge.apple || 0) + n; toast(`+${n} ${nm(FOOD.apple.name)}`); }
+  else { if (now - (S.hive || 0) < HIVE_MS) { toast(t('hiveWait')); sound.play('pop'); return 0; } S.hive = now; S.fridge.honey = (S.fridge.honey || 0) + 2; toast(`+2 ${nm(FOOD.honey.name)}`); }
+  sound.play('gift'); addXp(5); save(); return 1;
+}
 function plantSeed(i, kind) {
   const def = PLANTS.find(x => x.id === kind);
   if (S.coins < def.price) { sound.play('error'); toast(t('notEnough')); return; }
-  S.coins -= def.price; S.plots[i] = { kind, stage: 0, needsWater: true, wateredAt: 0 }; save(); refreshHud();
+  S.coins -= def.price; S.plots[i] = { kind, stage: 0, needsWater: true, wateredAt: 0 }; plotSync(i); save(); refreshHud();
   scene.setPlots(S.plots); sound.play('grow'); const pp = scene.plotPos(i); scene.emit('sparkle', pp.x, pp.y, 6, { spread: 40, size: 24 }); hint(t('dragCan')); updateMeters();
 }
 function waterTick() {
@@ -735,7 +760,7 @@ function waterTick() {
 }
 function growPlots() {
   const now = Date.now(); let changed = false;
-  S.plots.forEach(p => { if (p.kind && !p.needsWater && p.stage < 6 && now - p.wateredAt >= GROW_MS) { p.stage++; p.needsWater = p.stage < 6; changed = true; if (p.stage === 6 && room === 'garden') { say('flower'); pet.play('celebrate'); } } });
+  S.plots.forEach(p => { if (p.kind && !p.needsWater && p.stage < 6 && now - p.wateredAt >= growMs(p)) { p.stage++; p.needsWater = p.stage < 6; changed = true; if (p.stage === 6 && room === 'garden') { say('flower'); pet.play('celebrate'); } } });
   if (changed) { scene.setPlots(S.plots); save(); updateMeters(); }
 }
 function harvest(i) {
@@ -743,7 +768,7 @@ function harvest(i) {
   addCoins(def.reward, scene.toScreen(pp.x, pp.y)); addXp(10);
   if (def.food) { S.fridge[def.food] = (S.fridge[def.food] || 0) + def.yield; toast(`+${def.yield} ${nm(FOOD[def.food].name)}`); }
   scene.emit('sparkle', pp.x, pp.y, 12, { spread: 50, size: 26 }); scene.emit('heart', pp.x, pp.y, 4, { size: 24 }); pet.play('celebrate');
-  S.plots[i] = { kind: null, stage: -1 }; scene.setPlots(S.plots); save(); updateMeters();
+  S.plots[i] = { kind: null, stage: -1 }; plotSync(i); scene.setPlots(S.plots); save(); updateMeters(); sound.play('gift');
 }
 
 // ---------- panels ----------
@@ -757,6 +782,7 @@ function sheet(title, body, onClose, short) {
   return card;
 }
 function closeSheet() { const sh = $('#sheet'); sh.classList.remove('on'); if (!chat?.open) backBtn(!!hub && !hub.open && !onbOpen); const c = sh._close; sh._close = null; c && c(); sound.play('click'); house?.render(); if (hub?.open) hub.render(); }
+const GEM = '<img class="gem" alt="" src="assets/fx/gem.webp">', gemTag = n => `<span class="price gm">${GEM}${n}</span>`;
 const coinTag = n => n ? `<span class="price"><span class="coin"></span>${n}</span>` : `<span class="price own">${t('free')}</span>`;
 const favMark = id => pet?.cfg.fav?.includes(id) ? `<img class="favm" alt="" src="${FX('heart')}">` : '';
 const foodPic = id => `<img alt="" src="${foodImg(id)}" ${FOOD[id].filter ? `style="filter:${FOOD[id].filter}"` : ''}>`;
@@ -794,10 +820,10 @@ function openFridge() {
 
 // furniture with live preview
 let furnRoom = 'home', furnSlot = null, furnPreview = null;
-function openFurniture() { furnRoom = room; const slots = FURNITURE[furnRoom]; furnSlot = furnSlot && slots.find(s => s.slot === furnSlot) ? furnSlot : slots[0].slot; renderFurn(); }
+function openFurniture() { furnRoom = room; const slots = FURNITURE[furnRoom]; if (furnSlot === '_t') return renderThemes(); furnSlot = furnSlot && slots.find(s => s.slot === furnSlot) ? furnSlot : slots[0].slot; renderFurn(); }
 function furnOptions(def) {
   if (def.kind === 'wall') return WALLPAPERS.flatMap(w => WALL_COLORS.slice(0, 4).map((c, i) => ({ id: `${w.id}|${c}`, price: w.price + (i ? 40 : 0), swatch: ['wall', w.id, c] }))).concat(furnRoom === 'bath' ? WALL_COLORS.map(c => ({ id: `tiles|${c}`, price: 120, swatch: ['wall', 'tiles', c] })) : []);
-  if (def.kind === 'floor') return FLOORS.map(f => ({ id: f.id, price: f.price, swatch: ['floor', f.id] }));
+  if (def.kind === 'floor') return FLOORS.filter(f => !f.theme || pay?.owns('theme:' + f.theme)).map(f => ({ id: f.id, price: f.price, swatch: ['floor', f.id] }));
   if (def.kind === 'color') return def.colors.map((c, i) => ({ id: c, price: i ? def.price : 0, color: c }));
   return def.items;
 }
@@ -808,7 +834,7 @@ function renderFurn() {
   const slots = FURNITURE[furnRoom]; const def = slots.find(s => s.slot === furnSlot); const opts = furnOptions(def);
   const cur = S.furn[furnRoom][furnSlot]; const sel = furnPreview ?? cur;
   const card = sheet(`${icon('sofa', 'style="width:26px;height:26px;color:var(--orange2)"')} ${t('furniture')} · ${t(furnRoom)}`,
-    `<div class="tabs">${slots.map(s => `<button data-s="${s.slot}" class="${s.slot === furnSlot ? 'on' : ''}">${nm(s.label)}</button>`).join('')}</div>
+    `${furnTabs(furnSlot)}
      <div class="scroll"><div class="grid">${opts.map(o => { const own = !o.price || ownedFurn(furnRoom + ':' + o.id); return `<button class="item ${o.id === sel ? 'sel' : ''}" data-o="${esc(o.id)}">${furnSwatch(o)}<span class="nm">${o.id === cur ? t('placed') : ''}</span>${own ? `<span class="price own">${o.id === cur ? '' : t('owned')}</span>` : coinTag(o.price)}</button>`; }).join('')}</div></div>
      <div class="cta"><button class="btn gray" id="fundo">${t('undo')}</button><button class="btn green" id="fbuy"></button></div>`, () => { if (furnPreview && furnPreview !== S.furn[furnRoom][furnSlot]) restoreFurn(); furnPreview = null; }, true);
   const o = opts.find(x => x.id === sel); const own = !o?.price || ownedFurn(furnRoom + ':' + sel);
@@ -819,8 +845,19 @@ function renderFurn() {
     S.furn[furnRoom][furnSlot] = sel; furnPreview = null; save(); refreshHud(); addXp(5); restoreFurn(); renderFurn(); pet.play('celebrate');
   };
   card.querySelector('#fundo').onclick = () => { const p = S.prevFurn; if (furnPreview) { furnPreview = null; restoreFurn(); renderFurn(); return; } if (p && p.room === furnRoom) { S.furn[p.room][p.slot] = p.id; S.prevFurn = null; save(); restoreFurn(); renderFurn(); } };
-  card.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (furnPreview) restoreFurn(); furnPreview = null; furnSlot = b.dataset.s; sound.play('tab'); renderFurn(); });
+  card.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (furnPreview) restoreFurn(); furnPreview = null; furnSlot = b.dataset.s; sound.play('tab'); if (furnSlot === '_t') renderThemes(); else renderFurn(); });
   card.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { furnPreview = b.dataset.o; previewFurnTo(furnPreview); sound.play('click'); renderFurn(); });
+}
+const furnTabs = on => `<div class="tabs"><button data-s="_t" class="gemtab ${on === '_t' ? 'on' : ''}">${GEM}${t('styles')}</button>${FURNITURE[furnRoom].map(s => `<button data-s="${s.slot}" class="${s.slot === on ? 'on' : ''}">${nm(s.label)}</button>`).join('')}</div>`;
+function themed(th) { const F = structuredClone(S.furn); for (const r of ['home', 'kitchen', 'bath', 'bed']) { Object.assign(F[r], th.set[r] || {}); F[r].wall = th.wall; F[r].floor = th.floor; } return F; }
+let themeSel = null;
+function renderThemes() { // one tap dresses the whole house
+  const th = THEMES.find(x => x.id === themeSel), own = th && pay.owns('theme:' + th.id);
+  const card = sheet(`${icon('sofa', 'style="width:26px;height:26px;color:var(--orange2)"')} ${t('furniture')}`, `${furnTabs('_t')}<div class="scroll"><div class="themes">${THEMES.map(x => `<button data-t="${x.id}" class="${x.id === themeSel ? 'sel' : ''}">${swatchSvg('wall', ...x.wall.split('|'))}<i style="background:${x.c[1]}"></i><b>${esc(nm(x.name))}</b>${pay.owns('theme:' + x.id) ? `<span class="price own">${t('owned')}</span>` : gemTag(x.gem)}</button>`).join('')}</div></div>
+     <div class="cta"><button class="btn green" id="fbuy" ${th ? '' : 'disabled'}>${!th ? t('styles') : own ? t('apply') : `${t('buy')} ${GEM}${th.gem}`}</button></div>`, () => { if (themeSel) restoreFurn(); themeSel = null; }, true);
+  card.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (b.dataset.s === '_t') return; if (themeSel) restoreFurn(); themeSel = null; furnSlot = b.dataset.s; sound.play('tab'); renderFurn(); });
+  card.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { themeSel = b.dataset.t; const F = themed(THEMES.find(x => x.id === themeSel)); house?.setFurn(F); sound.play('click'); renderThemes(); });
+  card.querySelector('#fbuy').onclick = async () => { if (!th || !await pay.buy('theme:' + th.id, th.gem)) return; S.furn = themed(th); themeSel = null; save(); restoreFurn(); addXp(10); renderThemes(); };
 }
 function furnSwatch(o) {
   if (o.swatch) return swatchSvg(...o.swatch);
@@ -831,28 +868,24 @@ function furnSwatch(o) {
 }
 
 let wearSlot = 'hat', wearPreview = null;
-const WEAR_IMG = { crown: 'crown', flower: 'blossom', cap: 'cap', leaf: 'leaf', sun: 'sunglasses', bell: 'bell', bigbow: 'ribbon', bow: 'ribbon' };
 function liftPet(on) { const sp = SPOTS[room]; if (S.sleeping) return; pet.y = on ? sp.y - 230 : sp.y; }
+const ownWear = (slot, it) => (!it.price && !it.gem) || S.owned.wear.includes(slot + ':' + it.id) || (it.gem && pay?.owns(slot + ':' + it.id)) || defaultWear(slot, it.id);
+const defaultWear = (slot, id) => (ANIMALS.find(a => a.id === S.animal)?.outfit || {})[slot] === id;
+const VB = { hat: '-190 -530 380 380', glasses: '-170 -400 340 300', shirt: '-150 -230 300 240', neck: '-150 -230 300 240', back: '-250 -400 500 420' };
 function openWardrobe() {
   liftPet(true);
-  const def = WARDROBE.find(w => w.slot === wearSlot); const cur = S.outfit[wearSlot]; const sel = wearPreview ?? cur;
-  const shirts = WARDROBE.find(w => w.slot === 'shirt').items;
-  const card = sheet(`${icon('shirt', 'style="width:26px;height:26px;color:var(--pink)"')} ${t('wardrobe')}`,
+  const shirts = WARDROBE.find(w => w.slot === 'shirt').items, def = WARDROBE.find(w => w.slot === wearSlot), cur = S.outfit[wearSlot] || 'none', sel = wearPreview ?? cur, it = def.items.find(x => x.id === sel) || def.items[0], own = ownWear(wearSlot, it), y = $('#card .scroll')?.scrollTop || 0, same = $('#card')?.dataset.w === wearSlot;
+  const card = sheet(`${icon('shirt', 'style="width:26px;height:26px;color:var(--pink)"')} ${t('wardrobe')}<button class="gemchip" id="gemc">${GEM}${pay.gems}</button>`,
     `<div class="tabs">${WARDROBE.map(w => `<button data-s="${w.slot}" class="${w.slot === wearSlot ? 'on' : ''}" style="--c:var(--pink)">${nm(w.label)}</button>`).join('')}</div>
-     <div class="scroll"><div class="grid">${def.items.map(it => { const own = !it.price || S.owned.wear.includes(wearSlot + ':' + it.id) || defaultWear(wearSlot, it.id); return `<button class="item ${it.id === sel ? 'sel' : ''}" data-o="${it.id}">${wearIcon(wearSlot, it)}<span class="nm">${it.id === 'none' ? (S.lang === 'ru' ? 'Без' : S.lang === 'en' ? 'None' : 'Yo‘q') : esc(nm(it.name))}</span>${own ? `<span class="price own">${it.id === cur ? t('equipped') : t('owned')}</span>` : coinTag(it.price)}</button>`; }).join('')}</div></div>
-     <div class="cta"><button class="btn green" id="wbuy"></button></div>`, () => { liftPet(false); if (wearPreview !== null) { pet.setOutfit(S.outfit, shirts); wearPreview = null; } }, true);
-  const it = def.items.find(x => x.id === sel); const own = !it.price || S.owned.wear.includes(wearSlot + ':' + sel) || defaultWear(wearSlot, sel);
-  const btn = card.querySelector('#wbuy'); btn.innerHTML = sel === cur ? t('equipped') : own ? t('apply') : `${t('buy')} <span class="coin"></span>${it.price}`; btn.disabled = sel === cur;
-  btn.onclick = () => { if (!own) { if (S.coins < it.price) { sound.play('error'); toast(t('notEnough')); return; } S.coins -= it.price; S.owned.wear.push(wearSlot + ':' + sel); sound.play('buy'); } S.outfit[wearSlot] = sel; wearPreview = null; save(); sharedSet({ outfit: S.outfit }); refreshHud(); pet.play('celebrate'); say('happy'); openWardrobe(); };
+     <div class="scroll"><div class="grid wear">${def.items.map(o => `<button class="item ${o.id === sel ? 'sel' : ''} ${o.gem ? 'lux' : ''}" data-o="${o.id}">${o.id === 'none' ? `<span class="sw nn">${icon('x')}</span>` : `<svg data-w="${o.id}" viewBox="${VB[wearSlot]}"></svg>`}<span class="nm">${o.id === 'none' ? t('nothing') : esc(nm(o.name))}</span>${ownWear(wearSlot, o) ? `<span class="price own">${o.id === cur ? t('equipped') : t('owned')}</span>` : o.gem ? gemTag(o.gem) : coinTag(o.price)}</button>`).join('')}</div></div>
+     <div class="cta"><button class="btn green" id="wbuy"></button></div>`, () => { liftPet(false); delete $('#card').dataset.w; if (wearPreview !== null) { pet.setOutfit(S.outfit, shirts); wearPreview = null; } }, true);
+  card.dataset.w = wearSlot; if (same) card.querySelector('.scroll').scrollTop = y;
+  const cfg = ANIMALS.find(a => a.id === S.animal) || ANIMALS[0]; card.querySelectorAll('[data-w]').forEach(v => { const p = new Pet(cfg, v); p.x = p.y = 0; p.s = 1; p.setOutfit({ [wearSlot]: v.dataset.w }, shirts); p.update(0); });
+  const btn = card.querySelector('#wbuy'); btn.innerHTML = sel === cur ? t('equipped') : own ? t('apply') : `${t('buy')} ${it.gem ? GEM + it.gem : `<span class="coin"></span>${it.price}`}`; btn.disabled = sel === cur;
+  btn.onclick = async () => { if (!own) { if (it.gem) { if (!await pay.buy(wearSlot + ':' + sel, it.gem)) return; } else { if (S.coins < it.price) { sound.play('error'); toast(t('notEnough')); return; } S.coins -= it.price; S.owned.wear.push(wearSlot + ':' + sel); sound.play('buy'); } } S.outfit = { ...S.outfit, [wearSlot]: sel }; wearPreview = null; pet.setOutfit(S.outfit, shirts); save(); sharedSet({ outfit: S.outfit }); refreshHud(); pet.play('celebrate'); say('happy'); openWardrobe(); };
+  card.querySelector('#gemc').onclick = () => { closeSheet(); pay.show(); };
   card.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (wearPreview !== null) pet.setOutfit(S.outfit, shirts); wearPreview = null; wearSlot = b.dataset.s; sound.play('tab'); openWardrobe(); });
   card.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { wearPreview = b.dataset.o; pet.setOutfit({ ...S.outfit, [wearSlot]: wearPreview }, shirts); pet.play('happyTap'); sound.play('click'); openWardrobe(); });
-}
-const defaultWear = (slot, id) => (ANIMALS.find(a => a.id === S.animal)?.outfit || {})[slot] === id;
-function wearIcon(slot, it) {
-  if (WEAR_IMG[it.id]) return `<img alt="" src="${FX(WEAR_IMG[it.id])}">`;
-  const col = it.color || { doppi: '#222', party: '#ff5f86', beanie: '#e85a6a', round: '#7a4a6b', heart: '#ff4f7b', scarf: '#ffb02e', bandana: '#ef5d57' }[it.id] || '#ccc';
-  const ic = slot === 'hat' ? 'gift' : slot === 'glasses' ? 'smile' : slot === 'shirt' ? 'shirt' : 'heart';
-  return `<span class="sw" style="display:grid;place-items:center;background:${it.id === 'none' ? '#f1e6da' : col + '22'};border-radius:50%">${it.id === 'none' ? icon('x', 'style="width:34px;height:34px;color:#c9b9a8"') : icon(ic, `style="width:42px;height:42px;color:${col};stroke-width:2.6"`)}</span>`;
 }
 
 function openGames() {
@@ -909,9 +942,9 @@ async function takePhoto() { const src = house?.open ? house : scene;
   pet.play('wave');
 }
 function openSeeds(i) {
-  const empty = i ?? S.plots.findIndex(p => !p.kind);
+  const empty = i ?? S.plots.findIndex((p, n) => n < S.beds && !p.kind);
   if (empty < 0) { hint(t('dragCan')); return; }
-  const card = sheet(`${icon('seed', 'style="width:26px;height:26px;color:#3fb951"')} ${t('seedsShop')}`, `<div class="scroll"><div class="grid">${PLANTS.map(p => `<button class="item" data-p="${p.id}"><img alt="" src="assets/furn/${p.fx}.webp"><span class="nm">${esc(nm(p.name))}</span>${coinTag(p.price)}</button>`).join('')}</div></div>`);
+  const card = sheet(`${icon('seed', 'style="width:26px;height:26px;color:#3fb951"')} ${t('seedsShop')}`, `<div class="scroll"><div class="grid">${PLANTS.map(p => `<button class="item" data-p="${p.id}"><img alt="" src="assets/furn/${p.fx}.webp"><span class="nm">${esc(nm(p.name))}</span><small class="tm">${p.ms * 6 / 60000 < 60 ? Math.round(p.ms * 6 / 60000) + ' ' + t('min') : p.ms * 6 / 36e5 + ' ' + t('hour')}</small>${coinTag(p.price)}</button>`).join('')}</div></div>`);
   card.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { closeSheet(); plantSeed(empty, b.dataset.p); });
 }
 
@@ -934,13 +967,13 @@ function onboarding(change) {
     el.querySelector('#go').onclick = () => {
       const name = el.querySelector('input').value.trim().slice(0, 16) || a.name;
       const changed = S.animal !== a.id; S.animal = a.id; S.petName = name; S.mood = 'happy';
-      if (changed) S.outfit = { hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...(a.outfit || {}) };
+      if (changed) S.outfit = { hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...(a.outfit || {}) };
       save(); el.remove(); const start = () => { makePet(a.id); hud.style.display = ''; buildHud(); if (QS.get('view') === 'pet') goHub(true); else goPet(); sound.play('yay');
       sharedSet({ animal: S.animal, petName: S.petName, outfit: S.outfit }); setTimeout(maybeInvite, 600); };
       if (changed && !change) hatch(a, name, start); else start();
     };
   };
-  const previewPet = a => { if (pet) pet.destroy(); pet = new Pet(a, scene.petLayer); pet.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...(a.outfit || {}) }, WARDROBE.find(w => w.slot === 'shirt').items); placePet('home'); pet.y = 560; pet.s = 0.66; pet.on('sound', n => soundFor(n)); pet.on('fx', k => petFx(k)); pet.play('wave'); };
+  const previewPet = a => { if (pet) pet.destroy(); pet = new Pet(a, scene.petLayer); pet.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...(a.outfit || {}) }, WARDROBE.find(w => w.slot === 'shirt').items); placePet('home'); pet.y = 560; pet.s = 0.66; pet.on('sound', n => soundFor(n)); pet.on('fx', k => petFx(k)); pet.play('wave'); };
   previewPet(ANIMALS[idx]);
   render();
 }
@@ -948,6 +981,7 @@ function onboarding(change) {
 // ---------- partner link (chat, shared pet) ----------
 // net.init() runs in the background: a slow or broken backend never blocks the game.
 function setupNet() {
+  pay = new Pay({ get S() { return S; }, tg, sheet, toast, sound, changed: () => { house?.render(); const g = $('#gemc'); if (g) g.innerHTML = GEM + pay.gems; } });
   hub = new Hub({
     app, tg, icon, sound, toast, haptic, save, t, myName, sheet, closeSheet, goPet, lines: LINES, net: () => net,
     partnerName: () => chat?.partnerName() || '', unread: () => unreadN, goChat: () => chat?.show(), settings: openSettings,
@@ -963,13 +997,22 @@ function setupNet() {
     get S() { return S; }, get startCode() { return startCode; }, get netError() { return netError; },
   });
   house = new House({
-    app, icon, sound, toast, haptic, save, t, need, line, tvInfo, hub: () => hub, chat: () => chat, pet: () => pet, hour: () => scene.hour(), menu: houseMenu, furniture: r => { room = r; openFurniture(); }, sleep: () => setAsleep(true), wake: () => setAsleep(false), act: sendAct,
+    app, icon, sound, toast, haptic, save, t, need, line, tvInfo, hub: () => hub, chat: () => chat, pet: () => pet, hour: () => scene.hour(), tg, myName, rooms: () => rooms, gems: () => pay.gems, tell: v => net?.pair?.b && net.send('text', `🐾 ${S.petName}: ${v}`).catch(() => toast(t('e_net'))), plotTap, water: waterPot, gift: gardenGift, growMs, menu: houseMenu, furniture: r => { room = r; openFurniture(); }, sleep: () => setAsleep(true), wake: () => setAsleep(false), act: sendAct,
     partnerName: () => chat?.partnerName() || '', online: () => !!net?.partnerPresence?.(), giftReady: dailyReady, poke: () => hub.act('poke'),
     level: () => { const n = levelOf(S.xp), a = lvlXp(n); return { n, k: (S.xp - a) / (lvlXp(n + 1) - a) }; },
     reward: (xp, coins) => { S.coins += coins; addXp(xp); }, pay: n => { if (S.coins < n) { sound.play('error'); toast(t('notEnough')); return false; } S.coins -= n; save(); refreshHud(); return true; },
     get S() { return S; },
   });
-  if (!net) return;
+  rooms = new Rooms({
+    get S() { return S; }, sheet, closeSheet, toast, save, sound, blank: fresh, partnerName: () => chat?.partnerName() || '', uid: () => net?.uid, badge: () => house?.render(), netErr: () => t('e_net'),
+    leave: async () => { if (net?.pair) await net.leavePair(); }, keepInvite: c => { QS.set('pair', c); try { history.replaceState(null, '', location.pathname + '?' + QS + location.hash); } catch { /* the code is typed by hand then */ } },
+    settle: async () => { clearTimeout(shared.timer); shared.timer = 0; await Promise.race([flushPet().catch(() => {}), new Promise(r => setTimeout(r, 2500))]); },
+    restart: () => { restarting = true; store.set(S); if (CLOUD) cloudSave(); $('#fade').classList.add('on'); setTimeout(() => location.reload(), CLOUD ? 500 : 180); },
+  });
+  pay.load(); if (!net) return;
+  net.want = S.pairId || null; net.on('rooms', rows => { rooms.sync(rows); net.want = S.pairId || null; rooms.poll(net); });
+  const beds = rows => { if (rows.filter(plotRow).length) { save(); updateMeters(); house?.gardenDirty(); } };
+  net.on('widget', m => beds([m])); net.on('widgets', beds); setInterval(() => { if (!document.hidden && net.ready && net.uid) rooms.poll(net); }, 60000);
   net.on('pair', p => { if (p?.id + '|' + p?.b !== hub._pid) { hub._pid = p?.id + '|' + p?.b; hub.onPair(); } });
   net.on('widget', m => hub.onRow(m)); net.on('widgets', rows => hub.onRows(rows));
   net.init().then(() => { netError = ''; trackPresence(); if (chat.open) chat.render(); maybeInvite(); })
@@ -993,8 +1036,8 @@ function clearInvite() {
 }
 function maybeInvite() {
   if (!startCode || !net?.ready || onbOpen || !chat) return;
-  const p = net.pair;
-  if (p?.b || p?.code === startCode) { clearInvite(); return; } // already paired, or my own code
+  if (net.all?.some(p => p.code === startCode) || S.skipInv === startCode) { clearInvite(); return; } // already in that room
+  if (net.pair?.b) { const c = startCode; startCode = null; if (rooms.invited(c)) $('#sheet')._close = () => { S.skipInv = c; save(); clearInvite(); }; return; }
   chat.show();
 }
 function refreshBadge(n) {
@@ -1049,7 +1092,7 @@ function adoptPet(p, at) {
   const wasSleeping = !!S.sleeping, lampWas = S.lampOn;
   if (f.animal) S.animal = f.animal;
   if (f.petName) S.petName = f.petName;
-  if (f.outfit) S.outfit = { hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', ...f.outfit };
+  if (f.outfit) S.outfit = { hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...f.outfit };
   S.sleeping = f.sleeping || null; if (typeof f.lampOn === 'boolean') S.lampOn = f.lampOn;
   S.needs = sharedNeeds(); save();
   if (!pet || !scene || onbOpen) return;
@@ -1063,9 +1106,10 @@ function adoptPet(p, at) {
   refreshHud(); updateMeters(); renderTools();
 }
 function onPairChanged(p) {
+  if (p) { if (S.pairId !== p.id) { S.pairId = p.id; save(); } } else if (net.verified && S.pairId) { S.pairId = null; save(); }
   clearTimeout(shared.initTimer);
   if (p?.b) {
-    if (startCode) clearInvite();
+    if (startCode && p.code === startCode) clearInvite();
     if (!shared.on) Object.assign(shared, { on: true, pet: null, pending: {}, inflight: null, set: null, init: null });
     if (p.pet?.needs) adoptPet(p.pet, p.pet_at);
     else if (!shared.pet) {
@@ -1098,7 +1142,7 @@ function onActivity(body, who) {
   if (a.k === 'wash') { pet.play('shake'); setTimeout(() => pet.play('celebrate'), 1100); }
 }
 function onIncoming(m, who) {
-  const body = m.kind === 'sticker' ? `<img src="${FX(/^e[0-9a-f]+$/.test(m.body) ? m.body : 'heart')}" alt="" style="width:34px;height:34px;vertical-align:middle">` : esc(String(m.body).slice(0, 60));
+  const body = m.kind === 'sticker' ? `<img src="${FX(/^e[0-9a-f]+$/.test(m.body) ? m.body : 'heart')}" alt="" style="width:34px;height:34px;vertical-align:middle">` : t('m_' + m.kind) !== 'm_' + m.kind ? esc(t('m_' + m.kind)) : esc(String(m.body).slice(0, 60));
   toast(`<b>${esc(who)}</b>: ${body}`, 3000); sound.play('pop'); haptic('light');
   if (!S.sleeping && pet && !pet.busy()) pet.play('mail');
 }
@@ -1138,5 +1182,5 @@ function frame(dt) {
   positionOverlays();
 }
 
-window.BIRGA = { get pet() { return pet; }, get scene() { return scene; }, get S() { return S; }, get net() { return net; }, get chat() { return chat; }, get shared() { return shared; }, get startCode() { return startCode; }, get brain() { return brain; }, get hub() { return hub; }, get house() { return house; }, goHub, goPet, get falling() { return falling; }, need, flushPet, goRoom, startSleep, wakeUp };
+window.BIRGA = { get pet() { return pet; }, get scene() { return scene; }, get S() { return S; }, get net() { return net; }, get chat() { return chat; }, get shared() { return shared; }, get startCode() { return startCode; }, get brain() { return brain; }, get hub() { return hub; }, get house() { return house; }, get rooms() { return rooms; }, get pay() { return pay; }, save, goHub, goPet, get falling() { return falling; }, need, flushPet, goRoom, startSleep, wakeUp };
 boot().catch(e => { console.error(e); const l = $('#loading'); if (l) l.querySelector('p').textContent = 'Xatolik: ' + e.message; });

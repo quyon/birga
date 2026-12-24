@@ -153,19 +153,20 @@ export const MOODS = [
 export const WALLPAPERS = [
   { id: 'paws', price: 0 }, { id: 'stripes', price: 120 }, { id: 'dots', price: 120 }, { id: 'hearts', price: 180 },
   { id: 'stars', price: 180 }, { id: 'atlas', price: 250 }, { id: 'clouds', price: 200 }, { id: 'checks', price: 150 },
+  { id: 'bricks', price: 220 }, { id: 'forest', price: 220 },
 ];
 export const WALL_COLORS = ['#ffe0b5', '#7fd0c8', '#ffd59e', '#c6b5ff', '#ffb8c9', '#a9d8ff', '#cfe8a8', '#f5efe4', '#ffcf7a'];
-export const FLOORS = [{ id: 'wood', price: 0 }, { id: 'darkwood', price: 150 }, { id: 'tiles', price: 150 }, { id: 'carpet', price: 200 }, { id: 'herring', price: 250 }];
+export const FLOORS = [{ id: 'wood', price: 0 }, { id: 'darkwood', price: 150 }, { id: 'tiles', price: 150 }, { id: 'carpet', price: 200 }, { id: 'herring', price: 250 }, { id: 'marble', price: 320 }, { id: 'pinkcheck', price: 0, theme: 'sakura' }, { id: 'night', price: 0, theme: 'space' }, { id: 'sand', price: 0, theme: 'ocean' }];
 const L = (uz, ru, en) => ({ uz, ru, en });
 const hues = (base, fx, list, price) => list.map(([n, h], i) => ({ id: `${base}-${n}`, fx, hue: h, price: i ? price : 0 }));
 export const FURNITURE = {
   home: [
-    { slot: 'sofa', label: L('Divan', 'Диван', 'Sofa'), items: [{ id: 'sofa-orange', draw: 'sofa', c: '#ff9f5a', price: 0 }, { id: 'sofa-blue', draw: 'sofa', c: '#7fb4ff', price: 250 }, { id: 'sofa-pink', draw: 'sofa', c: '#ff9ac1', price: 250 }, { id: 'sofa-green', draw: 'sofa', c: '#8fd08a', price: 0 }, { id: 'sofa-purple', draw: 'sofa', c: '#b79bf0', price: 250 }, { id: 'sofa-teal', draw: 'sofa', c: '#6fcfc4', price: 250 }, { id: 'sofa-red', draw: 'sofa', c: '#f27d6b', price: 250 }, { id: 'sofa-yellow', draw: 'sofa', c: '#ffd35c', price: 250 }] },
-    { slot: 'tv', label: L('Televizor', 'Телевизор', 'TV'), items: [{ id: 'tv-retro', draw: 'tv', c: '#ffb35c', price: 0 }, { id: 'tv-pink', draw: 'tv', c: '#ff9ac1', price: 200 }, { id: 'tv-mint', draw: 'tv', c: '#7fd6c2', price: 200 }] },
+    { slot: 'sofa', label: L('Divan', 'Диван', 'Sofa'), items: [{ id: 'sofa2-pink', draw: 'sofa2', c: '#ff9ac1', price: 420 }, { id: 'sofa2-blue', draw: 'sofa2', c: '#7fb4ff', price: 420 }, { id: 'sofa2-violet', draw: 'sofa2', c: '#a98bf0', price: 420 }, { id: 'sofa2-red', draw: 'sofa2', c: '#e8434b', price: 420 }, { id: 'bean-mint', draw: 'bean', c: '#7fdcc0', price: 280 }, { id: 'bean-yellow', draw: 'bean', c: '#ffd36b', price: 280 }, { id: 'sofa-orange', draw: 'sofa', c: '#ff9f5a', price: 0 }, { id: 'sofa-blue', draw: 'sofa', c: '#7fb4ff', price: 250 }, { id: 'sofa-pink', draw: 'sofa', c: '#ff9ac1', price: 250 }, { id: 'sofa-green', draw: 'sofa', c: '#8fd08a', price: 0 }, { id: 'sofa-purple', draw: 'sofa', c: '#b79bf0', price: 250 }, { id: 'sofa-teal', draw: 'sofa', c: '#6fcfc4', price: 250 }, { id: 'sofa-red', draw: 'sofa', c: '#f27d6b', price: 250 }, { id: 'sofa-yellow', draw: 'sofa', c: '#ffd35c', price: 250 }] },
+    { slot: 'tv', label: L('Televizor', 'Телевизор', 'TV'), items: [{ id: 'tv-flat', draw: 'flat', c: '#4a4452', price: 500 }, { id: 'tv-white', draw: 'flat', c: '#ffffff', price: 500 }, { id: 'tv-retro', draw: 'tv', c: '#ffb35c', price: 0 }, { id: 'tv-pink', draw: 'tv', c: '#ff9ac1', price: 200 }, { id: 'tv-mint', draw: 'tv', c: '#7fd6c2', price: 200 }] },
     { slot: 'rug', label: L('Gilam', 'Ковёр', 'Rug'), kind: 'color', colors: ['#ffb347', '#7fd0c8', '#ff9ab8', '#b9a8ff', '#ffe066', '#8fd36a', '#ef6b6b', '#6fa8ff'], price: 120 },
-    { slot: 'plant', label: L('Gul', 'Растение', 'Plant'), items: [{ id: 'plant', draw: 'plant', c: '#ff9a7a', price: 0 }, { id: 'cactus', fx: '1f335', price: 80 }, { id: 'palm', fx: '1f334', price: 140 }, { id: 'tulips', fx: '1f337', price: 100 }, { id: 'sunflower', fx: '1f33b', price: 100 }] },
-    { slot: 'decor', label: L('Devor bezagi', 'Декор', 'Wall decor'), items: [{ id: 'picture', draw: 'picture', c: '#ffcf7a', price: 0 }, { id: 'clock', fx: '1f570-fe0f', price: 90 }, { id: 'mirror', fx: '1fa9e', price: 120 }, { id: 'rainbow', fx: '1f308', price: 150 }] },
-    { slot: 'toy', label: L('O‘yinchoq', 'Игрушка', 'Toy'), items: [{ id: 'teddy', draw: 'teddy', c: '#c98f5e', price: 0 }, { id: 'balloon', fx: '1f388', price: 60 }, { id: 'gift', fx: '1f381', price: 80 }, { id: 'books', fx: '1f4da', price: 70 }, { id: 'trophy', fx: '1f3c6', price: 200 }] },
+    { slot: 'plant', label: L('Gul', 'Растение', 'Plant'), items: [{ id: 'monstera', draw: 'monstera', c: '#ffcf7a', price: 240 }, { id: 'plant', draw: 'plant', c: '#ff9a7a', price: 0 }, { id: 'cactus', fx: '1f335', price: 80 }, { id: 'palm', fx: '1f334', price: 140 }, { id: 'tulips', fx: '1f337', price: 100 }, { id: 'sunflower', fx: '1f33b', price: 100 }] },
+    { slot: 'decor', label: L('Devor bezagi', 'Декор', 'Wall decor'), items: [{ id: 'neon', draw: 'neon', c: '#ff5f91', price: 320 }, { id: 'shelf', draw: 'shelf', c: '#d9a06a', price: 260 }, { id: 'guitar', draw: 'guitar', c: '#e79a4c', price: 300 }, { id: 'picture', draw: 'picture', c: '#ffcf7a', price: 0 }, { id: 'clock', fx: '1f570-fe0f', price: 90 }, { id: 'mirror', fx: '1fa9e', price: 120 }, { id: 'rainbow', fx: '1f308', price: 150 }] },
+    { slot: 'toy', label: L('O‘yinchoq', 'Игрушка', 'Toy'), items: [{ id: 'castle', draw: 'castle', c: '#ffc2d4', price: 280 }, { id: 'car', draw: 'car', c: '#ef5d57', price: 200 }, { id: 'teddy', draw: 'teddy', c: '#c98f5e', price: 0 }, { id: 'balloon', fx: '1f388', price: 60 }, { id: 'gift', fx: '1f381', price: 80 }, { id: 'books', fx: '1f4da', price: 70 }, { id: 'trophy', fx: '1f3c6', price: 200 }] },
     { slot: 'wall', label: L('Gulqog‘oz', 'Обои', 'Wallpaper'), kind: 'wall' },
     { slot: 'floor', label: L('Pol', 'Пол', 'Floor'), kind: 'floor' },
   ],
@@ -192,6 +193,13 @@ export const FURNITURE = {
     { slot: 'fence', label: L('Devor', 'Забор', 'Fence'), kind: 'color', colors: ['#ffffff', '#d9a46a', '#ffb3c9', '#8fd3c7', '#ffe08a'], price: 120 },
   ],
 };
+// room styles: walls, floor and colours for the whole house at once
+export const THEMES = [
+  { id: 'sakura', gem: 120, c: ['#ffd7e4', '#ff8fb5'], name: { uz: 'Sakura', ru: 'Сакура', en: 'Sakura' }, wall: 'sakura|#ffc9da', floor: 'pinkcheck', set: { home: { sofa: 'sofa2-pink', rug: '#ff9ab8', decor: 'neon' }, kitchen: { cloth: '#e94f6b', fridge: '#ffb3c9' }, bath: { tub: '#ffc2d4' }, bed: { bed: '#ff8fb5', rug: '#ff9ab8' } } },
+  { id: 'space', gem: 140, c: ['#2f2b63', '#ff9f6b'], name: { uz: 'Kosmos', ru: 'Космос', en: 'Space' }, wall: 'space|#3a3577', floor: 'night', set: { home: { sofa: 'sofa2-violet', rug: '#b9a8ff', tv: 'tv-flat' }, kitchen: { cloth: '#9b7be6', fridge: '#c9b5ff' }, bath: { tub: '#d9c8ff' }, bed: { bed: '#a98bf0', rug: '#b9a8ff', lamp: 'moon' } } },
+  { id: 'milliy', gem: 150, c: ['#2f9e8f', '#e8434b'], name: { uz: 'Milliy', ru: 'Национальный', en: 'Uzbek' }, wall: 'milliy|#fff1d2', floor: 'herring', set: { home: { sofa: 'sofa2-red', rug: '#ef6b6b' }, kitchen: { cloth: '#4fbf7a', fridge: '#ff8a7a' }, bath: { tub: '#ffe9a8' }, bed: { bed: '#6cc98a', rug: '#7fd0c8' } } },
+  { id: 'ocean', gem: 120, c: ['#8fd6f5', '#ffd36b'], name: { uz: 'Dengiz', ru: 'Море', en: 'Ocean' }, wall: 'ocean|#a5def5', floor: 'sand', set: { home: { sofa: 'sofa2-blue', rug: '#6fa8ff' }, kitchen: { cloth: '#4f8fe8', fridge: '#a9d0ff' }, bath: { tub: '#b8dcff' }, bed: { bed: '#6fa8ff', rug: '#7fd0c8' } } },
+];
 export const DEFAULT_FURN = {
   home: { sofa: 'sofa-green', tv: 'tv-retro', rug: '#ff9ab8', plant: 'plant', decor: 'picture', toy: 'teddy', wall: 'dots|#ffe0b5', floor: 'wood' },
   kitchen: { fridge: '#9be3c8', cloth: '#f07a3c', wall: 'checks|#ffd59e', floor: 'tiles' },
@@ -206,35 +214,76 @@ export const WARDROBE = [
     { id: 'none', price: 0 }, { id: 'doppi', price: 250, name: { uz: 'Do‘ppi', ru: 'Тюбетейка', en: 'Doppi' } },
     { id: 'party', price: 120, name: { uz: 'Bayram qalpoq', ru: 'Колпак', en: 'Party hat' } }, { id: 'crown', price: 400, name: { uz: 'Toj', ru: 'Корона', en: 'Crown' } },
     { id: 'beanie', price: 150, name: { uz: 'Shapka', ru: 'Шапка', en: 'Beanie' } }, { id: 'flower', price: 100, name: { uz: 'Gul', ru: 'Цветок', en: 'Flower' } },
-    { id: 'cap', price: 180, name: { uz: 'Kepka', ru: 'Кепка', en: 'Cap' } }, { id: 'leaf', price: 60, name: { uz: 'Barg', ru: 'Листик', en: 'Leaf' } } ] },
+    { id: 'cap', price: 180, name: { uz: 'Kepka', ru: 'Кепка', en: 'Cap' } }, { id: 'leaf', price: 60, name: { uz: 'Barg', ru: 'Листик', en: 'Leaf' } },
+    { id: 'tiara', price: 0, gem: 45, name: { uz: 'Malika toji', ru: 'Тиара', en: 'Tiara' } },
+    { id: 'wizard', price: 0, gem: 45, name: { uz: 'Sehrgar', ru: 'Волшебник', en: 'Wizard' } },
+    { id: 'berry', price: 0, gem: 35, name: { uz: 'Qulupnay', ru: 'Клубничка', en: 'Berry hat' } },
+    { id: 'frog', price: 0, gem: 40, name: { uz: 'Qurbaqa', ru: 'Лягушка', en: 'Frog hat' } },
+    { id: 'phones', price: 0, gem: 40, name: { uz: 'Quloqchin', ru: 'Наушники', en: 'Headphones' } },
+    { id: 'halo', price: 0, gem: 30, name: { uz: 'Farishta', ru: 'Нимб', en: 'Halo' } },
+    { id: 'space', price: 0, gem: 70, name: { uz: 'Skafandr', ru: 'Шлем', en: 'Space helmet' } },
+    { id: 'ducky', price: 260, name: { uz: 'O‘rdakcha', ru: 'Уточка', en: 'Ducky' } },
+    { id: 'chef', price: 220, name: { uz: 'Oshpaz', ru: 'Повар', en: 'Chef' } },
+    { id: 'santa', price: 180, name: { uz: 'Qorbobo', ru: 'Дед Мороз', en: 'Santa hat' } } ] },
   { slot: 'glasses', label: { uz: 'Ko‘zoynak', ru: 'Очки', en: 'Glasses' }, items: [
     { id: 'none', price: 0 }, { id: 'round', price: 120, name: { uz: 'Dumaloq', ru: 'Круглые', en: 'Round' } },
-    { id: 'heart', price: 200, name: { uz: 'Yurakcha', ru: 'Сердечки', en: 'Hearts' } }, { id: 'sun', price: 180, name: { uz: 'Quyosh', ru: 'Солнечные', en: 'Sunglasses' } } ] },
+    { id: 'heart', price: 200, name: { uz: 'Yurakcha', ru: 'Сердечки', en: 'Hearts' } }, { id: 'sun', price: 180, name: { uz: 'Quyosh', ru: 'Солнечные', en: 'Sunglasses' } },
+    { id: 'star', price: 0, gem: 25, name: { uz: 'Yulduz', ru: 'Звёзды', en: 'Stars' } },
+    { id: 'pixel', price: 0, gem: 30, name: { uz: 'Zo‘r bola', ru: 'Пиксели', en: 'Deal with it' } },
+    { id: 'monocle', price: 220, name: { uz: 'Monokl', ru: 'Монокль', en: 'Monocle' } } ] },
   { slot: 'shirt', label: { uz: 'Kiyim', ru: 'Одежда', en: 'Clothes' }, items: [
     { id: 'none', price: 0 }, { id: 'tee-red', color: '#ef5d57', price: 120, name: { uz: 'Qizil futbolka', ru: 'Красная футболка', en: 'Red tee' } },
     { id: 'tee-blue', color: '#4f8fe8', price: 120, name: { uz: 'Ko‘k futbolka', ru: 'Синяя футболка', en: 'Blue tee' } },
     { id: 'hoodie-mint', color: '#7fdcc0', hood: true, price: 260, name: { uz: 'Xudi', ru: 'Худи', en: 'Hoodie' } },
     { id: 'pajama', color: '#b9a8ff', dots: true, price: 220, name: { uz: 'Pijama', ru: 'Пижама', en: 'Pajamas' } },
-    { id: 'chapan', color: '#2f4fa8', atlas: true, price: 450, name: { uz: 'Chopon', ru: 'Чапан', en: 'Chapan' } } ] },
+    { id: 'chapan', color: '#2f4fa8', atlas: true, price: 450, name: { uz: 'Chopon', ru: 'Чапан', en: 'Chapan' } },
+    { id: 'princess', price: 0, gem: 90, name: { uz: 'Malika', ru: 'Принцесса', en: 'Princess' } },
+    { id: 'adras', price: 0, gem: 90, name: { uz: 'Atlas ko‘ylak', ru: 'Атласное платье', en: 'Atlas dress' } },
+    { id: 'wedding', price: 0, gem: 120, name: { uz: 'Kelin libosi', ru: 'Свадебное', en: 'Wedding dress' } },
+    { id: 'tux', price: 0, gem: 80, name: { uz: 'Kostyum', ru: 'Смокинг', en: 'Tuxedo' } },
+    { id: 'sailor', price: 0, gem: 60, name: { uz: 'Dengizchi', ru: 'Матроска', en: 'Sailor' } },
+    { id: 'dino', price: 0, gem: 80, name: { uz: 'Dinozavr', ru: 'Динозавр', en: 'Dino' } },
+    { id: 'hero', price: 0, gem: 70, name: { uz: 'Qahramon', ru: 'Супергерой', en: 'Hero' } },
+    { id: 'suit', price: 0, gem: 80, name: { uz: 'Kosmonavt', ru: 'Космонавт', en: 'Astronaut' } },
+    { id: 'sweater', price: 240, name: { uz: 'Sviter', ru: 'Свитер', en: 'Sweater' } },
+    { id: 'sport', price: 280, name: { uz: 'Futbolchi', ru: 'Футболист', en: 'Footballer' } },
+    { id: 'santac', price: 260, name: { uz: 'Qorbobo to‘ni', ru: 'Шуба Мороза', en: 'Santa coat' } } ] },
   { slot: 'neck', label: { uz: 'Aksessuar', ru: 'Аксессуар', en: 'Accessory' }, items: [
     { id: 'none', price: 0 }, { id: 'bow', price: 90, name: { uz: 'Kapalak bog‘ich', ru: 'Бабочка', en: 'Bow tie' } },
-    { id: 'scarf', price: 140, name: { uz: 'Sharf', ru: 'Шарф', en: 'Scarf' } }, { id: 'bell', price: 110, name: { uz: 'Qo‘ng‘iroqcha', ru: 'Колокольчик', en: 'Bell' } }, { id: 'bigbow', price: 120, name: { uz: 'Katta bant', ru: 'Большой бант', en: 'Big bow' } }, { id: 'bandana', price: 100, name: { uz: 'Ro‘mol', ru: 'Бандана', en: 'Bandana' } } ] },
+    { id: 'scarf', price: 140, name: { uz: 'Sharf', ru: 'Шарф', en: 'Scarf' } }, { id: 'bell', price: 110, name: { uz: 'Qo‘ng‘iroqcha', ru: 'Колокольчик', en: 'Bell' } }, { id: 'bigbow', price: 120, name: { uz: 'Katta bant', ru: 'Большой бант', en: 'Big bow' } }, { id: 'bandana', price: 100, name: { uz: 'Ro‘mol', ru: 'Бандана', en: 'Bandana' } },
+    { id: 'pearls', price: 0, gem: 35, name: { uz: 'Marvarid', ru: 'Жемчуг', en: 'Pearls' } },
+    { id: 'chain', price: 0, gem: 40, name: { uz: 'Oltin zanjir', ru: 'Золотая цепь', en: 'Gold chain' } },
+    { id: 'lei', price: 160, name: { uz: 'Gulchambar', ru: 'Гирлянда', en: 'Flower lei' } } ] },
+  { slot: 'back', label: { uz: 'Orqa', ru: 'За спиной', en: 'Back' }, items: [
+    { id: 'none', price: 0 },
+    { id: 'angel', price: 0, gem: 80, name: { uz: 'Farishta qanoti', ru: 'Крылья ангела', en: 'Angel wings' } },
+    { id: 'butterfly', price: 0, gem: 90, name: { uz: 'Kapalak', ru: 'Бабочка', en: 'Butterfly wings' } },
+    { id: 'rocket', price: 0, gem: 90, name: { uz: 'Raketa', ru: 'Ракета', en: 'Jetpack' } },
+    { id: 'fairy', price: 0, gem: 60, name: { uz: 'Pari qanoti', ru: 'Крылья феи', en: 'Fairy wings' } },
+    { id: 'cape', price: 300, name: { uz: 'Plash', ru: 'Плащ', en: 'Cape' } },
+    { id: 'pack', price: 240, name: { uz: 'Ryukzak', ru: 'Рюкзак', en: 'Backpack' } } ] },
 ];
 
 // ---------- GARDEN ----------
-export const PLANTS = [
-  { id: 'rose', fx: '1f339', price: 20, reward: 30, name: { uz: 'Atirgul', ru: 'Роза', en: 'Rose' } },
-  { id: 'tulip', fx: '1f337', price: 20, reward: 30, name: { uz: 'Lola', ru: 'Тюльпан', en: 'Tulip' } },
-  { id: 'sunflower', fx: '1f33b', price: 25, reward: 35, name: { uz: 'Kungaboqar', ru: 'Подсолнух', en: 'Sunflower' } },
-  { id: 'carrot', fx: '1f955', price: 15, reward: 10, food: 'carrot', yield: 3, name: { uz: 'Sabzi', ru: 'Морковь', en: 'Carrot' } },
-  { id: 'corn', fx: '1f33d', price: 20, reward: 12, food: 'corn', yield: 3, name: { uz: 'Makkajo‘xori', ru: 'Кукуруза', en: 'Corn' } },
-  { id: 'melon', fx: '1f349', price: 40, reward: 20, food: 'watermelon', yield: 2, name: { uz: 'Tarvuz', ru: 'Арбуз', en: 'Melon' } },
+export const PLANTS = [ // ms: time of one growth step after watering
+  { id: 'rose', fx: '1f339', price: 20, reward: 34, ms: 60e3, name: { uz: 'Atirgul', ru: 'Роза', en: 'Rose' } },
+  { id: 'tulip', fx: '1f337', price: 20, reward: 34, ms: 60e3, name: { uz: 'Lola', ru: 'Тюльпан', en: 'Tulip' } },
+  { id: 'carrot', fx: '1f955', price: 15, reward: 12, ms: 60e3, food: 'carrot', yield: 3, kind: 'bush', name: { uz: 'Sabzi', ru: 'Морковь', en: 'Carrot' } },
+  { id: 'sunflower', fx: '1f33b', price: 30, reward: 60, ms: 180e3, name: { uz: 'Kungaboqar', ru: 'Подсолнух', en: 'Sunflower' } },
+  { id: 'corn', fx: '1f33d', price: 25, reward: 18, ms: 180e3, food: 'corn', yield: 3, name: { uz: 'Makkajo‘xori', ru: 'Кукуруза', en: 'Corn' } },
+  { id: 'berry', fx: '1f353', price: 35, reward: 22, ms: 300e3, food: 'strawberry', yield: 5, kind: 'bush', name: { uz: 'Qulupnay', ru: 'Клубника', en: 'Strawberry' } },
+  { id: 'eggplant', fx: '1f346', price: 30, reward: 24, ms: 300e3, food: 'eggplant', yield: 4, kind: 'bush', name: { uz: 'Baqlajon', ru: 'Баклажан', en: 'Eggplant' } },
+  { id: 'melon', fx: '1f349', price: 60, reward: 45, ms: 900e3, food: 'watermelon', yield: 3, kind: 'bush', name: { uz: 'Tarvuz', ru: 'Арбуз', en: 'Melon' } },
+  { id: 'pine', fx: '1f34d', price: 90, reward: 80, ms: 1800e3, food: 'pineapple', yield: 3, kind: 'bush', name: { uz: 'Ananas', ru: 'Ананас', en: 'Pineapple' } },
 ];
 export const GROW_MS = 60 * 1000; // per stage after watering
 
 // ---------- STRINGS ----------
 export const T = {
   uz: {
+    min: 'daq',
+    newBed: 'Yangi joy ochildi! 🌱', growIn: '{n} daqiqadan keyin suv kerak', treeWait: 'Olmalar hali pishmadi', hiveWait: 'Asalarilar hali ishlayapti 🐝', hour: 'soat', styles: 'Uslublar', nothing: 'Yo‘q', talkTo: '{n}ga yozing…',
+    attach: 'Rasm yoki video', voice: 'Ovozli xabar', sending: 'Yuborilmoqda…', m_voice: 'Ovozli xabar', m_photo: 'Rasm', m_video: 'Video', e_media: 'Fayl yuborilmadi yoki ochilmadi', e_too_big: 'Fayl juda katta (15 MB gacha)', e_mic: 'Mikrofonga ruxsat bering', e_media_limit: 'Bugungi fayllar chegarasiga yetdingiz', e_server: 'Server hali yangilanmagan', e_too_many: 'Xonalar soni 6 tadan oshmaydi',
     home: 'Uy', kitchen: 'Oshxona', bath: 'Hammom', bed: 'Yotoqxona', garden: 'Bog‘',
     level: 'Daraja', coins: 'Tanga', shop: 'Do‘kon', fridge: 'Muzlatkich', furniture: 'Mebel', wardrobe: 'Kiyimlar', games: 'O‘yinlar', mood: 'Kayfiyat', gift: 'Sovg‘a', settings: 'Sozlamalar', photo: 'Surat',
     buy: 'Sotib olish', apply: 'Qo‘yish', owned: 'Sizda bor', equipped: 'Kiyilgan', placed: 'Turibdi', free: 'Bepul', close: 'Yopish', back: 'Orqaga', play: 'O‘ynash', again: 'Yana', reset: 'Asliga qaytarish', undo: 'Bekor qilish',
@@ -264,6 +313,9 @@ export const T = {
     act_feed: '{n} jonivorni boqdi: {f}', act_wash: '{n} jonivorni cho‘miltirdi', act_sleep: '{n} jonivorni uxlatdi', act_wake: '{n} jonivorni uyg‘otdi', act_other: '{n} jonivor bilan o‘ynadi', sharedPet: 'Jonivoringiz endi ikkalangizniki!', inviteHint: 'Sizni BIRGA’ga taklif qilishdi! Ismingizni yozing va «Qo‘shilish»ni bosing.',
   },
   ru: {
+    min: 'мин',
+    newBed: 'Открыта новая грядка! 🌱', growIn: 'Полить через {n} мин', treeWait: 'Яблоки ещё не созрели', hiveWait: 'Пчёлы ещё работают 🐝', hour: 'ч', styles: 'Стили', nothing: 'Без', talkTo: 'Напишите: {n}…',
+    attach: 'Фото или видео', voice: 'Голосовое', sending: 'Отправляем…', m_voice: 'Голосовое сообщение', m_photo: 'Фото', m_video: 'Видео', e_media: 'Файл не отправился или не открылся', e_too_big: 'Файл слишком большой (до 15 МБ)', e_mic: 'Разрешите доступ к микрофону', e_media_limit: 'Лимит файлов на сегодня исчерпан', e_server: 'Сервер ещё не обновлён', e_too_many: 'Не больше 6 комнат',
     home: 'Дом', kitchen: 'Кухня', bath: 'Ванная', bed: 'Спальня', garden: 'Сад',
     level: 'Уровень', coins: 'Монеты', shop: 'Магазин', fridge: 'Холодильник', furniture: 'Мебель', wardrobe: 'Гардероб', games: 'Игры', mood: 'Настроение', gift: 'Подарок', settings: 'Настройки', photo: 'Фото',
     buy: 'Купить', apply: 'Поставить', owned: 'Есть', equipped: 'Надето', placed: 'Стоит', free: 'Бесплатно', close: 'Закрыть', back: 'Назад', play: 'Играть', again: 'Ещё', reset: 'Сбросить', undo: 'Отменить',
@@ -293,6 +345,9 @@ export const T = {
     act_feed: '{n} покормил(а) питомца: {f}', act_wash: '{n} искупал(а) питомца', act_sleep: '{n} уложил(а) питомца спать', act_wake: '{n} разбудил(а) питомца', act_other: '{n} поиграл(а) с питомцем', sharedPet: 'Теперь питомец у вас общий!', inviteHint: 'Вас пригласили в BIRGA! Напишите своё имя и нажмите «Присоединиться».',
   },
   en: {
+    min: 'min',
+    newBed: 'A new bed is open! 🌱', growIn: 'Needs water in {n} min', treeWait: 'The apples aren’t ripe yet', hiveWait: 'The bees are still working 🐝', hour: 'h', styles: 'Styles', nothing: 'None', talkTo: 'Write to {n}…',
+    attach: 'Photo or video', voice: 'Voice note', sending: 'Sending…', m_voice: 'Voice message', m_photo: 'Photo', m_video: 'Video', e_media: 'The file could not be sent or opened', e_too_big: 'The file is too big (15 MB at most)', e_mic: 'Please allow the microphone', e_media_limit: 'You reached today’s file limit', e_server: 'The server isn’t updated yet', e_too_many: 'Six rooms at most',
     home: 'Home', kitchen: 'Kitchen', bath: 'Bathroom', bed: 'Bedroom', garden: 'Garden',
     level: 'Level', coins: 'Coins', shop: 'Shop', fridge: 'Fridge', furniture: 'Furniture', wardrobe: 'Wardrobe', games: 'Games', mood: 'Mood', gift: 'Gift', settings: 'Settings', photo: 'Photo',
     buy: 'Buy', apply: 'Place', owned: 'Owned', equipped: 'Wearing', placed: 'Placed', free: 'Free', close: 'Close', back: 'Back', play: 'Play', again: 'Again', reset: 'Reset', undo: 'Undo',

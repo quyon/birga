@@ -1,5 +1,5 @@
 // BIRGA — hand-drawn vector pieces for the house: sticker icons and the close-up scenes.
-import { mix } from './pet.js?v=6';
+import { mix } from './pet.js?v=7';
 const INK = '#5b3420', S = `stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
 const lt = (c, k) => mix(c, '#ffffff', k), dk = (c, k) => mix(c, '#3b2030', k);
 const IC = { // 48x48 icons
@@ -15,6 +15,7 @@ const IC = { // 48x48 icons
   games: `<g ${S}><path d="M14 14 h20 q10 0 11 13 q1 12 -6 12 q-4 0 -7 -7 h-16 q-3 7 -7 7 q-7 0 -6 -12 q1 -13 11 -13z" fill="#a08cf0"/><path d="M15 19 v8 M11 23 h8" stroke="#fff" stroke-width="3.4"/><circle cx="31" cy="20" r="2.6" fill="#ffd35c" stroke-width="1.8"/><circle cx="36" cy="26" r="2.6" fill="#7fe0c0" stroke-width="1.8"/></g>`,
   photo: `<g ${S}><path d="M17 12 l3 -5 h8 l3 5" fill="#fff"/><rect x="4" y="12" width="40" height="29" rx="7" fill="#7fdcc0"/><circle cx="24" cy="26" r="9" fill="#fff"/><circle cx="24" cy="26" r="4.5" fill="#5aa9f0"/><circle cx="37.5" cy="18" r="1.5" fill="#fff"/></g>`,
   chat: `<g ${S}><path d="M10 6 h28 q7 0 7 7 v14 q0 7 -7 7 h-15 l-9 9 v-9 h-4 q-7 0 -7 -7 v-14 q0 -7 7 -7z" fill="#ff9ab8"/><path d="M24 28 c-9 -7 -6 -14 0 -9 c6 -5 9 2 0 9z" fill="#fff" stroke-width="2"/></g>`,
+  rooms: `<g ${S}><rect x="5" y="8" width="17" height="35" rx="5" fill="#ff9ab8"/><rect x="26" y="8" width="17" height="35" rx="5" fill="#8fc9ff"/><circle cx="17.5" cy="27" r="1.6" fill="#fff"/><circle cx="38.5" cy="27" r="1.6" fill="#fff"/><path d="M13 20 c-5 -4 -3 -8 0 -5 c3 -3 5 1 0 5z M34 20 c-5 -4 -3 -8 0 -5 c3 -3 5 1 0 5z" fill="#fff" stroke-width="1.6"/></g>`,
   gift: `<g ${S}><rect x="7" y="20" width="34" height="23" rx="3" fill="#ffd35c"/><rect x="4" y="13" width="40" height="10" rx="3" fill="#ffe28f"/><path d="M20 13 h8 v30 h-8z" fill="#ff6f73"/><path d="M24 13 q-12 2 -11 -5 q3 -7 11 5 q8 -12 11 -5 q1 7 -11 5z" fill="#ff8a8d"/></g>`,
 };
 // white sticker edge = the same shapes once more underneath, thick and white
@@ -78,10 +79,4 @@ export function bedArt(c) { // front view: [behind the pet, over the pet], centr
   const d = dk(c, 0.2), l = lt(c, 0.45);
   return [`<ellipse cx="150" cy="566" rx="106" ry="14" fill="#000" opacity=".1"/><g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><path d="M60 560 v-156 q0 -50 50 -50 q16 -20 40 -20 t40 20 q50 0 50 50 v156z" fill="${c}"/><path d="M74 470 v-60 q0 -40 40 -40 h72 q40 0 40 40 v60z" fill="${l}"/><rect x="88" y="414" width="124" height="60" rx="26" fill="#fff"/></g>`,
     `<g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><path d="M62 482 q88 -28 176 0 v66 q0 12 -12 12 h-152 q-12 0 -12 -12z" fill="#fff4dc"/><path d="M62 482 q88 -28 176 0 v17 q-88 -28 -176 0z" fill="#fff"/><path d="M56 536 h188 v24 q0 8 -8 8 h-172 q-8 0 -8 -8z" fill="${d}"/></g>${[[96, 516], [150, 508], [204, 516]].map(([x, y], i) => flower(x, y, 7, ['#ffb3c9', '#a9dcff', '#ffd79a'][i])).join('')}`];
-}
-export function gardenArt(sky, night, tree, fence) {
-  const g = night ? '#5d9a6c' : '#9fdc86';
-  return `<rect x="-200" y="-400" width="800" height="900" fill="${sky}"/>${night ? '<circle cx="300" cy="170" r="26" fill="#fff3c4"/>' : '<circle cx="300" cy="170" r="30" fill="#ffe07a"/><path d="M30 186 q8 -24 32 -16 q14 -22 36 -4 q26 -2 24 20z" fill="#fff"/>'}<path d="M-200 400 q130 -130 280 -40 q140 -110 420 20 v120 h-700z" fill="${night ? '#4b8070' : '#c3eaa4'}"/>
-    ${tree}${Array.from({ length: 15 }, (_, i) => `<path d="M${-100 + i * 42} 440 v-56 l13 -14 13 14 v56z" fill="${fence}" stroke="${dk(fence, 0.16)}" stroke-width="2.5"/>`).join('')}<path d="M-200 402 h800 M-200 424 h800" stroke="${fence}" stroke-width="8"/>
-    <rect x="-200" y="436" width="800" height="700" fill="${g}"/>${[[30, 480], [350, 500], [120, 690], [300, 670], [-30, 600], [430, 610]].map(([x, y], i) => flower(x, y, 6, i % 2 ? '#fff' : '#ffc2d4')).join('')}`;
 }

@@ -3,7 +3,7 @@ import puppeteer from 'puppeteer-core';
 import { chromePath } from './chrome.mjs';
 export const W = ms => new Promise(r => setTimeout(r, ms));
 export async function twoPlayers(base, saves, query = 'hour=13') {
-  const browser = await puppeteer.launch({ executablePath: chromePath(), args: ['--no-sandbox', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling'], protocolTimeout: 30000 });
+  const browser = await puppeteer.launch({ executablePath: chromePath(), args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling'], protocolTimeout: 30000 });
   const errs = [], fails = [];
   const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
   let front = null;
@@ -11,7 +11,7 @@ export async function twoPlayers(base, saves, query = 'hour=13') {
     const p = await browser.newPage(); await p.setViewport({ width: 390, height: 844 });
     p.on('pageerror', e => errs.push(profile + ' PAGEERR ' + e.message));
     p.on('console', m => { if (m.type() === 'error') errs.push(profile + ' ' + m.text()); });
-    await p.evaluateOnNewDocument((k, v) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, 'birga.save.v1.' + profile, JSON.stringify({ last: Date.now(), daily: { last: Date.now(), streak: 1 }, ...saves[profile] }));
+    await p.evaluateOnNewDocument((k, v) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, 'birga.save.v1.' + profile, JSON.stringify({ last: Date.now(), daily: { last: Date.now(), streak: 1 }, ...(saves[profile] || {}) }));
     await p.goto(`${base}?view=pet&net=local&profile=${profile}&${query}`, { waitUntil: 'networkidle0' }); await W(1200);
     // headless Chrome freezes background tabs: bring a page to the front before touching it
     for (const m of ['click', 'type', '$eval', '$$eval', '$', 'evaluate', 'screenshot', 'reload']) {
@@ -34,5 +34,5 @@ export async function twoPlayers(base, saves, query = 'hour=13') {
     console.log(fails.length ? `${fails.length} FAILED` : 'ALL PASSED');
     await browser.close(); process.exit(fails.length ? 1 : 0);
   };
-  return { browser, A, B, check, pair, done };
+  return { browser, player, A, B, check, pair, done };
 }

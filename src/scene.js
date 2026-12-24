@@ -1,6 +1,6 @@
 // BIRGA — 2D scene: rooms drawn in SVG + Fluent 3D emoji props (MIT), particles, Birga TV.
-import { mix } from './pet.js?v=6';
-import { FURNITURE, PLANTS, foodImg, FOOD } from './data.js?v=6';
+import { mix } from './pet.js?v=7';
+import { FURNITURE, PLANTS, foodImg, FOOD } from './data.js?v=7';
 
 const NS = 'http://www.w3.org/2000/svg';
 export const W = 400, H = 800;
@@ -23,6 +23,15 @@ const hueStyle = it => it?.hue ? `style="filter:hue-rotate(${it.hue}deg)"` : '';
 // ---------- drawn furniture: same thick outline as the pets ----------
 const OUT = '#4a2c22', LN = `stroke="${OUT}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
 const DRAW = { // each piece in a 100x100 box
+  sofa2: c => `<g ${LN}><path d="M20 84 v8 M80 84 v8"/><path d="M10 60 v-28 q0 -16 20 -16 q10 -8 20 -2 q10 -6 20 2 q20 0 20 16 v28z" fill="${c}"/><path d="M36 22 v32 M64 22 v32" stroke-width="2.4"/><rect x="16" y="54" width="68" height="20" rx="9" fill="${light(c, 0.28)}"/><path d="M4 58 q0 -10 9 -10 t9 10 v22 h56 v-22 q0 -10 9 -10 t9 10 v20 q0 8 -8 8 h-76 q-8 0 -8 -8z" fill="${c}"/><rect x="24" y="38" width="20" height="20" rx="6" fill="#fff" transform="rotate(-10 34 48)"/><rect x="58" y="39" width="19" height="19" rx="6" fill="#ffd36b" transform="rotate(12 67 48)"/></g>`,
+  bean: c => `<g ${LN}><path d="M50 12 q14 0 18 16 q30 14 26 44 q-4 20 -44 20 t-44 -20 q-4 -30 26 -44 q4 -16 18 -16z" fill="${c}"/><path d="M24 58 q26 18 52 0" fill="none"/><path d="M50 12 v14 M22 40 q8 -10 18 -12" fill="none" stroke-width="2.6"/></g>`,
+  flat: c => `<g ${LN}><path d="M36 84 h28 M50 72 v12"/><rect x="5" y="20" width="90" height="56" rx="7" fill="${c}"/><rect x="12" y="27" width="76" height="42" rx="3" fill="#26343f"/></g>`,
+  guitar: c => `<g ${LN}><path d="M46 8 h9 v38 h-9z" fill="#8a5434"/><path d="M42 4 h17 v10 h-17z" fill="#5a3422"/><path d="M50 40 q16 0 16 12 q-4 8 6 14 q8 26 -22 28 q-30 -2 -22 -28 q10 -6 6 -14 q0 -12 16 -12z" fill="${c}"/><circle cx="50" cy="66" r="7" fill="#5a3422"/></g><path d="M48 16 v66 M53 16 v66" stroke="#fff" stroke-width="1.2"/>`,
+  shelf: c => `<g ${LN}><rect x="6" y="56" width="88" height="10" rx="4" fill="${c}"/><rect x="14" y="28" width="10" height="28" fill="#ff8fa6"/><rect x="25" y="22" width="11" height="34" fill="#7fc4ff"/><rect x="37" y="31" width="9" height="25" fill="#ffd36b"/><path d="M62 56 v-13 h20 v13z" fill="#ff9a7a"/><path d="M72 43 c-14 -2 -14 -16 -10 -20 c4 4 8 6 10 14 c0 -12 6 -16 12 -18 c2 10 0 20 -12 24z" fill="#8fdc7a"/></g>`,
+  neon: c => `<path d="M50 84 C6 56 10 18 34 18 C44 18 50 28 50 32 C50 28 56 18 66 18 C90 18 94 56 50 84z" fill="none" stroke="${c}" stroke-width="15" opacity=".28"/><path d="M50 84 C6 56 10 18 34 18 C44 18 50 28 50 32 C50 28 56 18 66 18 C90 18 94 56 50 84z" fill="none" stroke="${c}" stroke-width="7"/><path d="M50 84 C6 56 10 18 34 18 C44 18 50 28 50 32 C50 28 56 18 66 18 C90 18 94 56 50 84z" fill="none" stroke="#fff" stroke-width="2.6"/>`,
+  castle: c => `<g ${LN}><path d="M14 94 v-46 l12 -20 12 20 v14 h24 v-14 l12 -20 12 20 v46z" fill="${c}"/><path d="M10 48 l16 -26 16 26z M58 48 l16 -26 16 26z" fill="#a98bf0"/><path d="M42 94 v-16 q0 -9 8 -9 t8 9 v16z" fill="#8a5434"/></g>`,
+  car: c => `<g ${LN}><path d="M8 72 v-16 q0 -8 12 -10 l12 -16 q2 -4 8 -4 h22 q6 0 10 4 l12 16 q10 2 10 10 v16z" fill="${c}"/><path d="M36 34 h12 v14 h-20z M54 34 h10 l10 14 h-20z" fill="#cfeeff"/><circle cx="28" cy="74" r="12" fill="#4a4452"/><circle cx="72" cy="74" r="12" fill="#4a4452"/><circle cx="28" cy="74" r="4" fill="#fff"/><circle cx="72" cy="74" r="4" fill="#fff"/></g>`,
+  monstera: c => `<g ${LN}><path d="M50 66 q-6 -20 -22 -28 M50 66 q4 -26 22 -36 M50 66 q0 -20 -2 -44" fill="none"/><path d="M30 42 q-26 4 -24 -18 q24 -8 30 10z M70 34 q24 0 22 -22 q-22 -6 -28 12z M48 26 q-18 -10 -4 -24 q18 4 14 22z" fill="#6cc067"/><path d="M28 66 h44 l-5 28 h-34z" fill="${c}"/></g>`,
   sofa: c => `<g ${LN}><path d="M20 84 v8 M80 84 v8"/><path d="M14 58 v-22 q0 -14 14 -14 h44 q14 0 14 14 v22z" fill="${c}"/><path d="M50 24 v32" stroke-width="2.6"/><rect x="18" y="52" width="64" height="20" rx="8" fill="${light(c, 0.35)}"/><path d="M4 56 q0 -10 9 -10 t9 10 v12 h56 v-12 q0 -10 9 -10 t9 10 v22 q0 6 -6 6 h-80 q-6 0 -6 -6z" fill="${c}"/></g><path d="M28 32 h12" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>`,
   tv: c => `<g ${LN}><path d="M38 24 L26 6 M54 24 L68 6"/><circle cx="26" cy="6" r="3" fill="${c}"/><circle cx="68" cy="6" r="3" fill="${c}"/><rect x="5" y="22" width="90" height="64" rx="15" fill="${c}"/><path d="M24 86 v7 M76 86 v7"/><rect x="13" y="30" width="58" height="47" rx="9" fill="#26343f"/><circle cx="83" cy="41" r="5" fill="#fff"/><circle cx="83" cy="56" r="5" fill="#fff"/></g><path d="M79 68 h8 M79 74 h8" stroke="${OUT}" stroke-width="2.6" stroke-linecap="round"/>`,
   plant: c => `<g ${LN}><path d="M50 64 C46 40 30 26 14 28 C16 46 30 58 50 64z" fill="#7fce78"/><path d="M50 64 C54 36 70 22 88 24 C86 44 72 58 50 64z" fill="#96db8c"/><path d="M50 64 C38 42 40 18 50 6 C60 18 62 42 50 64z" fill="#6cc069"/><path d="M28 62 h44 l-6 30 q-1 4 -5 4 h-22 q-4 0 -5 -4z" fill="${c}"/><rect x="24" y="58" width="52" height="12" rx="5" fill="${light(c, 0.3)}"/></g>`,
@@ -45,6 +54,12 @@ export function wallPattern(id, type, color) {
     case 'stars': return P(48, 48, `<path d="M12 4 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1z" fill="${m}"/><circle cx="36" cy="34" r="2.5" fill="${m}"/><circle cx="34" cy="10" r="1.6" fill="${m}"/>`);
     case 'atlas': return P(48, 64, `<path d="M8 0 q10 8 0 16 q-10 8 0 16 q10 8 0 16 q-10 8 0 16" stroke="#ef5d57" stroke-width="7" fill="none"/><path d="M24 0 q-8 8 0 16 q8 8 0 16 q-8 8 0 16 q8 8 0 16" stroke="${m}" stroke-width="6" fill="none"/><path d="M40 0 q10 8 0 16 q-10 8 0 16 q10 8 0 16 q-10 8 0 16" stroke="#ffcf3a" stroke-width="7" fill="none"/>`);
     case 'clouds': return P(80, 60, `<path d="M10 30 a10 10 0 0 1 12 -10 a13 13 0 0 1 24 4 a8 8 0 0 1 0 16 h-32 a8 8 0 0 1 -4 -10z" fill="${m}"/>`);
+    case 'sakura': return P(110, 110, `${[[24, 26, 1], [82, 58, 0.8], [30, 86, 0.7]].map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})">${[0, 72, 144, 216, 288].map(a => `<path d="M0 0 C-9 -8 -7 -20 0 -17 C7 -20 9 -8 0 0z" fill="#fff" opacity=".85" transform="rotate(${a})"/>`).join('')}<circle r="3.5" fill="#ff8fb0"/></g>`).join('')}<path d="M70 12 q8 4 4 12 M8 60 q8 2 6 10" stroke="#ff8fb0" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>`);
+    case 'space': return P(150, 150, `<circle cx="36" cy="40" r="17" fill="#ff9f6b"/><path d="M12 48 q24 10 50 -14" stroke="#ffe0a8" stroke-width="5" fill="none"/><circle cx="112" cy="104" r="12" fill="#8fd3ff"/><circle cx="108" cy="100" r="3" fill="#fff"/>${[[84, 22], [130, 50], [66, 84], [20, 112], [90, 136], [140, 12], [60, 130]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${1.6 + i % 3}" fill="#fff"/>`).join('')}<path d="M112 34 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill="#ffe58a"/>`);
+    case 'milliy': return P(100, 100, `<g fill="none" stroke="#fff" stroke-width="5"><path d="M50 6 L94 50 L50 94 L6 50z"/></g><path d="M50 24 L76 50 L50 76 L24 50z" fill="#e8434b"/><path d="M50 36 L64 50 L50 64 L36 50z" fill="#ffd23f"/><g fill="#2f9e8f"><path d="M0 -14 L14 0 L0 14 L-14 0z"/><path d="M100 -14 L114 0 L100 14 L86 0z"/><path d="M0 86 L14 100 L0 114 L-14 100z"/><path d="M100 86 L114 100 L100 114 L86 100z"/></g>`);
+    case 'ocean': return P(120, 90, `<path d="M0 20 q15 -12 30 0 t30 0 t30 0 t30 0 M0 65 q15 -12 30 0 t30 0 t30 0 t30 0" stroke="${m}" stroke-width="6" fill="none"/><path d="M30 44 q14 -12 26 0 q-12 12 -26 0z M56 44 l10 -8 v16z" fill="#ffb35c"/><circle cx="96" cy="38" r="5" fill="#fff" opacity=".8"/><circle cx="104" cy="48" r="3" fill="#fff" opacity=".8"/>`);
+    case 'bricks': return P(60, 40, `<path d="M0 1.5 h60 M0 21.5 h60 M15 0 v20 M45 20 v20" stroke="${m}" stroke-width="3.5"/>`);
+    case 'forest': return P(90, 100, `<path d="M22 60 l14 -40 14 40z" fill="${d}" opacity=".5"/><path d="M58 96 l12 -36 12 36z" fill="${d}" opacity=".35"/><circle cx="74" cy="24" r="4" fill="${m}"/><circle cx="10" cy="86" r="4" fill="${m}"/>`);
     case 'checks': return P(40, 40, `<rect width="20" height="40" fill="${m}" opacity=".45"/><rect width="40" height="20" fill="${m}" opacity=".45"/>`);
     case 'tiles': return P(40, 40, `<rect x="1.5" y="1.5" width="37" height="37" rx="5" fill="${light(color, 0.18)}" stroke="${d}" stroke-width="1.5"/><path d="M8 8 h10" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/>`);
     default: /* paws */ return P(64, 64, `<g fill="${m}"><ellipse cx="16" cy="20" rx="7" ry="6"/><circle cx="9" cy="11" r="3"/><circle cx="15" cy="7.5" r="3"/><circle cx="21" cy="8" r="3"/><circle cx="25" cy="13" r="3"/></g><g fill="${m}" transform="translate(32 32)"><ellipse cx="16" cy="20" rx="7" ry="6"/><circle cx="9" cy="11" r="3"/><circle cx="15" cy="7.5" r="3"/><circle cx="21" cy="8" r="3"/><circle cx="25" cy="13" r="3"/></g>`);
@@ -55,6 +70,10 @@ export function floorPattern(id, type) {
   switch (type) {
     case 'darkwood': return P(120, 40, `<rect width="120" height="40" fill="#8a5434"/><path d="M0 0.5h120M0 20.5h120M40 0v20M100 20v20" stroke="#6a3c22" stroke-width="2"/><path d="M10 10 h30 M60 30 h25" stroke="#9c6442" stroke-width="2" opacity=".7"/>`);
     case 'tiles': return P(60, 60, `<rect width="60" height="60" fill="#f4ece0"/><rect width="30" height="30" fill="#e6d9c6"/><rect x="30" y="30" width="30" height="30" fill="#e6d9c6"/>`);
+    case 'marble': return P(120, 120, `<rect width="120" height="120" fill="#f3f1f5"/><path d="M0 60h120M60 0v120" stroke="#d9d3df" stroke-width="2"/><path d="M6 20 q20 8 30 30 M70 84 q24 0 40 28 M78 14 q16 12 30 10" stroke="#ddd6e6" stroke-width="3" fill="none"/>`);
+    case 'pinkcheck': return P(80, 80, `<rect width="80" height="80" fill="#ffe3ec"/><rect width="40" height="40" fill="#ffc4d6"/><rect x="40" y="40" width="40" height="40" fill="#ffc4d6"/>`);
+    case 'night': return P(80, 80, `<rect width="80" height="80" fill="#4b4488"/><rect width="40" height="40" fill="#585099"/><rect x="40" y="40" width="40" height="40" fill="#585099"/><circle cx="20" cy="20" r="2" fill="#fff"/><circle cx="62" cy="30" r="1.6" fill="#fff"/>`);
+    case 'sand': return P(80, 60, `<rect width="80" height="60" fill="#f7dfae"/><path d="M0 20 q20 -8 40 0 t40 0 M0 50 q20 -8 40 0 t40 0" stroke="#ebc98a" stroke-width="3" fill="none"/>`);
     case 'carpet': return P(24, 24, `<rect width="24" height="24" fill="#cfa3d6"/><circle cx="6" cy="6" r="1.4" fill="#e2c3e7"/><circle cx="18" cy="16" r="1.4" fill="#b98ac2"/>`);
     case 'herring': return P(40, 40, `<rect width="40" height="40" fill="#d6a067"/><path d="M0 20 L20 0 M20 40 L40 20 M20 0 L40 20 M0 20 L20 40" stroke="#b97f48" stroke-width="2.5"/>`);
     default: return P(120, 40, `<rect width="120" height="40" fill="#e0ac72"/><path d="M0 0.5h120M0 20.5h120M40 0v20M100 20v20" stroke="#c48a52" stroke-width="2"/><path d="M8 10 h34 M58 30 h30" stroke="#ebbd88" stroke-width="2" opacity=".8"/>`);
@@ -307,7 +326,7 @@ export class Scene {
   }
   setPlots(plots) {
     this.plots = plots; if (this.room !== 'garden') return;
-    plots.forEach((p, i) => {
+    plots.slice(0, 3).forEach((p, i) => {
       const g = this.svg.querySelector(`[data-hot="plot${i}"] .plant`); if (!g) return; const x = [95, 205, 315][i];
       if (!p.kind) { g.innerHTML = ''; return; }
       const def = PLANTS.find(q => q.id === p.kind); const st = p.stage;
@@ -320,7 +339,7 @@ export class Scene {
       g.innerHTML = h;
     });
   }
-  plotPos(i) { return { x: [95, 205, 315][i], y: 535 }; }
+  plotPos(i) { return { x: [95, 205, 315][i % 3], y: 535 }; }
   // snow in winter, leaves in autumn: a fixed set of flakes that wrap around, so it never piles up
   spawnFalling() {
     const s = this.season(), n = s === 'winter' ? 34 : s === 'autumn' ? 9 : 0;
