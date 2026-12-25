@@ -1,7 +1,7 @@
 // BIRGA — 2D layered pet rig (SVG). Built like a Duolingo-style puppet:
 // separate eyes, brows, mouth, ears, arms, tail driven by a pose state, so a
 // few reusable pieces combine into many expressions and actions.
-import { HATS, GLASSES, SHIRTS, NECK, BACK, HAND, SKINS } from './wear.js?v=12';
+import { HATS, GLASSES, SHIRTS, NECK, BACK, HAND, SKINS } from './wear.js?v=13';
 const NS = 'http://www.w3.org/2000/svg';
 const FX = n => `assets/fx/${n}.webp`;
 let UID = 0;

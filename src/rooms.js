@@ -1,7 +1,7 @@
 // BIRGA — private rooms. Each room is a home of its own: pet, furniture, garden, partner and chat.
 // Coins, food and the wardrobe belong to the player and go along. Rooms never show in each other.
-import { Pet } from './pet.js?v=12';
-import { ANIMALS } from './data.js?v=12';
+import { Pet } from './pet.js?v=13';
+import { ANIMALS } from './data.js?v=13';
 export const ROOM_KEYS = ['animal', 'petName', 'needs', 'last', 'bladder', 'outfit', 'mood', 'sleeping', 'lampOn', 'xp', 'level', 'furn', 'furnAt', 'us', 'prevFurn', 'plots', 'beds', 'tree', 'hive', 'hub', 'chatSeen', 'myName', 'pairId', 'care', 'fed', 'talk', 'created'];
 export const MAX_ROOMS = 6;
 const KIND = { love: 'hearts', friend: 'smileface', family: 'house', other: 'sparkles' };

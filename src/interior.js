@@ -1,6 +1,6 @@
 // BIRGA — the kitchen and the bathroom as rooms to walk in (x -100…500, floor from y=402).
-import { mix } from './pet.js?v=12';
-import { flower } from './art.js?v=12';
+import { mix } from './pet.js?v=13';
+import { flower } from './art.js?v=13';
 const lt = (c, k) => mix(c, '#ffffff', k), dk = (c, k) => mix(c, '#3b2030', k), K = '#5b3420', S = `stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
 export const plant = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 0 C-50 -30 -60 -80 -44 -104 C-14 -88 -4 -50 0 0z M0 0 C44 -28 64 -70 54 -96 C18 -86 4 -46 0 0z M0 0 C-14 -60 -6 -110 8 -132 C24 -100 20 -50 0 0z" fill="#7cc46c"/><path d="M0 0 C-20 -40 -34 -76 -42 -98 M0 0 C24 -34 42 -66 52 -90 M0 0 C2 -50 6 -90 8 -124" stroke="#5fa754" stroke-width="3" fill="none"/><path d="M-26 -6 h52 l-6 44 h-40z" fill="#ff9f6b"/><path d="M-30 -10 h60 v12 h-60z" fill="#ffb58a"/></g>`;
 const chair = (x, s) => `<g transform="translate(${x} 566) scale(${s} 1)" ${S}><path d="M-26 -78 q26 -16 46 0 l6 74 h-46z" fill="#e2a870"/><path d="M-14 -66 q14 -8 24 0 l4 50 h-24z" fill="#ffcf8a"/><path d="M-22 -4 h58 v14 h-58z" fill="#ff9f8a"/><path d="M-18 10 v40 M30 10 v40" stroke-width="8"/></g>`;

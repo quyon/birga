@@ -2,8 +2,8 @@
 // Backend: Supabase (Postgres + Row Level Security + Realtime). Anonymous sign-in,
 // so nobody needs a password; only the two paired players can read their rows.
 // A local transport (BroadcastChannel + localStorage) is used for testing with ?net=local.
-import { NET_CONFIG } from './config.js?v=12';
-import { ANIMALS } from './data.js?v=12';
+import { NET_CONFIG } from './config.js?v=13';
+import { ANIMALS } from './data.js?v=13';
 
 // ---------- shared pet model ----------
 // The pair row holds the pet as it was at pet_at; needs then decay at fixed rates, so every client

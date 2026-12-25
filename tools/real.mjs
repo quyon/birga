@@ -67,6 +67,12 @@ try {
   await A.evaluate(() => window.BIRGA.startSleep()); check(await until(B, () => !!window.BIRGA.S.sleeping), 'B sees the pet fall asleep');
   await B.evaluate(() => window.BIRGA.wakeUp()); check(await until(A, () => !window.BIRGA.S.sleeping), 'A sees it wake up');
 
+  // names: the pet's and one's own reach the partner, also after a reload
+  await A.evaluate(() => { document.querySelector('.chat .x, .chat .back')?.click(); window.BIRGA.house.c.names(); document.querySelector('#nm-pet').value = 'Paxmoq'; document.querySelector('#nm-me').value = 'Bunyod aka'; document.querySelector('#nm-home').value = 'Baxt uyi'; document.querySelector('#nmgo').click(); });
+  const named = () => window.BIRGA?.S?.petName === 'Paxmoq' && window.BIRGA.house?.c.partnerName() === 'Bunyod aka';
+  check(await until(B, named), 'B sees the new names'); await B.reload({ waitUntil: 'networkidle2' }); check(await until(B, named), 'and after a reload');
+  for (const p of [A, B]) { if (!(await p.evaluate(() => !!document.querySelector('#msgs')))) await p.click('#chatbtn'); await W(500); }
+
   // C, a signed-in stranger
   await C.click('#mkcode'); await C.waitForSelector('.bigcode', { timeout: 12000 });
   const pair = (await row(A))[0];
