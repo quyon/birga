@@ -1,6 +1,6 @@
 // BIRGA — 2D scene: rooms drawn in SVG + Fluent 3D emoji props (MIT), particles, Birga TV.
-import { mix } from './pet.js?v=10';
-import { FURNITURE, PLANTS, foodImg, FOOD } from './data.js?v=10';
+import { mix } from './pet.js?v=11';
+import { FURNITURE, PLANTS, foodImg, FOOD } from './data.js?v=11';
 
 const NS = 'http://www.w3.org/2000/svg';
 export const W = 400, H = 800;

@@ -1,7 +1,7 @@
 // BIRGA — the dressing room: a stage for the pet above, a wardrobe with everything on hangers below.
 // Trying on is free. Every piece costs coins or diamonds; what is not paid for goes back on the rail on leaving.
-import { Pet } from './pet.js?v=10';
-import { ANIMALS, WARDROBE, SETS, gemOf, setGem, piece2 } from './data.js?v=10';
+import { Pet } from './pet.js?v=11';
+import { ANIMALS, WARDROBE, SETS, gemOf, setGem, piece2 } from './data.js?v=11';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const GEM = '<img class="gem" alt="" src="assets/fx/gem.webp">', COIN = '<span class="coin"></span>', SHIRTS = WARDROBE.find(w => w.slot === 'shirt').items, SLOTS = WARDROBE.map(w => w.slot), NONE = Object.fromEntries(SLOTS.map(s => [s, 'none']));
 const TABS = ['new', 'sets', ...['skin', 'shirt', 'hat', 'glasses', 'neck', 'back', 'hand']], SHOWN = { skin: 'rose', shirt: 'princess', hat: 'tiara', glasses: 'star', neck: 'scarf', back: 'angel', hand: 'wand' }, PART = { hand: 'hold' };

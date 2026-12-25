@@ -1,5 +1,5 @@
 // BIRGA — partner chat UI: pairing by code, messages, stickers, love taps, typing, presence.
-import { Recorder, canRecord, shrink, probe, parse, extOf, mmss, MAX_FILE, MAX_VOICE } from './media.js?v=10';
+import { Recorder, canRecord, shrink, probe, parse, extOf, mmss, MAX_FILE, MAX_VOICE } from './media.js?v=11';
 const FX = n => `assets/fx/${n}.webp`;
 export const STICKERS = ['e1f970', 'e1f602', 'e1f60d', 'e1f97a', 'e1f618', 'e1f622', 'e1f62d', 'e1f621', 'e1f634', 'e1f914', 'e1f44b', 'e1f44d'];
 const LOVE = { hug: 'hugface', kiss: 'kiss', heart: 'heart' };

@@ -1,5 +1,5 @@
 // BIRGA — six puzzles on a canvas. The rules live in levels.js; here is only drawing and touch.
-import * as L from './levels.js?v=10';
+import * as L from './levels.js?v=11';
 const INK = '#5b3420', TAU = Math.PI * 2, C10 = ['#ff7f9f', '#5fb4f5', '#ffc93c', '#6cc98a', '#a98bf0', '#ff9a4c', '#4fd0c4', '#e8505f', '#c98f5e', '#8a93a8', '#f59ad6', '#b6d84c', '#5b78d8', '#d9b8ff'];
 export const PUZZLES = [
   { id: 'lamb', c: ['#b7e5a0', '#7cc46b'], name: { uz: 'Qo‘zichoqlar', ru: 'Овечки', en: 'Lambs' }, tip: { uz: 'Yo‘li ochiq qo‘zichoqni bosing', ru: 'Жмите на овечку, у которой свободен путь', en: 'Tap a lamb with a clear way out' } },
@@ -31,11 +31,11 @@ export function runPuzzle(id, host, ctx) {
   const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.onpointerdown = e => { ctx.sound.unlock?.(); try { cv.setPointerCapture(e.pointerId); } catch { /* fine without */ } el.querySelector('.pztip')?.classList.add('off'); game.down?.(...at(e)); }; cv.onpointermove = e => { if (e.buttons || e.pointerType === 'touch') game.move?.(...at(e)); }; cv.onpointerup = e => game.up?.(...at(e)); cv.onpointercancel = () => game.up?.(-999, -999);
   const end = () => { if (!alive) return; alive = false; cancelAnimationFrame(raf); removeEventListener('resize', size); game.quit?.(); el.remove(); ctx.onEnd(); }; el.querySelector('.mg-x').onclick = end; addEventListener('resize', size);
-  const loop = now => { if (!alive) return; const dt = Math.min(0.04, (now - last) / 1000); last = now; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); game.draw(dt, now / 1000); parts = parts.filter(p => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; g.globalAlpha = Math.max(0, 1 - p.t / 0.8); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); g.globalAlpha = 1; return p.t < 0.8; }); raf = requestAnimationFrame(loop); };
+  const loop = now => { if (!alive) return; raf = requestAnimationFrame(loop); const dt = Math.min(0.04, (now - last) / 1000); last = now; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); game.draw(dt, now / 1000); parts = parts.filter(p => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; g.globalAlpha = Math.max(0, 1 - p.t / 0.8); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); g.globalAlpha = 1; return p.t < 0.8; }); };
   size(); start(); raf = requestAnimationFrame(loop); return { get game() { return game; }, end, get level() { return level; } };
 }
 // ---- small drawing helpers ----
-function box(g, x, y, w, h, r, f, s, lw = 3) { g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = lw; g.stroke(); } }
+function box(g, x, y, w, h, r, f, s, lw = 3) { if (w <= 0 || h <= 0) return; g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = lw; g.stroke(); } }
 const ease = k => 1 - Math.pow(1 - k, 3), near = (a, b, k) => a + (b - a) * Math.min(1, k);
 function pic(g, im, x, y, w) { if (im?.complete && im.naturalWidth) g.drawImage(im, x - w / 2, y - w / 2, w, w); }
 
