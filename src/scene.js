@@ -1,6 +1,6 @@
 // BIRGA — 2D scene: rooms drawn in SVG + Fluent 3D emoji props (MIT), particles, Birga TV.
-import { mix } from './pet.js?v=8';
-import { FURNITURE, PLANTS, foodImg, FOOD } from './data.js?v=8';
+import { mix } from './pet.js?v=9';
+import { FURNITURE, PLANTS, foodImg, FOOD } from './data.js?v=9';
 
 const NS = 'http://www.w3.org/2000/svg';
 export const W = 400, H = 800;
@@ -23,6 +23,9 @@ const hueStyle = it => it?.hue ? `style="filter:hue-rotate(${it.hue}deg)"` : '';
 // ---------- drawn furniture: same thick outline as the pets ----------
 const OUT = '#4a2c22', LN = `stroke="${OUT}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
 const DRAW = { // each piece in a 100x100 box
+  yolka: c => `<g ${LN}><path d="M44 84 h12 v10 h-12z" fill="#a8683e"/><path d="M50 40 L82 86 H18z" fill="${dark(c, 0.12)}"/><path d="M50 24 L75 64 H25z" fill="${c}"/><path d="M50 8 L67 40 H33z" fill="${light(c, 0.15)}"/><path d="M50 -4 l4 8 9 1 -6 6 1 9 -8 -4 -8 4 1 -9 -6 -6 9 -1z" fill="#ffd95c" stroke-width="3"/></g><path d="M37 34 q14 8 24 -4 M30 58 q22 12 38 -4 M24 80 q30 12 50 -4" stroke="#fff3c0" stroke-width="3" fill="none"/>${[[42, 32, '#ff6f73'], [58, 44, '#ffd95c'], [38, 54, '#8fd3ff'], [60, 62, '#ff9ac1'], [32, 76, '#ffd95c'], [50, 80, '#ff6f73'], [68, 78, '#8fd3ff']].map(([x, y, k]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="${k}"/>`).join('')}`,
+  snowman: c => `<g ${LN}><path d="M22 62 L6 50 M78 62 L94 48" stroke="#a8683e"/><circle cx="50" cy="70" r="26" fill="${c}"/><circle cx="50" cy="32" r="20" fill="${c}"/><path d="M34 18 q16 -22 32 0z" fill="#ef5d57"/><path d="M30 20 h40" stroke-width="9"/><path d="M30 20 h40" stroke="#fff" stroke-width="4"/><path d="M34 48 q16 10 32 0 l-2 8 q-14 8 -28 0z" fill="#4fae74"/></g><path d="M50 32 l14 4 -14 3z" fill="#ff9a3c"/><g fill="${OUT}"><circle cx="43" cy="29" r="2.6"/><circle cx="57" cy="29" r="2.6"/><circle cx="50" cy="66" r="2.6"/><circle cx="50" cy="78" r="2.6"/></g>`,
+  wreath: c => `<g fill="none"><circle cx="50" cy="50" r="33" stroke="${OUT}" stroke-width="23"/><circle cx="50" cy="50" r="33" stroke="${c}" stroke-width="16"/><circle cx="50" cy="50" r="33" stroke="${light(c, 0.25)}" stroke-width="7" stroke-dasharray="7 9"/></g>${[[50, 17], [79, 34], [79, 66], [21, 66], [21, 34]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="5.5" fill="${['#ff6f73', '#ffd95c'][i % 2]}"/>`).join('')}<g ${LN}><path d="M50 82 L28 72 v22z M50 82 L72 72 v22z" fill="#ef5d57"/><circle cx="50" cy="82" r="6" fill="#ff8a8a"/></g>`,
   sofa2: c => `<g ${LN}><path d="M20 84 v8 M80 84 v8"/><path d="M10 60 v-28 q0 -16 20 -16 q10 -8 20 -2 q10 -6 20 2 q20 0 20 16 v28z" fill="${c}"/><path d="M36 22 v32 M64 22 v32" stroke-width="2.4"/><rect x="16" y="54" width="68" height="20" rx="9" fill="${light(c, 0.28)}"/><path d="M4 58 q0 -10 9 -10 t9 10 v22 h56 v-22 q0 -10 9 -10 t9 10 v20 q0 8 -8 8 h-76 q-8 0 -8 -8z" fill="${c}"/><rect x="24" y="38" width="20" height="20" rx="6" fill="#fff" transform="rotate(-10 34 48)"/><rect x="58" y="39" width="19" height="19" rx="6" fill="#ffd36b" transform="rotate(12 67 48)"/></g>`,
   bean: c => `<g ${LN}><path d="M50 12 q14 0 18 16 q30 14 26 44 q-4 20 -44 20 t-44 -20 q-4 -30 26 -44 q4 -16 18 -16z" fill="${c}"/><path d="M24 58 q26 18 52 0" fill="none"/><path d="M50 12 v14 M22 40 q8 -10 18 -12" fill="none" stroke-width="2.6"/></g>`,
   flat: c => `<g ${LN}><path d="M36 84 h28 M50 72 v12"/><rect x="5" y="20" width="90" height="56" rx="7" fill="${c}"/><rect x="12" y="27" width="76" height="42" rx="3" fill="#26343f"/></g>`,
@@ -49,6 +52,7 @@ export function wallPattern(id, type, color) {
   const P = (w, h, body) => `<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${bg}${body}</pattern>`;
   switch (type) {
     case 'stripes': return P(36, 36, `<rect x="0" width="14" height="36" fill="${m}" opacity=".7"/>`);
+    case 'qor': return P(90, 100, `<path d="M24 74 l16 -46 16 46z M30 74 h20 v8 h-20z" fill="${m}" opacity=".4"/><g stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"><path d="M72 18 v18 M64 22.5 l16 9 M80 22.5 l-16 9"/></g><circle cx="12" cy="16" r="3.5" fill="#fff" opacity=".8"/><circle cx="72" cy="70" r="4" fill="#fff" opacity=".8"/><circle cx="10" cy="92" r="2.5" fill="#fff" opacity=".8"/>`);
     case 'dots': return P(34, 34, `<circle cx="8" cy="8" r="5" fill="${m}"/><circle cx="25" cy="25" r="5" fill="${m}"/>`);
     case 'hearts': return P(44, 44, `<path d="M11 16 C3 10 5 3 11 7 C17 3 19 10 11 16Z" fill="${m}"/><path d="M33 38 C25 32 27 25 33 29 C39 25 41 32 33 38Z" fill="${m}"/>`);
     case 'stars': return P(48, 48, `<path d="M12 4 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1z" fill="${m}"/><circle cx="36" cy="34" r="2.5" fill="${m}"/><circle cx="34" cy="10" r="1.6" fill="${m}"/>`);

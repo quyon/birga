@@ -113,3 +113,11 @@ Rasmlar: Microsoft Fluent Emoji (MIT); yangisi uchun npm `@lobehub/fluent-emoji-
 - src/dress.js: the dressing room. Trying on is free, unpaid pieces come off on closing. `price` = coins (diamond price from `gemOf`), `gem` = diamonds only. SETS cost 15% less. New slots `skin` (SKINS) and `hand` (HAND) in wear.js; both are in `petFields` and v7.sql. Run `node tools/payitems.mjs` after changing any price.
 - First start: sweep the nest (`hatch`), then the egg (`crack`).
 - No fake discounts, countdowns or popularity labels.
+
+## v9: the daily ritual and the furniture shop
+Why: reviews of similar apps praise caring together and complain about ads, long waits and pushy selling. So: two minutes a day for two, no ads, no wheel of fortune, no fake timers.
+- src/us.js (`Us`, state in `S.us`, per room): shared streak (`streak()` is pure; one missed day a week is forgiven for free), one question a day (`questionOf(pairId, day)`, texts in src/questions.js; the partner's answer opens after your own), a kind word delivered by the pet, +60 coins when both did all three, and the signed promise (finger signature as a path).
+- Board rows: `in` (cared today), `qa`, `co`, `oath`, and `fn` (furniture of one room, newest wins, `S.furnAt`). No SQL changes.
+- src/decor.js: full-screen furniture shop with the real room on top (`house.decor(room, on)`). Coins, or diamonds via `furnGem`; items are `furn:room:id` in the payment list, so run `node tools/payitems.mjs` after price changes.
+- New furniture kinds: stove, counter, plant (kitchen, bath), curtain, sink, washer, closet; New Year pieces and the `bayram` style.
+- Test: `node tools/day9.mjs http://localhost:8765/ /tmp/x`. Only push at most one reminder a day once the bot exists.

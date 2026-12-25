@@ -1,19 +1,22 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender, swatchSvg, drawItem } from './scene.js?v=8';
-import { Pet } from './pet.js?v=8';
-import { Sound } from './audio.js?v=8';
-import { runGame } from './games.js?v=8';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=8';
-import { NET_CONFIG } from './config.js?v=8';
-import { Chat } from './chat.js?v=8';
-import { Brain } from './brain.js?v=8';
-import { Hub } from './hub.js?v=8';
-import { Dress } from './dress.js?v=8';
-import { House } from './house.js?v=8';
-import { Rooms } from './rooms.js?v=8';
-import { Pay } from './pay.js?v=8';
-import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=8';
-import { FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=8';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=9';
+import { Pet } from './pet.js?v=9';
+import { Sound } from './audio.js?v=9';
+import { runGame } from './games.js?v=9';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=9';
+import { NET_CONFIG } from './config.js?v=9';
+import { Chat } from './chat.js?v=9';
+import { Brain } from './brain.js?v=9';
+import { Hub } from './hub.js?v=9';
+import { Decor } from './decor.js?v=9';
+import { Us } from './us.js?v=9';
+import { sticker } from './art.js?v=9';
+import { Dress } from './dress.js?v=9';
+import { House } from './house.js?v=9';
+import { Rooms } from './rooms.js?v=9';
+import { Pay } from './pay.js?v=9';
+import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=9';
+import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=9';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -121,7 +124,7 @@ function applyElapsed(now = Date.now()) {
 const app = $('#app'), hud = $('#hud'), stage = $('#stage');
 const sound = new Sound(); sound.sfx = S.settings.sound; sound.music = S.settings.music;
 let onbOpen = false, brain = null, falling = null;
-let net = null, chat = null, hub = null, house = null, rooms = null, pay = null, netError = '', unreadN = 0, startCode = null;
+let net = null, chat = null, hub = null, house = null, rooms = null, pay = null, netError = '', unreadN = 0, startCode = null, us = null;
 // shared pet state: server snapshot + local deltas not yet confirmed
 const shared = { on: false, pet: null, at: 0, skew: 0, pending: {}, inflight: null, set: null, init: null, timer: 0, initTimer: 0 };
 let scene, pet, room = 'home', foods = [], dragging = null, tool = null, showerOn = false, hintTimer, bubbleTimer, idleT = 0, lastTap = [], musicOn = false, tvOn = false, previewFurn = null, cursor = null;
@@ -371,6 +374,7 @@ function goHub(silent) { if (!hub || hub.open) return; house?.hide(); brain?.int
 function goPet(cat) { if (!house || house.open) return; hub?.hide(); chat?.open && chat.hide(); sound.play('tab'); house.show(cat || undefined); backBtn(true); }
 const line = k => pick(LINES[k]?.[S.lang] || LINES[k]?.uz || ['']);
 function houseMenu(x) {
+  if (x === 'us') us.show();
   if (x === 'rooms') rooms.show();
   if (x === 'gems') pay.show();
   if (x === 'talkwin') { addCoins(10); addXp(4); }
@@ -820,52 +824,19 @@ function openFridge() {
 }
 
 // furniture with live preview
-let furnRoom = 'home', furnSlot = null, furnPreview = null;
-function openFurniture() { furnRoom = room; const slots = FURNITURE[furnRoom]; if (furnSlot === '_t') return renderThemes(); furnSlot = furnSlot && slots.find(s => s.slot === furnSlot) ? furnSlot : slots[0].slot; renderFurn(); }
-function furnOptions(def) {
-  if (def.kind === 'wall') return WALLPAPERS.flatMap(w => WALL_COLORS.slice(0, 4).map((c, i) => ({ id: `${w.id}|${c}`, price: w.price + (i ? 40 : 0), swatch: ['wall', w.id, c] }))).concat(furnRoom === 'bath' ? WALL_COLORS.map(c => ({ id: `tiles|${c}`, price: 120, swatch: ['wall', 'tiles', c] })) : []);
-  if (def.kind === 'floor') return FLOORS.filter(f => !f.theme || pay?.owns('theme:' + f.theme)).map(f => ({ id: f.id, price: f.price, swatch: ['floor', f.id] }));
-  if (def.kind === 'color') return def.colors.map((c, i) => ({ id: c, price: i ? def.price : 0, color: c }));
-  return def.items;
+let decor = null;
+function openFurniture() {
+  if (!house?.open) return;
+  decor ||= new Decor({ get S() { return S; }, app, icon, sound, toast, haptic, save, sticker, t: k => house.t(k), get pay() { return pay; }, preview: F => house.setFurn(F), view: (r, on) => house.decor(r, on), bought: n => addXp(3 * Math.min(5, n)),
+    place: (F, ch) => { S.furn = F; house.setFurn(null); save(); for (const r in ch) furnSend(r); } });
+  decor.show(room);
 }
-const ownedFurn = id => S.owned.furn.includes(id);
-function previewFurnTo(val) { const F = structuredClone(S.furn); F[furnRoom][furnSlot] = val; house?.setFurn(F); scene.setRoom(room, F, S.plots); afterBuild(); if (tvOn) scene.setTv(true); }
-function restoreFurn() { house?.setFurn(null); scene.setRoom(room, S.furn, S.plots); afterBuild(); if (tvOn) scene.setTv(true); }
-function renderFurn() {
-  const slots = FURNITURE[furnRoom]; const def = slots.find(s => s.slot === furnSlot); const opts = furnOptions(def);
-  const cur = S.furn[furnRoom][furnSlot]; const sel = furnPreview ?? cur;
-  const card = sheet(`${icon('sofa', 'style="width:26px;height:26px;color:var(--orange2)"')} ${t('furniture')} · ${t(furnRoom)}`,
-    `${furnTabs(furnSlot)}
-     <div class="scroll"><div class="grid">${opts.map(o => { const own = !o.price || ownedFurn(furnRoom + ':' + o.id); return `<button class="item ${o.id === sel ? 'sel' : ''}" data-o="${esc(o.id)}">${furnSwatch(o)}<span class="nm">${o.id === cur ? t('placed') : ''}</span>${own ? `<span class="price own">${o.id === cur ? '' : t('owned')}</span>` : coinTag(o.price)}</button>`; }).join('')}</div></div>
-     <div class="cta"><button class="btn gray" id="fundo">${t('undo')}</button><button class="btn green" id="fbuy"></button></div>`, () => { if (furnPreview && furnPreview !== S.furn[furnRoom][furnSlot]) restoreFurn(); furnPreview = null; }, true);
-  const o = opts.find(x => x.id === sel); const own = !o?.price || ownedFurn(furnRoom + ':' + sel);
-  const btn = card.querySelector('#fbuy'); btn.innerHTML = sel === cur ? t('placed') : own ? t('apply') : `${t('buy')} <span class="coin"></span>${o.price}`; btn.disabled = sel === cur;
-  btn.onclick = () => {
-    if (!own) { if (S.coins < o.price) { sound.play('error'); toast(t('notEnough')); return; } S.coins -= o.price; S.owned.furn.push(furnRoom + ':' + sel); sound.play('buy'); toast(t('bought')); }
-    S.prevFurn = { room: furnRoom, slot: furnSlot, id: cur };
-    S.furn[furnRoom][furnSlot] = sel; furnPreview = null; save(); refreshHud(); addXp(5); restoreFurn(); renderFurn(); pet.play('celebrate');
-  };
-  card.querySelector('#fundo').onclick = () => { const p = S.prevFurn; if (furnPreview) { furnPreview = null; restoreFurn(); renderFurn(); return; } if (p && p.room === furnRoom) { S.furn[p.room][p.slot] = p.id; S.prevFurn = null; save(); restoreFurn(); renderFurn(); } };
-  card.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (furnPreview) restoreFurn(); furnPreview = null; furnSlot = b.dataset.s; sound.play('tab'); if (furnSlot === '_t') renderThemes(); else renderFurn(); });
-  card.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { furnPreview = b.dataset.o; previewFurnTo(furnPreview); sound.play('click'); renderFurn(); });
-}
-const furnTabs = on => `<div class="tabs"><button data-s="_t" class="gemtab ${on === '_t' ? 'on' : ''}">${GEM}${t('styles')}</button>${FURNITURE[furnRoom].map(s => `<button data-s="${s.slot}" class="${s.slot === on ? 'on' : ''}">${nm(s.label)}</button>`).join('')}</div>`;
-function themed(th) { const F = structuredClone(S.furn); for (const r of ['home', 'kitchen', 'bath', 'bed']) { Object.assign(F[r], th.set[r] || {}); F[r].wall = th.wall; F[r].floor = th.floor; } return F; }
-let themeSel = null;
-function renderThemes() { // one tap dresses the whole house
-  const th = THEMES.find(x => x.id === themeSel), own = th && pay.owns('theme:' + th.id);
-  const card = sheet(`${icon('sofa', 'style="width:26px;height:26px;color:var(--orange2)"')} ${t('furniture')}`, `${furnTabs('_t')}<div class="scroll"><div class="themes">${THEMES.map(x => `<button data-t="${x.id}" class="${x.id === themeSel ? 'sel' : ''}">${swatchSvg('wall', ...x.wall.split('|'))}<i style="background:${x.c[1]}"></i><b>${esc(nm(x.name))}</b>${pay.owns('theme:' + x.id) ? `<span class="price own">${t('owned')}</span>` : gemTag(x.gem)}</button>`).join('')}</div></div>
-     <div class="cta"><button class="btn green" id="fbuy" ${th ? '' : 'disabled'}>${!th ? t('styles') : own ? t('apply') : `${t('buy')} ${GEM}${th.gem}`}</button></div>`, () => { if (themeSel) restoreFurn(); themeSel = null; }, true);
-  card.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (b.dataset.s === '_t') return; if (themeSel) restoreFurn(); themeSel = null; furnSlot = b.dataset.s; sound.play('tab'); renderFurn(); });
-  card.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { themeSel = b.dataset.t; const F = themed(THEMES.find(x => x.id === themeSel)); house?.setFurn(F); sound.play('click'); renderThemes(); });
-  card.querySelector('#fbuy').onclick = async () => { if (!th || !await pay.buy('theme:' + th.id, th.gem)) return; S.furn = themed(th); themeSel = null; save(); restoreFurn(); addXp(10); renderThemes(); };
-}
-function furnSwatch(o) {
-  if (o.swatch) return swatchSvg(...o.swatch);
-  if (o.color) return `<span class="sw" style="display:block;background:radial-gradient(circle at 35% 30%,#fff8,transparent 60%),${o.color};border-radius:50%;box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)"></span>`;
-  if (o.draw) return `<span class="sw">${drawItem(o)}</span>`;
-  if (o.fx) return `<img alt="" src="assets/furn/${o.fx}.webp" ${o.hue ? `style="filter:hue-rotate(${o.hue}deg)"` : ''}>`;
-  return `<span class="sw" style="display:grid;place-items:center;background:#fff3d6;border-radius:50%">${icon('lamp', 'style="width:40px;height:40px;color:#e0a020"')}</span>`;
+// the furniture is shared: one board row per changed room, the newest wins
+function furnSend(r) { const u = Date.now(); (S.furnAt ||= {})[r] = u; save(); if (net?.ready && net.pair?.b) net.send('act', JSON.stringify({ w: 'fn', r, f: S.furn[r], u })).catch(() => {}); }
+function furnRow(m) {
+  let e; try { e = JSON.parse(m.body); } catch { return false; } if (e.w !== 'fn' || !FURNITURE[e.r] || typeof e.f !== 'object' || !e.f || !(e.u > (S.furnAt?.[e.r] || 0)) || e.u > Date.now() + 6e5) return false;
+  const F = { ...S.furn[e.r] }; for (const s of FURNITURE[e.r]) if (typeof e.f[s.slot] === 'string' && (s.kind === 'floor' ? FLOORS.some(f => f.id === e.f.floor) : furnOptions(e.r, s).some(o => o.id === e.f[s.slot]) || THEMES.some(t => t.wall === e.f[s.slot]))) F[s.slot] = e.f[s.slot];
+  S.furn[e.r] = F; (S.furnAt ||= {})[e.r] = e.u; return true;
 }
 
 let dress = null;
@@ -967,7 +938,7 @@ function onboarding(change) {
 // ---------- partner link (chat, shared pet) ----------
 // net.init() runs in the background: a slow or broken backend never blocks the game.
 function setupNet() {
-  pay = new Pay({ get S() { return S; }, tg, sheet, toast, sound, changed: () => { house?.render(); const g = $('#gemc'); if (g) g.innerHTML = GEM + pay.gems; if (dress?.open) { dress.list(); dress.foot(); } } });
+  pay = new Pay({ get S() { return S; }, tg, sheet, toast, sound, changed: () => { house?.render(); const g = $('#gemc'); if (g) g.innerHTML = GEM + pay.gems; if (dress?.open) { dress.list(); dress.foot(); } if (decor?.open) decor.draw(); } });
   hub = new Hub({
     app, tg, icon, sound, toast, haptic, save, t, myName, sheet, closeSheet, goPet, lines: LINES, net: () => net,
     partnerName: () => chat?.partnerName() || '', unread: () => unreadN, goChat: () => chat?.show(), settings: openSettings,
@@ -982,9 +953,13 @@ function setupNet() {
     onHide: () => { backBtn(!!hub && !hub.open && !onbOpen); if (hub?.open) hub.render(); house?.render(); },
     get S() { return S; }, get startCode() { return startCode; }, get netError() { return netError; },
   });
+  us = new Us({ get S() { return S; }, app, icon, sound, toast, haptic, save, sheet, closeSheet, shirts: WARDROBE.find(w => w.slot === 'shirt').items, pair: () => net?.pair, partner: () => chat?.partnerName() || '', me: myName,
+    send: e => net.send('act', JSON.stringify({ ...e, i: Math.random().toString(36).slice(2, 9) })).catch(() => toast(t('e_net'))), changed: () => house?.render(), invite: () => chat?.show(), pay: n => { addCoins(n); addXp(10); }, love: () => { need('happy', 6); house?.pet?.play('reactLove'); },
+    free: () => !!house?.open && !dress?.open && !decor?.open && !$('#sheet').classList.contains('on') && !house.busy,
+    picture: async svg => { let url = ''; try { url = await scene.photo.call({ svg }, 2); } catch (e) { console.warn('picture', e); } $('.oath')?.remove(); sheet(t('photo'), `<div class="scroll photo">${url ? `<img alt="" src="${url}">` : ''}</div><p class="rsub">${S.lang === 'ru' ? 'Нажмите и удерживайте картинку, чтобы сохранить или отправить' : S.lang === 'en' ? 'Press and hold the picture to save or share it' : 'Saqlash yoki yuborish uchun rasmni bosib turing'}</p>`); } });
   house = new House({
     app, icon, sound, toast, haptic, save, t, need, line, tvInfo, hub: () => hub, chat: () => chat, pet: () => pet, hour: () => scene.hour(), tg, myName, rooms: () => rooms, gems: () => pay.gems, tell: v => net?.pair?.b && net.send('text', `🐾 ${S.petName}: ${v}`).catch(() => toast(t('e_net'))), plotTap, water: waterPot, gift: gardenGift, growMs, menu: houseMenu, furniture: r => { room = r; openFurniture(); }, sleep: () => setAsleep(true), wake: () => setAsleep(false), act: sendAct,
-    partnerName: () => chat?.partnerName() || '', online: () => !!net?.partnerPresence?.(), giftReady: dailyReady, poke: () => hub.act('poke'),
+    partnerName: () => chat?.partnerName() || '', online: () => !!net?.partnerPresence?.(), giftReady: dailyReady, us: () => us, poke: () => hub.act('poke'),
     level: () => { const n = levelOf(S.xp), a = lvlXp(n); return { n, k: (S.xp - a) / (lvlXp(n + 1) - a) }; },
     reward: (xp, coins) => { S.coins += coins; addXp(xp); }, pay: n => { if (S.coins < n) { sound.play('error'); toast(t('notEnough')); return false; } S.coins -= n; save(); refreshHud(); return true; },
     get S() { return S; },
@@ -997,6 +972,7 @@ function setupNet() {
   });
   pay.load(); if (!net) return;
   net.want = S.pairId || null; net.on('rooms', rows => { rooms.sync(rows); net.want = S.pairId || null; rooms.poll(net); });
+  const daily = rows => { us.rows(rows, m => m.sender === net.uid); if (rows.filter(furnRow).length) { save(); if (!decor?.open) house?.setFurn(null); } }; net.on('widget', m => daily([m])); net.on('widgets', daily);
   const beds = rows => { if (rows.filter(plotRow).length) { save(); updateMeters(); house?.gardenDirty(); } };
   net.on('widget', m => beds([m])); net.on('widgets', beds); setInterval(() => { if (!document.hidden && net.ready && net.uid) rooms.poll(net); }, 60000);
   net.on('pair', p => { if (p?.id + '|' + p?.b !== hub._pid) { hub._pid = p?.id + '|' + p?.b; hub.onPair(); } });

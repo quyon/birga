@@ -151,6 +151,7 @@ export const MOODS = [
 // ---------- FURNITURE (2D) ----------
 // kind 'item': Fluent 3D image (fx codepoint, optional hue shift); 'color': drawn piece in a colour; 'wall'; 'floor'
 export const WALLPAPERS = [
+  { id: 'qor', price: 260 },
   { id: 'paws', price: 0 }, { id: 'stripes', price: 120 }, { id: 'dots', price: 120 }, { id: 'hearts', price: 180 },
   { id: 'stars', price: 180 }, { id: 'atlas', price: 250 }, { id: 'clouds', price: 200 }, { id: 'checks', price: 150 },
   { id: 'bricks', price: 220 }, { id: 'forest', price: 220 },
@@ -159,31 +160,41 @@ export const WALL_COLORS = ['#ffe0b5', '#7fd0c8', '#ffd59e', '#c6b5ff', '#ffb8c9
 export const FLOORS = [{ id: 'wood', price: 0 }, { id: 'darkwood', price: 150 }, { id: 'tiles', price: 150 }, { id: 'carpet', price: 200 }, { id: 'herring', price: 250 }, { id: 'marble', price: 320 }, { id: 'pinkcheck', price: 0, theme: 'sakura' }, { id: 'night', price: 0, theme: 'space' }, { id: 'sand', price: 0, theme: 'ocean' }];
 const L = (uz, ru, en) => ({ uz, ru, en });
 const hues = (base, fx, list, price) => list.map(([n, h], i) => ({ id: `${base}-${n}`, fx, hue: h, price: i ? price : 0 }));
+const NY = [{ id: 'yolka', draw: 'yolka', c: '#4fae74', price: 350, n: 1 }, { id: 'snowman', draw: 'snowman', c: '#ffffff', price: 260, n: 1 }];
+const PLANT2 = [{ id: 'leaf', draw: 'plant', c: '#ff9f6b', price: 0 }, ...NY, { id: 'monstera', draw: 'monstera', c: '#ffcf7a', price: 240 }, { id: 'cactus', fx: '1f335', price: 80 }, { id: 'tulips', fx: '1f337', price: 100 }];
 export const FURNITURE = {
   home: [
     { slot: 'sofa', label: L('Divan', 'Диван', 'Sofa'), items: [{ id: 'sofa2-pink', draw: 'sofa2', c: '#ff9ac1', price: 420 }, { id: 'sofa2-blue', draw: 'sofa2', c: '#7fb4ff', price: 420 }, { id: 'sofa2-violet', draw: 'sofa2', c: '#a98bf0', price: 420 }, { id: 'sofa2-red', draw: 'sofa2', c: '#e8434b', price: 420 }, { id: 'bean-mint', draw: 'bean', c: '#7fdcc0', price: 280 }, { id: 'bean-yellow', draw: 'bean', c: '#ffd36b', price: 280 }, { id: 'sofa-orange', draw: 'sofa', c: '#ff9f5a', price: 0 }, { id: 'sofa-blue', draw: 'sofa', c: '#7fb4ff', price: 250 }, { id: 'sofa-pink', draw: 'sofa', c: '#ff9ac1', price: 250 }, { id: 'sofa-green', draw: 'sofa', c: '#8fd08a', price: 0 }, { id: 'sofa-purple', draw: 'sofa', c: '#b79bf0', price: 250 }, { id: 'sofa-teal', draw: 'sofa', c: '#6fcfc4', price: 250 }, { id: 'sofa-red', draw: 'sofa', c: '#f27d6b', price: 250 }, { id: 'sofa-yellow', draw: 'sofa', c: '#ffd35c', price: 250 }] },
     { slot: 'tv', label: L('Televizor', 'Телевизор', 'TV'), items: [{ id: 'tv-flat', draw: 'flat', c: '#4a4452', price: 500 }, { id: 'tv-white', draw: 'flat', c: '#ffffff', price: 500 }, { id: 'tv-retro', draw: 'tv', c: '#ffb35c', price: 0 }, { id: 'tv-pink', draw: 'tv', c: '#ff9ac1', price: 200 }, { id: 'tv-mint', draw: 'tv', c: '#7fd6c2', price: 200 }] },
     { slot: 'rug', label: L('Gilam', 'Ковёр', 'Rug'), kind: 'color', colors: ['#ffb347', '#7fd0c8', '#ff9ab8', '#b9a8ff', '#ffe066', '#8fd36a', '#ef6b6b', '#6fa8ff'], price: 120 },
-    { slot: 'plant', label: L('Gul', 'Растение', 'Plant'), items: [{ id: 'monstera', draw: 'monstera', c: '#ffcf7a', price: 240 }, { id: 'plant', draw: 'plant', c: '#ff9a7a', price: 0 }, { id: 'cactus', fx: '1f335', price: 80 }, { id: 'palm', fx: '1f334', price: 140 }, { id: 'tulips', fx: '1f337', price: 100 }, { id: 'sunflower', fx: '1f33b', price: 100 }] },
-    { slot: 'decor', label: L('Devor bezagi', 'Декор', 'Wall decor'), items: [{ id: 'neon', draw: 'neon', c: '#ff5f91', price: 320 }, { id: 'shelf', draw: 'shelf', c: '#d9a06a', price: 260 }, { id: 'guitar', draw: 'guitar', c: '#e79a4c', price: 300 }, { id: 'picture', draw: 'picture', c: '#ffcf7a', price: 0 }, { id: 'clock', fx: '1f570-fe0f', price: 90 }, { id: 'mirror', fx: '1fa9e', price: 120 }, { id: 'rainbow', fx: '1f308', price: 150 }] },
+    { slot: 'plant', label: L('Gul', 'Растение', 'Plant'), items: [...NY, { id: 'monstera', draw: 'monstera', c: '#ffcf7a', price: 240 }, { id: 'plant', draw: 'plant', c: '#ff9a7a', price: 0 }, { id: 'cactus', fx: '1f335', price: 80 }, { id: 'palm', fx: '1f334', price: 140 }, { id: 'tulips', fx: '1f337', price: 100 }, { id: 'sunflower', fx: '1f33b', price: 100 }] },
+    { slot: 'decor', label: L('Devor bezagi', 'Декор', 'Wall decor'), items: [{ id: 'wreath', draw: 'wreath', c: '#4fae74', price: 240, n: 1 }, { id: 'neon', draw: 'neon', c: '#ff5f91', price: 320 }, { id: 'shelf', draw: 'shelf', c: '#d9a06a', price: 260 }, { id: 'guitar', draw: 'guitar', c: '#e79a4c', price: 300 }, { id: 'picture', draw: 'picture', c: '#ffcf7a', price: 0 }, { id: 'clock', fx: '1f570-fe0f', price: 90 }, { id: 'mirror', fx: '1fa9e', price: 120 }, { id: 'rainbow', fx: '1f308', price: 150 }] },
     { slot: 'toy', label: L('O‘yinchoq', 'Игрушка', 'Toy'), items: [{ id: 'castle', draw: 'castle', c: '#ffc2d4', price: 280 }, { id: 'car', draw: 'car', c: '#ef5d57', price: 200 }, { id: 'teddy', draw: 'teddy', c: '#c98f5e', price: 0 }, { id: 'balloon', fx: '1f388', price: 60 }, { id: 'gift', fx: '1f381', price: 80 }, { id: 'books', fx: '1f4da', price: 70 }, { id: 'trophy', fx: '1f3c6', price: 200 }] },
     { slot: 'wall', label: L('Gulqog‘oz', 'Обои', 'Wallpaper'), kind: 'wall' },
     { slot: 'floor', label: L('Pol', 'Пол', 'Floor'), kind: 'floor' },
   ],
   kitchen: [
     { slot: 'fridge', label: L('Muzlatkich', 'Холодильник', 'Fridge'), kind: 'color', colors: ['#9be3c8', '#ffb3c9', '#ffe08a', '#a9d0ff', '#f4f4f4', '#ff8a7a', '#c9b5ff'], price: 200 },
+    { slot: 'stove', label: L('Plita', 'Плита', 'Stove'), kind: 'color', colors: ['#fff4e2', '#ffb3c9', '#a9d0ff', '#b9ead0', '#5c5568', '#e8434b'], price: 220 },
+    { slot: 'counter', label: L('Shkaflar', 'Шкафы', 'Cabinets'), kind: 'color', colors: ['#fff4e2', '#ffd3e0', '#cfe3ff', '#d3f2df', '#ffe08a', '#d9c8ff'], price: 240 },
+    { slot: 'plant', label: L('Gul', 'Растение', 'Plant'), items: PLANT2 },
     { slot: 'cloth', label: L('Dasturxon', 'Скатерть', 'Tablecloth'), kind: 'color', colors: ['#f07a3c', '#e94f6b', '#4f8fe8', '#4fbf7a', '#9b7be6', '#f5c542'], price: 100 },
     { slot: 'wall', label: L('Gulqog‘oz', 'Обои', 'Wallpaper'), kind: 'wall' },
     { slot: 'floor', label: L('Pol', 'Пол', 'Floor'), kind: 'floor' },
   ],
   bath: [
     { slot: 'tub', label: L('Vanna', 'Ванна', 'Bathtub'), kind: 'color', colors: ['#ffffff', '#ffc2d4', '#b8dcff', '#c8f0d8', '#ffe9a8', '#d9c8ff'], price: 200 },
+    { slot: 'curtain', label: L('Parda', 'Шторка', 'Curtain'), kind: 'color', colors: ['#ffb3c9', '#a9d8ff', '#bfe8a8', '#ffe08a', '#d9c8ff', '#ff9f8a'], price: 140 },
+    { slot: 'sink', label: L('Rakovina', 'Раковина', 'Sink'), kind: 'color', colors: ['#f7b878', '#ffb3c9', '#9fd0f5', '#a9e0c0', '#c9b5ff', '#ffffff'], price: 220 },
+    { slot: 'washer', label: L('Kir mashina', 'Стиралка', 'Washer'), kind: 'color', colors: ['#ffffff', '#ffe9a8', '#ffc2d4', '#b8dcff', '#c8f0d8'], price: 260 },
+    { slot: 'plant', label: L('Gul', 'Растение', 'Plant'), items: PLANT2 },
     { slot: 'wall', label: L('Kafel', 'Плитка', 'Tiles'), kind: 'wall' },
     { slot: 'floor', label: L('Pol', 'Пол', 'Floor'), kind: 'floor' },
   ],
   bed: [
     { slot: 'bed', label: L('Karavot', 'Кровать', 'Bed'), kind: 'color', colors: ['#ff9f5a', '#6fa8ff', '#ff8fb5', '#a98bf0', '#6cc98a', '#ffd04a'], price: 300 },
     { slot: 'rug', label: L('Gilam', 'Ковёр', 'Rug'), kind: 'color', colors: ['#b9a8ff', '#ff9ab8', '#7fd0c8', '#ffe066', '#6fa8ff'], price: 120 },
+    { slot: 'closet', label: L('Shkaf', 'Шкаф', 'Wardrobe'), kind: 'color', colors: ['#8fc9c0', '#ffb3c9', '#a9c8ff', '#f0c890', '#c9b5ff', '#ef8a8a'], price: 280 },
     { slot: 'lamp', label: L('Tungi chiroq', 'Ночник', 'Night lamp'), items: [{ id: 'lampA', price: 0 }, { id: 'moon', fx: '1f315', price: 150 }, { id: 'candle', fx: '1f56f-fe0f', price: 60 }] },
     { slot: 'wall', label: L('Gulqog‘oz', 'Обои', 'Wallpaper'), kind: 'wall' },
     { slot: 'floor', label: L('Pol', 'Пол', 'Floor'), kind: 'floor' },
@@ -195,16 +206,25 @@ export const FURNITURE = {
 };
 // room styles: walls, floor and colours for the whole house at once
 export const THEMES = [
+  { id: 'bayram', gem: 130, c: ['#c9404f', '#4fae74'], name: { uz: 'Yangi yil', ru: 'Новый год', en: 'New Year' }, wall: 'qor|#cf4a58', floor: 'darkwood', set: { home: { sofa: 'sofa2-red', rug: '#ef6b6b', plant: 'yolka', decor: 'wreath', toy: 'gift' }, kitchen: { cloth: '#e94f6b', fridge: '#ff8a7a', stove: '#e8434b', counter: '#d3f2df', plant: 'yolka' }, bath: { tub: '#c8f0d8', curtain: '#ff9f8a', sink: '#a9e0c0', washer: '#ffc2d4', plant: 'snowman' }, bed: { bed: '#6cc98a', rug: '#ff9ab8', closet: '#ef8a8a', lamp: 'candle' } } },
   { id: 'sakura', gem: 120, c: ['#ffd7e4', '#ff8fb5'], name: { uz: 'Sakura', ru: 'Сакура', en: 'Sakura' }, wall: 'sakura|#ffc9da', floor: 'pinkcheck', set: { home: { sofa: 'sofa2-pink', rug: '#ff9ab8', decor: 'neon' }, kitchen: { cloth: '#e94f6b', fridge: '#ffb3c9' }, bath: { tub: '#ffc2d4' }, bed: { bed: '#ff8fb5', rug: '#ff9ab8' } } },
   { id: 'space', gem: 140, c: ['#2f2b63', '#ff9f6b'], name: { uz: 'Kosmos', ru: 'Космос', en: 'Space' }, wall: 'space|#3a3577', floor: 'night', set: { home: { sofa: 'sofa2-violet', rug: '#b9a8ff', tv: 'tv-flat' }, kitchen: { cloth: '#9b7be6', fridge: '#c9b5ff' }, bath: { tub: '#d9c8ff' }, bed: { bed: '#a98bf0', rug: '#b9a8ff', lamp: 'moon' } } },
   { id: 'milliy', gem: 150, c: ['#2f9e8f', '#e8434b'], name: { uz: 'Milliy', ru: 'Национальный', en: 'Uzbek' }, wall: 'milliy|#fff1d2', floor: 'herring', set: { home: { sofa: 'sofa2-red', rug: '#ef6b6b' }, kitchen: { cloth: '#4fbf7a', fridge: '#ff8a7a' }, bath: { tub: '#ffe9a8' }, bed: { bed: '#6cc98a', rug: '#7fd0c8' } } },
   { id: 'ocean', gem: 120, c: ['#8fd6f5', '#ffd36b'], name: { uz: 'Dengiz', ru: 'Море', en: 'Ocean' }, wall: 'ocean|#a5def5', floor: 'sand', set: { home: { sofa: 'sofa2-blue', rug: '#6fa8ff' }, kitchen: { cloth: '#4f8fe8', fridge: '#a9d0ff' }, bath: { tub: '#b8dcff' }, bed: { bed: '#6fa8ff', rug: '#7fd0c8' } } },
 ];
+export const furnGem = p => Math.ceil(p / 20);
+// every choice for one kind of furniture; owns = a check for bought themes
+export function furnOptions(room, def, owns) {
+  if (def.kind === 'wall') return WALLPAPERS.flatMap(w => WALL_COLORS.slice(0, 4).map((c, i) => ({ id: `${w.id}|${c}`, price: w.price + (i ? 40 : 0), swatch: ['wall', w.id, c] }))).concat(room === 'bath' ? WALL_COLORS.map(c => ({ id: `tiles|${c}`, price: 120, swatch: ['wall', 'tiles', c] })) : []);
+  if (def.kind === 'floor') return FLOORS.filter(f => !f.theme || owns?.('theme:' + f.theme)).map(f => ({ id: f.id, price: f.price, swatch: ['floor', f.id] }));
+  if (def.kind === 'color') return def.colors.map((c, i) => ({ id: c, price: i ? def.price : 0, color: c }));
+  return def.items;
+}
 export const DEFAULT_FURN = {
   home: { sofa: 'sofa-green', tv: 'tv-retro', rug: '#ff9ab8', plant: 'plant', decor: 'picture', toy: 'teddy', wall: 'dots|#ffe0b5', floor: 'wood' },
-  kitchen: { fridge: '#9be3c8', cloth: '#f07a3c', wall: 'checks|#ffd59e', floor: 'tiles' },
-  bath: { tub: '#ffffff', wall: 'tiles|#a9d8ff', floor: 'tiles' },
-  bed: { bed: '#ff9f5a', rug: '#b9a8ff', lamp: 'lampA', wall: 'stars|#c6b5ff', floor: 'wood' },
+  kitchen: { fridge: '#9be3c8', stove: '#fff4e2', counter: '#fff4e2', plant: 'leaf', cloth: '#f07a3c', wall: 'checks|#ffd59e', floor: 'tiles' },
+  bath: { tub: '#ffffff', curtain: '#ffb3c9', sink: '#f7b878', washer: '#ffffff', plant: 'leaf', wall: 'tiles|#a9d8ff', floor: 'tiles' },
+  bed: { bed: '#ff9f5a', rug: '#b9a8ff', closet: '#8fc9c0', lamp: 'lampA', wall: 'stars|#c6b5ff', floor: 'wood' },
   garden: { tree: 'tree', fence: '#ffffff' },
 };
 
@@ -446,3 +466,4 @@ export const LINES = {
   leafy: { uz: ['Qara, barglar tushyapti!', 'Kuz keldi, barglar oltin rang!'], ru: ['Смотри, листья падают!', 'Осень, листья золотые!'], en: ['Look, the leaves are falling!', 'It’s autumn, all golden!'] },
   rub: { uz: ['Mrr… yoqimli!', 'Yana silagin!'], ru: ['Мрр… приятно!', 'Ещё погладь!'], en: ['Purr… nice!', 'More pets please!'] },
 };
+

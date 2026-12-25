@@ -1,12 +1,13 @@
 // BIRGA — the shared home: four full-screen rooms and a garden.
 // home: walk around, play · kitchen: feeding at the table · bath: rub with soap · bed: tuck in · garden: three pots
-import { Pet, ACTION_NAMES } from './pet.js?v=8';
-import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=8';
-import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=8';
-import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=8';
-import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff } from './interior.js?v=8';
-import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=8';
-import { Talk } from './talk.js?v=8';
+import { Pet, ACTION_NAMES, mix } from './pet.js?v=9';
+import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=9';
+import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=9';
+import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=9';
+import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=9';
+import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=9';
+import { flame } from './us.js?v=9';
+import { Talk } from './talk.js?v=9';
 
 const NS = 'http://www.w3.org/2000/svg', FX = n => `assets/fx/${n}.webp`, INK = '#5b3420';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -33,6 +34,9 @@ const TXT = {
 const NAV = [['home', 'living'], ['dine', 'dining'], ['wash', 'bath'], ['bed', 'bed']];
 const RAIL = ['shop', 'wear', 'furn', 'games', 'photo', 'chat'];
 const PLAY = [['talk', 'chat'], ['ball', 'ball'], ['hug', 'heart'], ['tickle', 'e1f602'], ['dance', 'notes']];
+
+const pot = (F, x, y, w) => { const i = FURNITURE.kitchen.find(s => s.slot === 'plant').items.find(o => o.id === F.plant); return i && i.id !== 'leaf' ? piece(i, x, y, w) : plant(x + w / 2, y + w * 0.98, 0.98); };
+const closet = c => !c || c === '#8fc9c0' ? wardrobeArt : wardrobeArt.replaceAll('#8fc9c0', c).replaceAll('#b7e2da', mix(c, '#ffffff', 0.4)).replaceAll('#6aa89f', mix(c, '#3b2030', 0.2));
 
 export class House {
   constructor(ctx) {
@@ -63,6 +67,8 @@ export class House {
   }
 
   // ---- drawing the rooms ----
+  decor(r, on) { // the furniture shop shows the whole room in the upper half
+    this.el.classList.toggle('shop', on); const to = FULL[r] || r; if (this.room !== to) this.go(to); else this.render(); this.pan = 0; this.fw = 0; this.fit(true); }
   setFurn(f) { this.furn = f; if (this.open) this.build(); }
   build() {
     const all = this.furn || this.S.furn, F = all[CLOSE[this.room] || this.room], G = all.home, r = this.room, h = this.hour(), night = h < 6 || h >= 19, sky = night ? '#33407f' : h >= 17 ? '#ffbf8a' : '#aee3ff';
@@ -76,9 +82,9 @@ export class House {
       front = rackArt + `<g class="soft">${it('home', 'plant') ? piece(it('home', 'plant'), -104, 560, 104) : ''}</g>`;
     } else if (r === 'bed') {
       const c = F.bed || '#ff9f5a', b = bedArt(c), lampFx = it('bed', 'lamp')?.fx;
-      back = base + bedroomWall(sky, night, !this.S.sleeping) + (lampFx ? `<image href="assets/furn/${lampFx}.webp" x="18" y="350" width="56" height="56" pointer-events="none"/>` : '') + wardrobeArt + rugArt(285, 640, 96, 44, F.rug || '#b9a8ff') + `<path d="M22 408 h48 v66 h-48z" fill="#e2a870"/><path d="M28 416 h36 v22 h-36z M28 444 h36 v22 h-36z" fill="#f0c08c"/><g data-hot="bed" style="cursor:pointer">${b[0]}</g>`;
+      back = base + bedroomWall(sky, night, !this.S.sleeping) + (lampFx ? `<image href="assets/furn/${lampFx}.webp" x="18" y="350" width="56" height="56" pointer-events="none"/>` : '') + closet(F.closet) + rugArt(285, 640, 96, 44, F.rug || '#b9a8ff') + `<path d="M22 408 h48 v66 h-48z" fill="#e2a870"/><path d="M28 416 h36 v22 h-36z M28 444 h36 v22 h-36z" fill="#f0c08c"/><g data-hot="bed" style="cursor:pointer">${b[0]}</g>`;
       front = `<g class="bedf" data-hot="bed" style="cursor:pointer">${b[1]}</g>`;
-    } else if (r === 'dine') { back = kitchenRoom(F, wall, F.floor ? floorPattern('hfl', F.floor) : ''); front = `<g transform="translate(70 0)">${tableFront(F)}</g>`; } else if (r === 'wash') { back = bathRoom(F, wall); front = tubSmall(F.tub); }
+    } else if (r === 'dine') { back = kitchenRoom(F, wall, F.floor ? floorPattern('hfl', F.floor) : '', pot(F, 392, 352, 126)); front = `<g transform="translate(70 0)">${tableFront(F)}</g>`; } else if (r === 'wash') { back = bathRoom(F, wall, F.floor && F.floor !== 'tiles' ? floorPattern('hfl', F.floor) : '', pot(F, -98, 540, 126)); front = tubSmall(F.tub); }
     else if (r === 'kitchen') { back = diningBack(F, wall); front = diningFront(F); }
     else if (r === 'bath') { back = bathBack(F, wall) + tubBack(F.tub); front = tubFront(F.tub); }
     else { back = gardenScene(this.S, sky, night, piece(it('garden', 'tree') || { draw: 'tree', c: '#7fce78' }, -184, 330, 204), F.fence || '#ffffff'); front = `<g class="beds">${this.beds()}</g>`; }
@@ -120,7 +126,7 @@ export class House {
   fit(force) {
     // while outfits are tried on, the camera moves so that the pet stands above the panel
     const w = this.svg.clientWidth, h = this.svg.clientHeight, wear = false; if (!w || (!force && this.fw === w && this.fh === h && this.fwear === wear)) return; this.fw = w; this.fh = h; this.fwear = wear;
-    let [min, mid] = this.talk?.open ? [400, 505] : VIEW[this.room], vw = 400, vh = 400 * h / w, pan = this.pan; if (vh < min) { vw *= min / vh; vh = min; if (min === 640 && this.room !== 'bath') mid += 34; } if (CLOSE[this.room]) mid = Math.max(420, 846 - vh / 2); this.unit = vw / w;
+    const shop = this.el.classList.contains('shop'); let [min, mid] = shop ? [600, 430] : this.talk?.open ? [400, 505] : VIEW[this.room], vw = 400, vh = 400 * h / w, pan = this.pan; if (vh < min) { vw *= min / vh; vh = min; if (min === 640 && !shop && this.room !== 'bath') mid += 34; } if (CLOSE[this.room] && !shop) mid = Math.max(420, 846 - vh / 2); this.unit = vw / w;
     if (wear && this.pet) { vw *= 0.8; vh *= 0.8; mid = this.pet.y + vh * 0.08; pan = this.pet.x - 200; }
     this.svg.setAttribute('viewBox', `${200 - vw / 2 + pan} ${mid - vh / 2} ${vw} ${vh}`);
   }
@@ -146,7 +152,8 @@ export class House {
     if (!this.open) return; if (this.down) { this.late = true; return; }
     const S = this.S, t = k => this.t(k), r = this.room, close = r === 'kitchen' || r === 'bath', un = this.c.hub().c.unread(), P = this.c.hub().paired(), care = this.careToday();
     const sc = this.ui.querySelector('.fshelf')?.scrollTop || 0, away = S.sleeping && r !== 'bed';
-    const chip = `<div class="hl"><button class="hcoin" data-x="coins"><span class="coin"></span><b>${S.coins}</b></button><button class="hcoin hgem" data-x="gems"><img class="gem" src="${FX('gem')}" alt=""><b>${this.c.gems()}</b></button>${close ? '' : `<button class="hgift" data-x="rooms" aria-label="${t('rooms')}">${sticker('rooms')}${this.c.rooms()?.total() ? `<span class="badge">${this.c.rooms().total()}</span>` : ''}</button><button class="hgift ${this.c.giftReady() ? 'hot' : ''}" data-x="gift" aria-label="${t('gift')}">${sticker('gift')}</button>`}</div>`;
+    const us = this.c.us?.(), U = us ? { n: us.streak().n, todo: us.todo() } : { n: 0 };
+    const chip = `<div class="hl"><button class="hcoin" data-x="coins"><span class="coin"></span><b>${S.coins}</b></button><button class="hcoin hgem" data-x="gems"><img class="gem" src="${FX('gem')}" alt=""><b>${this.c.gems()}</b></button>${close ? '' : `<button class="hus" data-x="us" aria-label="streak">${flame(1, U.n > 0)}<b>${U.n}</b>${U.todo ? '<i></i>' : ''}</button><button class="hgift" data-x="rooms" aria-label="${t('rooms')}">${sticker('rooms')}${this.c.rooms()?.total() ? `<span class="badge">${this.c.rooms().total()}</span>` : ''}</button><button class="hgift ${this.c.giftReady() ? 'hot' : ''}" data-x="gift" aria-label="${t('gift')}">${sticker('gift')}</button>`}</div>`;
     const alert = k => { if (S.sleeping) return k === 'bed' ? `<em class="al"><img src="${FX('zzz')}" alt=""></em>` : ''; return k !== r && this.val(k) < 45 ? `<em class="al"><svg data-face viewBox="-190 -500 380 380"></svg><u>!</u></em>` : ''; };
     let html = chip;
     if (close) html += `<button class="hx" data-x="close" aria-label="${t('home')}">${this.c.icon('x')}</button>`;
@@ -170,7 +177,7 @@ export class House {
   }
   splash(i) { const [x, y] = BEDS[i]; this.emit('drop', x, y - 40, 7, { vy: 34, size: 17, life: 0.9 }); }
   bed(i) { const S = this.S, p = S.plots[i], ripe = p.stage >= 6, dry = p.kind && p.needsWater && !ripe; this.c.plotTap(i); if (dry) this.splash(i); if (ripe) { this.emit('sparkle', BEDS[i][0], BEDS[i][1] - 40, 10); this.pet?.play('celebrate'); } this.gardenDirty(); }
-  uiSig() { const S = this.S; return [S.coins, this.c.gems(), this.c.rooms()?.total(), !!S.sleeping, this.c.hub().c.unread(), NAV.map(([k]) => this.val(k) < 45), S.plots.map(p => [p.kind, p.stage, p.needsWater]), this.careToday().pt, S.beds].join(); }
+  uiSig() { const S = this.S; return [S.coins, this.c.gems(), this.c.rooms()?.total(), !!S.sleeping, this.c.hub().c.unread(), NAV.map(([k]) => this.val(k) < 45), S.plots.map(p => [p.kind, p.stage, p.needsWater]), this.careToday().pt, S.beds, this.c.us?.()?.streak().n, this.c.us?.()?.todo()].join(); }
   menu(x) {
     if (x === 'close') return this.go(FULL[this.room] || 'home'); if (x === 'rail') { this.rail = !this.rail; return this.render(); }
     if (x === 'exit') return this.c.hub().c.goHub(); if (x === 'chat') return this.c.hub().c.goChat();
@@ -182,7 +189,8 @@ export class House {
   // waiting stops for good when the player leaves the room, so a half-finished scene never runs on in another one
   wait(ms) { const tk = this.token; return new Promise((r, j) => setTimeout(() => this.token === tk ? r() : j('left'), ms)); }
   walk(x, y, speed = 120) { const p = this.pet, tk = this.token; return new Promise((r, j) => { p.goal = { x, y, speed, done: r }; setTimeout(() => this.token === tk ? r() : j('left'), 5000); }); }
-  cared() { const d = new Date().toDateString(), S = this.S; if (S.care?.d !== d) S.care = { d, n: 0 }; S.care.n++; }
+  cared() { this.c.us?.()?.checkin(); this.caredN(); }
+  caredN() { const d = new Date().toDateString(), S = this.S; if (S.care?.d !== d) S.care = { d, n: 0 }; S.care.n++; }
   headY() { return this.pet.y - 330 * this.pet.s; }
   async feed(id, btn) {
     const S = this.S, d = FOOD[id], p = this.pet; if (!d) return; if (!(S.fridge[id] > 0)) return this.c.menu('shop');
@@ -336,6 +344,7 @@ export class House {
     if (p.inBed && Math.random() < dt * 0.7) this.emit('z', p.x + 50, p.y - 130, 1, { life: 2, size: 24, vy: -22 });
     if (this.tvOn && this.room === 'home') this.tv.update(dt);
     if (now > this.nextSay) { this.nextSay = now + rnd(8000, 13000); if (!S.sleeping && !this.busy && !this.foam.length && !this.talk?.open) { const N = S.needs; if (this.room === 'kitchen') { if (N.hunger < 96) { const own = Object.keys(S.fridge).filter(i => S.fridge[i] > 0 && FOOD[i]); this.want = own.length ? pick(own) : pick(p.cfg.fav); } } else this.say(S.bladder > 60 ? this.t(this.room === 'wash' ? 'nap' : 'b_wc') : this.c.line(N.hunger < 35 ? 'hungry' : N.hygiene < 35 ? 'dirty' : N.energy < 25 ? 'sleepy' : N.happy < 35 ? 'bored' : 'hello'), 4600); } }
+    if (now - (this.lastLet || 0) > 2500) { this.lastLet = now; this.c.us?.()?.letter(); }
     this.fit(); this.drawTags(now);
     if (now - (this.lastPanel || 0) > 500 && !this.busy && !this.foam.length && !this.auto) { this.lastPanel = now; const g = this.room === 'garden' ? S.plots.map(q => [q.kind, q.stage, q.needsWater]).join() + S.beds : ''; if (g !== this.gardenSig) { this.gardenSig = g; this.gardenDirty(); } if (this.uiSig() !== this.panelSig) this.render(); }
   }
