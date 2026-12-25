@@ -1,7 +1,7 @@
 // BIRGA — 2D layered pet rig (SVG). Built like a Duolingo-style puppet:
 // separate eyes, brows, mouth, ears, arms, tail driven by a pose state, so a
 // few reusable pieces combine into many expressions and actions.
-import { HATS, GLASSES, SHIRTS, NECK, BACK, HAND, SKINS } from './wear.js?v=9';
+import { HATS, GLASSES, SHIRTS, NECK, BACK, HAND, SKINS } from './wear.js?v=10';
 const NS = 'http://www.w3.org/2000/svg';
 const FX = n => `assets/fx/${n}.webp`;
 let UID = 0;
@@ -157,6 +157,8 @@ export class Pet {
         <g class="armL" data-part="hand">${arm}</g>
         <g class="armR" data-part="hand"><g transform="scale(-1 1)">${arm}</g></g>
         <g class="neckwear"></g>
+        <g class="soles" style="display:none" data-part="foot">${[-1, 1].map(q => `<g transform="translate(${q * 50} -30) rotate(${q * 8})"><ellipse rx="33" ry="31" fill="${isChick ? '#ff9a2e' : c.limbs ? FL : c.id === 'bear' ? F : CR}" ${st}/>${isChick ? '' : `<g fill="#ff9db0"><ellipse cy="9" rx="14" ry="11"/><circle cx="-16" cy="-7" r="5.5"/><circle cx="-5.5" cy="-15" r="5.5"/><circle cx="6" cy="-15" r="5.5"/><circle cx="16" cy="-7" r="5.5"/></g>`}</g>`).join('')}</g>
+        <g class="trem" style="display:none" fill="none" stroke="${line}" stroke-width="6" stroke-linecap="round">${[-1, 1].map(q => `<path d="M${q * 122} -96 q${q * 7} 9 0 18 t0 18 M${q * 144} -90 q${q * 6} 8 0 16 t0 16"/>`).join('')}</g>
         <g class="foamB"></g>
         <g class="headG" data-part="head">
           <g class="earL" data-part="ear">${ears[c.ears]}</g>
@@ -186,7 +188,7 @@ export class Pet {
     const q = s => g.querySelector(s);
     this.el = { shadow: q('.shadow'), body: q('.bodyG'), head: q('.headG'), tail: q('.tail'), armL: q('.armL'), armR: q('.armR'), earL: q('.earL'), earR: q('.earR'), feet: q('.feet'), footL: q('.feet').children[0], footR: q('.feet').children[1],
       eyeL: q('.eyeL'), eyeR: q('.eyeR'), browL: q('.browL'), browR: q('.browR'), mouth: q('.mouth'), tint: q('.tint'), blushL: q('.blushL'), blushR: q('.blushR'), tears: q('.tears'), sweat: q('.sweat'),
-      shirt: q('.shirt'), back: q('.back'), hold: q('.hold'), grime: q('.grime'), neck: q('.neckwear'), glasses: q('.glasses'), hat: q('.hat'), foamB: q('.foamB'), foamH: q('.foamH'), dirtB: q('.dirtB'), dirtH: q('.dirtH'), wet: q('.wet') };
+      shirt: q('.shirt'), back: q('.back'), hold: q('.hold'), soles: q('.soles'), trem: q('.trem'), grime: q('.grime'), neck: q('.neckwear'), glasses: q('.glasses'), hat: q('.hat'), foamB: q('.foamB'), foamH: q('.foamH'), dirtB: q('.dirtB'), dirtH: q('.dirtH'), wet: q('.wet') };
     for (const k of ['eyeL', 'eyeR']) { const e = this.el[k]; this.el[k + 'o'] = e.querySelector('.eo'); this.el[k + 'c'] = e.querySelector('.ec'); this.el[k + 'p'] = e.querySelector('.pu'); }
     this.earPos = earPos; this.isChick = isChick;
     this.el.footL.dataset.part = 'foot'; this.el.footR.dataset.part = 'foot'; this.el.tail.dataset.part = 'tail';
@@ -340,6 +342,7 @@ export class Pet {
     tr(E.tail, `translate(${this.cfg.tail === 'fox' ? -60 : -70} -46) rotate(${(P.tail || 0).toFixed(1)})`);
     const fy = this.isChick ? -16 : -28;
     tr(E.footL, `translate(-50 ${(fy - (P.footL || 0)).toFixed(1)})`);
+    E.feet.style.display = P.sit ? 'none' : ''; E.soles.style.display = P.sit ? '' : 'none'; E.trem.style.display = P.trem ? '' : 'none';
     tr(E.footR, `translate(50 ${(fy - (P.footR || 0)).toFixed(1)})`);
     const [ex0, ey0, er] = this.earPos;
     tr(E.earL, `translate(${ex0} ${ey0}) rotate(${(er * 57.3 - (P.earL || 0)).toFixed(1)})`);
@@ -460,9 +463,10 @@ const ACTIONS = {
   scared: { dur: 1.4, sound: 'question', f: (P, k, t) => { const w = env(k, 0.05, 0.3); P.pupil = 0.55; P.eyeOpen = 1.12; P.mouth = 'surprised'; P.sweat = w; P.x += Math.sin(t * 50) * 2 * w; P.armL = lerp(P.armL, 120, w); P.armR = lerp(P.armR, -120, w); P.earL = P.earR = -20 * w; P.y -= bump(k, 0, 0.3) * 30; } },
   think: { dur: 2, f: (P, k, t) => { const w = env(k, 0.15, 0.2); P.lookX = 0.6; P.lookY = -0.8; P.armR = lerp(P.armR, -120, w); P.mouth = 'flat'; P.headRot += 8 * w + Math.sin(t * 2) * 2; }, at: [[0.1, 'fx:think']] },
   kiss: { dur: 1.4, sound: 'love', f: (P, k) => { P.eyeMode = 'closed'; P.mouth = 'kiss'; P.blush = 1; P.headRot += 8 * bump(k); }, at: [[0.4, 'fx:hearts']] },
-  toilet: { dur: 2.4, f: (P, k) => { P.eyeMode = k < 0.6 ? 'squeeze' : 'happy'; P.mouth = k < 0.6 ? 'wavy' : 'smile'; P.sweat = k < 0.6 ? 1 : 0; } },
+  toilet: { dur: 3.6, f: (P, k, t) => { // sits facing us: strains, then sighs with relief
+    P.sit = 1; P.shadow = 0; P.sy *= 0.95; P.armL = -46; P.armR = 46; if (k < 0.55) { const w = Math.sin(t * 34); P.x += w * 1.6; P.sy *= 1 - Math.abs(Math.sin(t * 5)) * 0.035; P.browL = P.browR = 24; P.browY = 7; P.eyeMode = k > 0.32 ? 'squeeze' : 'open'; P.mouth = k > 0.32 ? 'wavy' : 'angry'; P.sweat = 1; P.tint = '#ff6a5a'; P.tintA = 0.2 * Math.min(1, k * 3); } else { P.eyeMode = 'happy'; P.mouth = 'smile'; P.blush = 1; P.headRot = Math.sin(t * 2.4) * 4; } } },
   rub: { dur: 0.8, loop: true, f: (P, k, t) => { P.eyeMode = 'happy'; P.mouth = 'smile'; P.blush = 1; P.headRot += Math.sin(t * 6) * 7; P.earL += 14; P.earR += 14; P.sy *= 1 - 0.02; } },
-  holdIt: { dur: 0.5, loop: true, f: (P, k, t) => { P.x += Math.sin(t * 38) * 2.2; P.armL = -34; P.armR = 34; P.eyeMode = 'squeeze'; P.mouth = 'sad'; P.sweat = 1; P.footL = Math.max(0, Math.sin(t * 9)) * 9; P.footR = Math.max(0, -Math.sin(t * 9)) * 9; } },
+  holdIt: { dur: 0.5, loop: true, f: (P, k, t) => { P.trem = 1; P.x += Math.sin(t * 38) * 2.2; P.armL = -44; P.armR = 44; P.eyeMode = 'squeeze'; P.mouth = 'sad'; P.sweat = 1; P.footL = Math.max(0, Math.sin(t * 9)) * 9; P.footR = Math.max(0, -Math.sin(t * 9)) * 9; } },
   speak: { dur: 0.26, loop: true, f: (P, k) => { P.mouth = k < 0.5 ? 'open' : 'smile'; P.headRot += Math.sin(k * Math.PI * 2) * 1.6; P.headY -= Math.abs(Math.sin(k * Math.PI)) * 3; } },
   stroll: { dur: 0.52, loop: true, f: (P, k) => { const q = Math.sin(k * Math.PI * 2); P.y -= Math.abs(q) * 10; P.rot += q * 3.5; P.footL = Math.max(0, q) * 14; P.footR = Math.max(0, -q) * 14; P.armL += q * 20; P.armR += q * 20; } },
   groom: { dur: 2.2, f: (P, k, t) => { const w = env(k, 0.15, 0.15); P.armR = lerp(P.armR, -128, w) + Math.sin(t * 14) * 10 * w; P.headRot += 10 * w; P.mouth = 'lick'; P.eyeMode = 'happy'; P.headY += 4 * w; } },

@@ -1,22 +1,23 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=9';
-import { Pet } from './pet.js?v=9';
-import { Sound } from './audio.js?v=9';
-import { runGame } from './games.js?v=9';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=9';
-import { NET_CONFIG } from './config.js?v=9';
-import { Chat } from './chat.js?v=9';
-import { Brain } from './brain.js?v=9';
-import { Hub } from './hub.js?v=9';
-import { Decor } from './decor.js?v=9';
-import { Us } from './us.js?v=9';
-import { sticker } from './art.js?v=9';
-import { Dress } from './dress.js?v=9';
-import { House } from './house.js?v=9';
-import { Rooms } from './rooms.js?v=9';
-import { Pay } from './pay.js?v=9';
-import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=9';
-import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=9';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=10';
+import { Pet } from './pet.js?v=10';
+import { Sound } from './audio.js?v=10';
+import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=10';
+import { runGame } from './games.js?v=10';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=10';
+import { NET_CONFIG } from './config.js?v=10';
+import { Chat } from './chat.js?v=10';
+import { Brain } from './brain.js?v=10';
+import { Hub } from './hub.js?v=10';
+import { Decor } from './decor.js?v=10';
+import { Us } from './us.js?v=10';
+import { sticker } from './art.js?v=10';
+import { Dress } from './dress.js?v=10';
+import { House } from './house.js?v=10';
+import { Rooms } from './rooms.js?v=10';
+import { Pay } from './pay.js?v=10';
+import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=10';
+import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=10';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -76,7 +77,7 @@ const fresh = () => ({
   mood: 'happy', daily: { last: 0, streak: 0 }, sleeping: null, lampOn: true,
   plots: [{ kind: null, stage: -1 }, { kind: null, stage: -1 }, { kind: null, stage: -1 }],
   beds: 3, tree: 0, hive: 0,
-  best: { catch: 0, bubble: 0, memory: 0 }, settings: { sound: true, music: true }, plates: [], fed: 0,
+  best: { catch: 0, bubble: 0, memory: 0 }, lv: {}, settings: { sound: true, music: true }, plates: [], fed: 0,
 });
 function normalize(s) {
   const f = fresh(); s = Object.assign(f, s || {});
@@ -845,20 +846,37 @@ function openWardrobe() {
   dress.show();
 }
 
+const OLD_GAMES = [['catch', '#ffb35c', '#ff8a2e'], ['bubble', '#8fd3ff', '#4aa8ff'], ['memory', '#ffb3c9', '#ff6f91']];
 function openGames() {
-  const games = [['catch', '#ff9f2e', 'garden'], ['bubble', '#4aa8ff', 'drop'], ['memory', '#ff6f91', 'heart']];
-  const card = sheet(`${icon('game', 'style="width:26px;height:26px;color:var(--orange2)"')} ${t('games')}`,
-    `<div class="scroll"><div class="games">${games.map(([id, c, ic]) => `<button class="gcard" data-g="${id}"><span class="ic" style="background:${c}">${icon(ic)}</span><span><h3>${t('g_' + id)}</h3><p>${t('g_' + id + '_d')}</p><span class="best">${t('best')}: ${S.best[id] || 0}</span></span></button>`).join('')}</div></div>`);
+  const L = us?.d.gm || {}, P = net?.pair?.b ? chat?.partnerName() : '', word = { uz: ['daraja', 'rekord', 'yangi'], ru: ['й уровень', 'рекорд', 'новая'], en: ['level', 'best', 'new'] }[S.lang] || ['daraja', 'rekord', 'yangi'];
+  const tile = (id, a, b, name, pic, mine, lv, theirs) => `<button data-g="${id}" style="--a:${a};--b:${b}"><span class="gp">${pic}</span><h3>${esc(name)}</h3><p>${mine ? `${lv ? (S.lang === 'en' ? 'level ' + mine : mine + '-' + word[0]) : word[1] + ' ' + mine}` : word[2]}</p>${P && theirs ? `<small>${esc(P)}: ${theirs}</small>` : ''}</button>`;
+  const card = sheet(`${icon('game', 'style="width:26px;height:26px;color:var(--orange2)"')} ${t('games')}`, `<div class="scroll"><div class="pzl">${PUZZLES.map(p => tile(p.id, ...p.c, nm(p.name), p.id === 'merge' ? '<svg class="mrg" viewBox="0 0 110 90"></svg>' : `<svg viewBox="0 0 110 90">${ICON[p.id]}</svg>`, p.endless ? S.best[p.id] : S.lv[p.id] || 1, !p.endless, L[p.id])).join('')}${OLD_GAMES.map(([id, a, b]) => tile(id, a, b, t('g_' + id), icon({ catch: 'garden', bubble: 'drop', memory: 'heart' }[id]), S.best[id], false, L[id])).join('')}</div></div>`);
+  const v = card.querySelector('.mrg'); [['bear', 34, 88, 0.19, '#ffd9a8'], ['bunny', 82, 84, 0.13, '#ffc4dc'], ['chick', 66, 36, 0.09, '#fff0a8']].forEach(([a, x, y, k, c]) => { const e = document.createElementNS(NS, 'g'); e.innerHTML = `<circle cx="${x}" cy="${y - 262 * k}" r="${155 * k}" fill="${c}" stroke="#5b3420" stroke-width="3"/>`; v.appendChild(e); const p = new Pet(ANIMALS.find(q => q.id === a), v); p.x = x; p.y = y; p.s = k; p.update(0); for (const q of ['.bodyG > :not(.headG)', '.shadow']) p.root.querySelectorAll(q).forEach(n => { n.style.display = 'none'; }); });
   card.querySelectorAll('[data-g]').forEach(b => b.onclick = () => startGame(b.dataset.g));
 }
+// the pets' heads as pictures, smallest friend first
+let faces = null;
+const FRIENDS = [['chick', '#ffe27a'], ['bunny', '#ffc4dc'], ['koala', '#c3d2e8'], ['cat', '#ffc48a'], ['fox', '#ffab84'], ['puppy', '#e8d0b0'], ['panda', '#b8e8d0'], ['bear', '#d3bdf5']];
+function petFaces() {
+  return faces ||= FRIENDS.map(([id, c]) => { const v = document.createElementNS(NS, 'svg'), p = new Pet(ANIMALS.find(a => a.id === id) || ANIMALS[0], v); p.x = p.y = 0; p.s = 1; p.update(0); p.root.querySelectorAll('.bodyG > :not(.headG), .shadow').forEach(n => n.remove()); v.setAttribute('xmlns', NS); v.setAttribute('width', 260); v.setAttribute('height', 260); v.setAttribute('viewBox', '-165 -420 330 330'); const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(v)); return { c, im }; });
+}
+const TILE_FOODS = ['apple', 'banana', 'strawberry', 'carrot', 'donut', 'grapes', 'watermelon', 'burger', 'cupcake', 'lemon', 'cherries', 'osh', 'pineapple', 'somsa'];
+function startPuzzle(id) {
+  closeSheet(); sound.play('tab'); try { tg?.BackButton.show(); } catch { /* no back button */ } const tell = v => { if (net?.pair?.b) net.send('act', JSON.stringify({ w: 'gs', g: id, v, i: Math.random().toString(36).slice(2, 9) })).catch(() => {}); }; let played = 0;
+  puzzle = runPuzzle(id, app, { sound, haptic, lang: S.lang, level: S.lv[id] || 1, best: S.best[id] || 0, faces: id === 'merge' ? petFaces() : null, foods: id === 'tile' ? TILE_FOODS.map(f => { const i = new Image(); i.src = foodImg(f); return i; }) : null,
+    onLevel: (lv, coins) => { S.lv[id] = lv + 1; S.coins += coins; played++; addXp(6); need('happy', 5); tell(lv + 1); }, onScore: v => { const c = Math.min(80, Math.floor(v / (id === 'block' ? 12 : 9))); S.coins += c; played++; addXp(6); need('happy', 5); if (v > (S.best[id] || 0)) { S.best[id] = v; tell(v); } if (c) toast(`<span class="coin"></span> +${c}`); save(); },
+    onEnd: () => { puzzle = null; if (played) need('energy', -4); refreshHud(); house?.render(); openGames(); } });
+}
+let puzzle = null;
 async function startGame(id) {
+  if (PUZZLES.some(p => p.id === id)) return startPuzzle(id);
   closeSheet(); sound.play('tab');
   const pool = ['apple', 'banana', 'strawberry', 'orange', 'grapes', 'cherries', 'pear', 'watermelon', 'pineapple', 'lemon', 'carrot', 'cupcake', 'donut', 'burger', 'osh', 'somsa'];
   const ids = id === 'memory' ? pool.sort(() => Math.random() - 0.5).slice(0, 8) : pool.slice(0, 10);
   try { tg?.BackButton.show(); } catch { /* no back button */ }
   runGame(id, app, { thumbs: ids.map(foodImg), sound, pet, lang: S.lang, onEnd: score => {
     const mult = { catch: 2, bubble: 1, memory: 2 }[id]; const coins = Math.max(2, score * mult);
-    const best = score > (S.best[id] || 0); if (best) S.best[id] = score;
+    const best = score > (S.best[id] || 0); if (best) { S.best[id] = score; if (net?.pair?.b) net.send('act', JSON.stringify({ w: 'gs', g: id, v: score, i: Math.random().toString(36).slice(2, 9) })).catch(() => {}); }
     need('happy', 12); need('energy', -6); addXp(8);
     const card = sheet(t('g_' + id), `<div class="result"><div>${t('score')}</div><div class="big">${score}</div>${best ? `<div class="own" style="font-weight:900">${t('best')}!</div>` : ''}<div class="price" style="justify-content:center;font-size:22px;margin:10px 0"><span class="coin" style="width:28px;height:28px"></span>+${coins}</div></div><div class="cta"><button class="btn gray" id="gclose">${t('close')}</button><button class="btn" id="gagain">${t('again')}</button></div>`);
     card.querySelector('#gclose').onclick = closeSheet; card.querySelector('#gagain').onclick = () => startGame(id);
@@ -1160,5 +1178,5 @@ function frame(dt) {
   positionOverlays();
 }
 
-window.BIRGA = { get pet() { return pet; }, get scene() { return scene; }, get S() { return S; }, get net() { return net; }, get chat() { return chat; }, get shared() { return shared; }, get startCode() { return startCode; }, get brain() { return brain; }, get hub() { return hub; }, get house() { return house; }, get rooms() { return rooms; }, get pay() { return pay; }, save, goHub, goPet, get falling() { return falling; }, need, flushPet, goRoom, startSleep, wakeUp };
+window.BIRGA = { get puzzle() { return puzzle; }, get pet() { return pet; }, get scene() { return scene; }, get S() { return S; }, get net() { return net; }, get chat() { return chat; }, get shared() { return shared; }, get startCode() { return startCode; }, get brain() { return brain; }, get hub() { return hub; }, get house() { return house; }, get rooms() { return rooms; }, get pay() { return pay; }, save, goHub, goPet, get falling() { return falling; }, need, flushPet, goRoom, startSleep, wakeUp };
 boot().catch(e => { console.error(e); const l = $('#loading'); if (l) l.querySelector('p').textContent = 'Xatolik: ' + e.message; });

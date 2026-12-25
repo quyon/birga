@@ -121,3 +121,9 @@ Why: reviews of similar apps praise caring together and complain about ads, long
 - src/decor.js: full-screen furniture shop with the real room on top (`house.decor(room, on)`). Coins, or diamonds via `furnGem`; items are `furn:room:id` in the payment list, so run `node tools/payitems.mjs` after price changes.
 - New furniture kinds: stove, counter, plant (kitchen, bath), curtain, sink, washer, closet; New Year pieces and the `bayram` style.
 - Test: `node tools/day9.mjs http://localhost:8765/ /tmp/x`. Only push at most one reminder a day once the bot exists.
+
+## v10: six puzzles, sitting on the toilet
+- src/levels.js: rules and level makers without drawing (lambs, blocks, buttons on patches, triple tiles, friend bubbles, juices). Levels are built backwards or solved first, so every one can be won: `node tools/leveltest.mjs` after any change.
+- src/puzzles.js: canvas drawing and touch, `runPuzzle(id, host, ctx)`, `PUZZLES`, `ICON`. Levels live in `S.lv`, records in `S.best`; results go to the partner as board rows `gs` (`S.us.gm`). Own drawings only; the bubbles use our eight pets.
+- Test: `node tools/games10.mjs http://localhost:8765/ /tmp/x` plays every puzzle to a win.
+- Toilet: `toilet` action sits (`P.sit`, `.soles`), strains, then relief; `holdIt` shows tremble lines and the toilet icon.

@@ -1,13 +1,13 @@
 // BIRGA — the shared home: four full-screen rooms and a garden.
 // home: walk around, play · kitchen: feeding at the table · bath: rub with soap · bed: tuck in · garden: three pots
-import { Pet, ACTION_NAMES, mix } from './pet.js?v=9';
-import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=9';
-import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=9';
-import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=9';
-import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=9';
-import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=9';
-import { flame } from './us.js?v=9';
-import { Talk } from './talk.js?v=9';
+import { Pet, ACTION_NAMES, mix } from './pet.js?v=10';
+import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=10';
+import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=10';
+import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=10';
+import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=10';
+import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=10';
+import { flame } from './us.js?v=10';
+import { Talk } from './talk.js?v=10';
 
 const NS = 'http://www.w3.org/2000/svg', FX = n => `assets/fx/${n}.webp`, INK = '#5b3420';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,12 +24,13 @@ const VIEW = { dine: [640, 420], wash: [640, 420], home: [640, 420], bed: [640, 
 const PET = { dine: [84, 640, 0.29], wash: [104, 640, 0.29], home: [180, 612, 0.29], kitchen: [200, 318, 0.5], bath: [200, 462, 0.5], bed: [285, 648, 0.29], garden: [140, 482, 0.24] };
 const BED_AT = [150, 524, 0.36], SCRUB = 26;
 
+const WCI = '<svg viewBox="0 0 48 48"><g stroke="#5b3420" stroke-width="3" stroke-linejoin="round"><path d="M14 6 h20 l-1 18 h-18z" fill="#d6f3ec"/><path d="M10 24 h28 q0 12 -8 15 l1 6 h-14 l1 -6 q-8 -3 -8 -15z" fill="#fff"/><ellipse cx="24" cy="24" rx="14" ry="4.5" fill="#7fd6f5"/></g></svg>';
 const HANDI = '<svg viewBox="0 0 48 48"><path d="M17 27 V9 q0 -5 4.5 -5 t4.5 5 v13 l9 2 q7 2 6 9 l-2 9 q-1 4 -5 4 H20 q-3 0 -5 -3 L6 32 q-2 -4 1 -5.5 q3 -1.5 5 1 l5 5z" fill="#ffd9b5" stroke="#5b3420" stroke-width="3" stroke-linejoin="round"/></svg>';
 
 const TXT = {
-  uz: { lift_wc: 'Qorni og‘riyapti! Ushlab, hojatxonaga o‘tqazing', lift_tub: 'Kir bo‘libdi! Ushlab, vannaga soling', lift_table: 'Ushlab, stolga olib boring', lift_bed: 'Ushlab, karavotga yotqizing', nap: 'Mening qornim… hojatga!', our: 'Bizning uy', home: 'Mehmonxona', kitchen: 'Oshxona', bath: 'Hammom', bed: 'Yotoqxona', garden: 'Bog‘', shop: 'Do‘kon', wear: 'Kiyim', furn: 'Mebel', games: 'Tanga', photo: 'Surat', chat: 'Chat', gift: 'Sovg‘a', exit: 'Biz', full: 'To‘yganman!', clean: 'Men toza!', nowc: 'Hozir kerak emas', b_wc: 'Hojatxonaga boray!', rub: 'Sovunni ushlab, jonivorga surting', sleep: 'Uxlatish', wake: 'Uyg‘otish', feedIt: 'Ovqat berish', bedIt: 'Uxlatish', later: 'Keyinroq', gone: '{n} uxlayapti', goSee: 'Yoniga borish', rooms: 'Xonalar', talk: 'Suhbat', waterAll: 'Sug‘orish', got: 'Olish', reward: '{n} uchun yangi sovg‘alar!', today: 'Bugun', me: 'Siz', invite: 'Taklif', ball: 'Koptok', hug: 'Erkalash', dance: 'Raqs', tickle: 'Qitiqlash', cm: 'sm', g: 'g' },
-  ru: { lift_wc: 'Болит животик! Поднимите и посадите на унитаз', lift_tub: 'Испачкался! Поднимите и опустите в ванну', lift_table: 'Поднимите и поднесите к столу', lift_bed: 'Поднимите и уложите в кровать', nap: 'Ой, животик… в туалет!', our: 'Наш дом', home: 'Гостиная', kitchen: 'Кухня', bath: 'Ванная', bed: 'Спальня', garden: 'Сад', shop: 'Магазин', wear: 'Одежда', furn: 'Мебель', games: 'Монеты', photo: 'Фото', chat: 'Чат', gift: 'Подарок', exit: 'Мы', full: 'Я наелся!', clean: 'Я чистый!', nowc: 'Пока не нужно', b_wc: 'Мне надо в туалет!', rub: 'Возьмите мыло и потрите питомца', sleep: 'Уложить', wake: 'Разбудить', feedIt: 'Покормить', bedIt: 'Уложить спать', later: 'Позже', gone: '{n} спит', goSee: 'Подойти', rooms: 'Комнаты', talk: 'Болтать', waterAll: 'Полить всё', got: 'Забрать', reward: 'Новые подарки для {n}!', today: 'Сегодня', me: 'Вы', invite: 'Позвать', ball: 'Мяч', hug: 'Обнять', dance: 'Танец', tickle: 'Щекотать', cm: 'см', g: 'г' },
-  en: { lift_wc: 'Tummy ache! Lift your pet onto the toilet', lift_tub: 'All dirty! Lift your pet into the tub', lift_table: 'Lift your pet to the table', lift_bed: 'Lift your pet into bed', nap: 'My tummy… potty time!', our: 'Our home', home: 'Living room', kitchen: 'Kitchen', bath: 'Bathroom', bed: 'Bedroom', garden: 'Garden', shop: 'Shop', wear: 'Outfit', furn: 'Furniture', games: 'Coins', photo: 'Photo', chat: 'Chat', gift: 'Gift', exit: 'Us', full: 'I’m full!', clean: 'I’m clean!', nowc: 'Not right now', b_wc: 'I need to potty!', rub: 'Hold the soap and rub your pet', sleep: 'Tuck in', wake: 'Wake up', feedIt: 'Feed the pet', bedIt: 'Tuck in', later: 'Later', gone: '{n} is asleep', goSee: 'Go there', rooms: 'Rooms', talk: 'Talk', waterAll: 'Water all', got: 'Collect', reward: 'New gifts for {n}!', today: 'Today', me: 'You', invite: 'Invite', ball: 'Ball', hug: 'Cuddle', dance: 'Dance', tickle: 'Tickle', cm: 'cm', g: 'g' },
+  uz: { relief: 'Rahmat, {me}! Yengil tortdim 💗', lift_wc: 'Qorni og‘riyapti! Ushlab, hojatxonaga o‘tqazing', lift_tub: 'Kir bo‘libdi! Ushlab, vannaga soling', lift_table: 'Ushlab, stolga olib boring', lift_bed: 'Ushlab, karavotga yotqizing', nap: 'Mening qornim… hojatga!', our: 'Bizning uy', home: 'Mehmonxona', kitchen: 'Oshxona', bath: 'Hammom', bed: 'Yotoqxona', garden: 'Bog‘', shop: 'Do‘kon', wear: 'Kiyim', furn: 'Mebel', games: 'Tanga', photo: 'Surat', chat: 'Chat', gift: 'Sovg‘a', exit: 'Biz', full: 'To‘yganman!', clean: 'Men toza!', nowc: 'Hozir kerak emas', b_wc: 'Hojatxonaga boray!', rub: 'Sovunni ushlab, jonivorga surting', sleep: 'Uxlatish', wake: 'Uyg‘otish', feedIt: 'Ovqat berish', bedIt: 'Uxlatish', later: 'Keyinroq', gone: '{n} uxlayapti', goSee: 'Yoniga borish', rooms: 'Xonalar', talk: 'Suhbat', waterAll: 'Sug‘orish', got: 'Olish', reward: '{n} uchun yangi sovg‘alar!', today: 'Bugun', me: 'Siz', invite: 'Taklif', ball: 'Koptok', hug: 'Erkalash', dance: 'Raqs', tickle: 'Qitiqlash', cm: 'sm', g: 'g' },
+  ru: { relief: 'Спасибо, {me}! Стало легче 💗', lift_wc: 'Болит животик! Поднимите и посадите на унитаз', lift_tub: 'Испачкался! Поднимите и опустите в ванну', lift_table: 'Поднимите и поднесите к столу', lift_bed: 'Поднимите и уложите в кровать', nap: 'Ой, животик… в туалет!', our: 'Наш дом', home: 'Гостиная', kitchen: 'Кухня', bath: 'Ванная', bed: 'Спальня', garden: 'Сад', shop: 'Магазин', wear: 'Одежда', furn: 'Мебель', games: 'Монеты', photo: 'Фото', chat: 'Чат', gift: 'Подарок', exit: 'Мы', full: 'Я наелся!', clean: 'Я чистый!', nowc: 'Пока не нужно', b_wc: 'Мне надо в туалет!', rub: 'Возьмите мыло и потрите питомца', sleep: 'Уложить', wake: 'Разбудить', feedIt: 'Покормить', bedIt: 'Уложить спать', later: 'Позже', gone: '{n} спит', goSee: 'Подойти', rooms: 'Комнаты', talk: 'Болтать', waterAll: 'Полить всё', got: 'Забрать', reward: 'Новые подарки для {n}!', today: 'Сегодня', me: 'Вы', invite: 'Позвать', ball: 'Мяч', hug: 'Обнять', dance: 'Танец', tickle: 'Щекотать', cm: 'см', g: 'г' },
+  en: { relief: 'Thank you, {me}! Much better 💗', lift_wc: 'Tummy ache! Lift your pet onto the toilet', lift_tub: 'All dirty! Lift your pet into the tub', lift_table: 'Lift your pet to the table', lift_bed: 'Lift your pet into bed', nap: 'My tummy… potty time!', our: 'Our home', home: 'Living room', kitchen: 'Kitchen', bath: 'Bathroom', bed: 'Bedroom', garden: 'Garden', shop: 'Shop', wear: 'Outfit', furn: 'Furniture', games: 'Coins', photo: 'Photo', chat: 'Chat', gift: 'Gift', exit: 'Us', full: 'I’m full!', clean: 'I’m clean!', nowc: 'Not right now', b_wc: 'I need to potty!', rub: 'Hold the soap and rub your pet', sleep: 'Tuck in', wake: 'Wake up', feedIt: 'Feed the pet', bedIt: 'Tuck in', later: 'Later', gone: '{n} is asleep', goSee: 'Go there', rooms: 'Rooms', talk: 'Talk', waterAll: 'Water all', got: 'Collect', reward: 'New gifts for {n}!', today: 'Today', me: 'You', invite: 'Invite', ball: 'Ball', hug: 'Cuddle', dance: 'Dance', tickle: 'Tickle', cm: 'cm', g: 'g' },
 };
 const NAV = [['home', 'living'], ['dine', 'dining'], ['wash', 'bath'], ['bed', 'bed']];
 const RAIL = ['shop', 'wear', 'furn', 'games', 'photo', 'chat'];
@@ -248,10 +249,10 @@ export class House {
   }
   async potty(put) {
     const S = this.S, p = this.pet; p.stop('holdIt'); if ((S.bladder || 0) < 8) { p.play('reactNo'); this.say(this.t('nowc')); return this.wait(800); }
-    const full = this.room === 'wash', [hx, hy, hs] = PET[this.room], [wx, wy, ws] = full ? [96, 446, 0.27] : [329, 262, 0.3], back = this.svg.querySelector('.bk');
+    const full = this.room === 'wash', [hx, hy, hs] = PET[this.room], [wx, wy, ws] = full ? [96, 462, 0.27] : [329, 242, 0.25], back = this.svg.querySelector('.bk');
     if (full && !put) await this.walk(100, 580); S.bladder = 0; this.c.need('hygiene', 2); this.cared(); this.c.save(); this.render(); if (!put) { p.play('jump'); await this.wait(350); }
-    this.svg.querySelector('.fr').after(this.layer); p.s = ws; p.x = wx; p.y = wy; p.play('toilet'); try { await this.wait(2300); this.c.sound.play('flush'); await this.wait(500); } finally { if (this.pet === p) { back.after(this.layer); p.s = hs; p.x = hx; p.y = full ? 600 : hy; } }
-    p.play('happyTap'); this.emit('sparkle', p.x, this.headY(), 6); this.c.reward(4, 4); await this.wait(600);
+    this.svg.querySelector('.fr').after(this.layer); p.s = ws; p.x = wx; p.y = wy; p.play('toilet'); this.bubble = null; try { await this.wait(2000); this.c.sound.play('flush'); this.emit('heart', p.x, p.y - 60, 6); await this.wait(1500); } finally { if (this.pet === p) { back.after(this.layer); p.s = hs; p.x = hx; p.y = full ? 600 : hy; } }
+    this.say(this.t('relief').replace('{me}', this.c.myName())); p.play('happyTap'); this.emit('sparkle', p.x, this.headY(), 6); this.c.reward(4, 4); await this.wait(600);
   }
   bedTap() { if (this.S.sleeping) { this.c.wake(); this.fromBed(); this.c.sound.play('happy'); return this.render(); } this.run(() => this.bedtime()); }
   async bedtime() { const p = this.pet; p.play('yawn'); this.c.sound.play('yawn'); await this.wait(1200); await this.walk(232, 606); p.play('jump'); await this.wait(350); this.c.sleep(); this.cared(); this.toBed(); }
@@ -361,7 +362,7 @@ export class House {
       if (this.room === 'kitchen') at(200, 294, 'hplate', `<b>${name}</b>${bar(S.needs.hunger, '#ff9f43')}`);
       if (this.room === 'bath' && !this.prompt) at(200, 470, 'hbar', `<b>${name}</b>${bar(this.foam.length && !this.rising ? S.needs.hygiene + (100 - S.needs.hygiene) * this.foam.length / SCRUB : S.needs.hygiene, '#4fc3dc')}`);
       if (this.bubble && now < this.bubble.until) at(p.x, top - 4, 'hbub', esc(this.bubble.text)); else if (this.room === 'kitchen' && this.want && !this.busy) at(200, top - 2, 'hbub want', `<img src="${foodImg(this.want)}" alt="">`);
-      else if (!['kitchen', 'bath'].includes(this.room)) at(p.x, p.y + 27, 'hname', name);
+      else if (!['kitchen', 'bath'].includes(this.room)) { if (p.has('holdIt')) at(p.x, top - 2, 'hbub want', WCI); at(p.x, p.y + 27, 'hname', name); }
     }
     if (this.room === 'garden') S.plots.forEach((q, i) => { if (i >= S.beds || !q.kind) return; const [x, y] = BEDS[i], left = q.wateredAt + this.c.growMs(q) - Date.now(), m = Math.ceil(left / 60000); at(x, y + 33, 'pot', q.stage >= 6 ? '<img src="assets/fx/sparkles.webp" alt="">' : q.needsWater ? `<img src="${FX('drop')}" alt="">` : left > 0 ? (m >= 60 ? Math.ceil(m / 60) + this.c.t('hour') : m + ' ' + this.c.t('min')) : '…'); });
     const h = out.join(''); if (h !== this.tagSig) { this.tagSig = h; this.tags.innerHTML = h; }
