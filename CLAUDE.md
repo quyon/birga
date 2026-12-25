@@ -127,3 +127,10 @@ Why: reviews of similar apps praise caring together and complain about ads, long
 - src/puzzles.js: canvas drawing and touch, `runPuzzle(id, host, ctx)`, `PUZZLES`, `ICON`. Levels live in `S.lv`, records in `S.best`; results go to the partner as board rows `gs` (`S.us.gm`). Own drawings only; the bubbles use our eight pets.
 - Test: `node tools/games10.mjs http://localhost:8765/ /tmp/x` plays every puzzle to a win.
 - Toilet: `toilet` action sits (`P.sit`, `.soles`), strains, then relief; `holdIt` shows tremble lines and the toilet icon.
+
+## v12 — better puzzles, names
+- `src/levels.js` holds the rules (tested by `tools/leveltest.mjs`), `src/puzzles.js` only draws. Frame around every puzzle: points road (`mile`, `mileCoins`), coins of this visit, three helpers (`tools`, one free use a level, then `PRICE` coins), next level starts by itself, one `revive` a level/run.
+- A game object gives `draw, down, move, up, tool(k), can(k), revive, fit`. `tool` returns `'pick'` when the player has to point at something; the game then calls `A.used()`.
+- Lambs stand on a grid turned 45° (`L.place`), felts are shapes with a signed distance (`L.edge`). A turned or mixed board must stay winnable (`L.clears`, `L.remix`).
+- Names: `openNames()` in main.js. Pet name is shared (`sharedSet`), own name goes to the partner as board row `{w:'nm',v}` (`us.d.nm`), home name is local only.
+- Tests: `games10.mjs` (real taps, all helpers, names), `small10.mjs` (320–820 px wide).

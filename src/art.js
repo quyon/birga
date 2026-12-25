@@ -1,5 +1,5 @@
 // BIRGA — hand-drawn vector pieces for the house: sticker icons and the close-up scenes.
-import { mix } from './pet.js?v=11';
+import { mix } from './pet.js?v=12';
 const INK = '#5b3420', S = `stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
 const lt = (c, k) => mix(c, '#ffffff', k), dk = (c, k) => mix(c, '#3b2030', k);
 const IC = { // 48x48 icons

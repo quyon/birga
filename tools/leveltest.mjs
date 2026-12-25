@@ -1,7 +1,9 @@
 // Every puzzle level can be won: node tools/leveltest.mjs
 import * as L from '../src/levels.js'; let bad = 0; const check = (ok, w) => { console.log((ok ? 'ok   ' : 'FAIL ') + w); if (!ok) bad++; }, time = {};
 const each = (name, f, N = 25, S = 12) => { let ok = 0, all = 0, max = 0; for (let lv = 1; lv <= N; lv++) for (let s = 0; s < S; s++) { const t = performance.now(); all++; if (f(lv, L.rng(lv * 1000 + s))) ok++; max = Math.max(max, performance.now() - t); } check(ok === all, `${name}: ${ok}/${all} levels can be won, slowest ${max.toFixed(0)} ms`); };
-each('lambs', (lv, r) => { const m = L.lambs(lv, r); let l = m.list.slice(); if (l.length < 6) return false; for (;;) { const o = l.find(s => !L.ahead(s, l)); if (!o) break; l = l.filter(s => s !== o); } return !l.length; });
+each('lambs', (lv, r) => { const m = L.lambs(lv, r, 4 + lv * 0.12, 5.5 + lv * 0.2); return m.list.length >= Math.min(10, L.flock(lv) * 0.7) && L.clears(m.list); });
+each('lambs turned', (lv, r) => { const l = L.lambs(lv, r, 5, 7).list, s = l[Math.floor(r() * l.length)], b = L.turned(L.turned(s)); return b.x === s.x && b.d === s.d && b.ty === s.ty; }, 10, 5);
+each('juices mixed again', (lv, r) => { let J = L.juices(lv, r); for (const [a, b] of L.solveJuice(J).slice(0, 6)) J = L.pour(J, a, b).J; const n = L.remix(J, r), c = J => J.flat().sort().join(); return !!n && c(n) === c(J) && !!L.solveJuice(n); }, 25, 4);
 each('tiles', (lv, r) => { const m = L.tiles(lv, r), n = {}; m.list.forEach(t => { n[t.k] = (n[t.k] || 0) + 1; }); return m.list.every(t => t.k >= 0) && Object.values(n).every(c => c % 3 === 0) && m.list.some(t => L.free(t, m.list)); });
 each('buttons', (lv, r) => { const m = L.patches(lv, r), n = {}; m.S.forEach(s => { n[s.c] = (n[s.c] || 0) + 1; }); const q = {}; m.queue.forEach(c => { q[c] = (q[c] || 0) + 3; }); return JSON.stringify(Object.entries(n).sort()) === JSON.stringify(Object.entries(q).sort()); }, 25, 6);
 each('juices', (lv, r) => { let J = L.juices(lv, r); for (const [a, b] of L.solveJuice(J)) { if (!L.canPour(J, a, b)) return false; J = L.pour(J, a, b).J; } return L.sorted(J); }, 25, 6);

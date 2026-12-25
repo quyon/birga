@@ -1,7 +1,7 @@
 // BIRGA — private rooms. Each room is a home of its own: pet, furniture, garden, partner and chat.
 // Coins, food and the wardrobe belong to the player and go along. Rooms never show in each other.
-import { Pet } from './pet.js?v=11';
-import { ANIMALS } from './data.js?v=11';
+import { Pet } from './pet.js?v=12';
+import { ANIMALS } from './data.js?v=12';
 export const ROOM_KEYS = ['animal', 'petName', 'needs', 'last', 'bladder', 'outfit', 'mood', 'sleeping', 'lampOn', 'xp', 'level', 'furn', 'furnAt', 'us', 'prevFurn', 'plots', 'beds', 'tree', 'hive', 'hub', 'chatSeen', 'myName', 'pairId', 'care', 'fed', 'talk', 'created'];
 export const MAX_ROOMS = 6;
 const KIND = { love: 'hearts', friend: 'smileface', family: 'house', other: 'sparkles' };
@@ -39,10 +39,10 @@ export class Rooms {
   }
   async poll(net) { for (const r of this.others()) { const id = r.snap?.pairId; if (!id) continue; try { this.unread[r.id] = await net.unreadIn(id, r.snap.chatSeen); } catch { /* offline */ } } this.c.badge(); }
   show() {
-    const S = this.S, t = k => this.t(k), card = this.c.sheet(t('title'), `<p class="rsub">${t('sub')}</p><div class="scroll rlist">${S.rooms.list.map(r => { const on = r.id === S.rooms.cur, sn = on ? S : r.snap || {}, who = on ? this.c.partnerName() : r.who; return `<div class="rrow ${on ? 'on' : ''}"><button data-r="${r.id}"><svg data-a="${esc(sn.animal || 'cat')}" viewBox="-190 -500 380 380"></svg><span><b>${esc(r.title || t('main'))}</b><small>${esc(sn.petName || '')}${who ? ' · ' + esc(who) : ' · ' + t('alone')}</small></span>${on ? `<em>${t('here')}</em>` : this.unread[r.id] ? `<i class="badge">${this.unread[r.id]}</i>` : `<img src="${IMG(r.kind)}" alt="">`}</button></div>`; }).join('')}</div>
+    const S = this.S, t = k => this.t(k), card = this.c.sheet(t('title'), `<p class="rsub">${t('sub')}</p><div class="scroll rlist">${S.rooms.list.map(r => { const on = r.id === S.rooms.cur, sn = on ? S : r.snap || {}, who = on ? this.c.partnerName() : r.who; return `<div class="rrow ${on ? 'on' : ''}"><button data-r="${r.id}"><svg data-a="${esc(sn.animal || 'cat')}" viewBox="-190 -500 380 380"></svg><span><b>${esc(r.title || t('main'))}</b><small>${esc(sn.petName || '')}${who ? ' · ' + esc(who) : ' · ' + t('alone')}</small></span>${on ? `<em>${t('here')}</em><u class="rpen" data-pen>${this.c.icon('pencil')}</u>` : this.unread[r.id] ? `<i class="badge">${this.unread[r.id]}</i>` : `<img src="${IMG(r.kind)}" alt="">`}</button></div>`; }).join('')}</div>
       <div class="cta">${S.rooms.list.length > 1 ? `<button class="btn gray" id="rdel">${t('del')}</button>` : ''}<button class="btn green" id="radd">+ ${t('add')}</button></div>`);
     card.querySelectorAll('[data-a]').forEach(s => { const p = new Pet(ANIMALS.find(a => a.id === s.dataset.a) || ANIMALS[0], s); p.x = p.y = 0; p.s = 1; p.update(0); });
-    card.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { this.c.sound.play('tab'); if (b.dataset.r === S.rooms.cur) return this.c.closeSheet(); this.open(b.dataset.r); });
+    card.querySelectorAll('[data-r]').forEach(b => b.onclick = e => { this.c.sound.play('tab'); if (e.target.closest('[data-pen]')) return this.c.names('home'); if (b.dataset.r === S.rooms.cur) return this.c.closeSheet(); this.open(b.dataset.r); });
     card.querySelector('#radd').onclick = () => this.form(); const d = card.querySelector('#rdel'); if (d) d.onclick = () => this.remove();
   }
   form() {

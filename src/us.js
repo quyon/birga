@@ -1,8 +1,8 @@
 // BIRGA — "Today": the small daily ritual for two. A shared streak, one question a day, a kind word, the promise.
 // Everything travels as board rows {"w":…}, so it needs no new tables. Kept short on purpose: two minutes a day.
-import { Pet } from './pet.js?v=11';
-import { ANIMALS } from './data.js?v=11';
-import { QUESTIONS, KIND } from './questions.js?v=11';
+import { Pet } from './pet.js?v=12';
+import { ANIMALS } from './data.js?v=12';
+import { QUESTIONS, KIND } from './questions.js?v=12';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const shift = (key, n) => { const [y, m, d] = key.split('-').map(Number); return dayKey(new Date(y, m - 1, d + n, 12)); };
@@ -46,6 +46,7 @@ export class Us {
       if (e.w === 'in' && DAY.test(e.d)) hit = this.add(D[w], e.d) || hit;
       else if (e.w === 'qa' && DAY.test(e.d) && typeof e.t === 'string') { const q = D.qa[e.d] ||= {}; if (q[w] !== e.t) { q[w] = e.t.slice(0, 240); hit = true; } }
       else if (e.w === 'co' && DAY.test(e.d) && typeof e.t === 'string') { const q = D.kind[e.d] ||= {}; if (q[w] !== e.t) { q[w] = e.t.slice(0, 160); hit = true; } }
+      else if (e.w === 'nm' && !me && typeof e.v === 'string' && e.v.trim()) { const v = e.v.trim().slice(0, 24); if (D.nm !== v) { D.nm = v; hit = true; } }
       else if (e.w === 'gs' && !me && /^[a-z]{3,8}$/.test(e.g) && e.v > 0 && e.v < 1e6) { const G = D.gm ||= {}; if (!(G[e.g] >= e.v)) { G[e.g] = Math.floor(e.v); hit = true; } }
       else if (e.w === 'oath' && typeof e.p === 'string' && /^[ML\d ]{4,420}$/.test(e.p)) { if (D.oath[w] !== e.p) { D.oath[w] = e.p; hit = true; } }
     }

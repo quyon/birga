@@ -1,13 +1,13 @@
 // BIRGA — the shared home: four full-screen rooms and a garden.
 // home: walk around, play · kitchen: feeding at the table · bath: rub with soap · bed: tuck in · garden: three pots
-import { Pet, ACTION_NAMES, mix } from './pet.js?v=11';
-import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=11';
-import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=11';
-import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=11';
-import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=11';
-import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=11';
-import { flame } from './us.js?v=11';
-import { Talk } from './talk.js?v=11';
+import { Pet, ACTION_NAMES, mix } from './pet.js?v=12';
+import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=12';
+import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=12';
+import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=12';
+import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=12';
+import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=12';
+import { flame } from './us.js?v=12';
+import { Talk } from './talk.js?v=12';
 
 const NS = 'http://www.w3.org/2000/svg', FX = n => `assets/fx/${n}.webp`, INK = '#5b3420';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,6 +24,7 @@ const VIEW = { dine: [640, 420], wash: [640, 420], home: [640, 420], bed: [640, 
 const PET = { dine: [84, 640, 0.29], wash: [104, 640, 0.29], home: [180, 612, 0.29], kitchen: [200, 318, 0.5], bath: [200, 462, 0.5], bed: [285, 648, 0.29], garden: [140, 482, 0.24] };
 const BED_AT = [150, 524, 0.36], SCRUB = 26;
 
+const PEN = '<svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z" fill="#ffd36b" stroke="#5b3420" stroke-width="2.6" stroke-linejoin="round"/></svg>';
 const WCI = '<svg viewBox="0 0 48 48"><g stroke="#5b3420" stroke-width="3" stroke-linejoin="round"><path d="M14 6 h20 l-1 18 h-18z" fill="#d6f3ec"/><path d="M10 24 h28 q0 12 -8 15 l1 6 h-14 l1 -6 q-8 -3 -8 -15z" fill="#fff"/><ellipse cx="24" cy="24" rx="14" ry="4.5" fill="#7fd6f5"/></g></svg>';
 const HANDI = '<svg viewBox="0 0 48 48"><path d="M17 27 V9 q0 -5 4.5 -5 t4.5 5 v13 l9 2 q7 2 6 9 l-2 9 q-1 4 -5 4 H20 q-3 0 -5 -3 L6 32 q-2 -4 1 -5.5 q3 -1.5 5 1 l5 5z" fill="#ffd9b5" stroke="#5b3420" stroke-width="3" stroke-linejoin="round"/></svg>';
 
@@ -44,7 +45,7 @@ export class House {
     this.c = ctx; this.open = false; this.room = 'home'; this.busy = false; this.tvOn = false; this.ch = 0; this.pan = 0; this.ps = []; this.rail = true;
     const el = document.createElement('div'); el.className = 'house'; el.id = 'house'; ctx.app.appendChild(el); this.el = el;
     el.innerHTML = `<div class="hroom"><svg class="hsvg"></svg><div class="htags"></div></div><div class="hui"></div>`;
-    this.svg = el.querySelector('.hsvg'); this.tags = el.querySelector('.htags'); this.ui = el.querySelector('.hui');
+    this.svg = el.querySelector('.hsvg'); this.tags = el.querySelector('.htags'); this.tags.addEventListener('pointerdown', e => { if (!e.target.closest('.hname')) return; e.stopPropagation(); const x = e.clientX, y = e.clientY; addEventListener('pointerup', u => { if (Math.hypot(u.clientX - x, u.clientY - y) < 16) setTimeout(() => { this.c.sound.play('click'); this.c.names('pet'); }, 60); }, { once: true }); }); this.ui = el.querySelector('.hui');
     // drag sideways to look around the room; a short press is a tap
     let p0 = null;
     this.svg.addEventListener('pointerdown', e => { p0 = { x: e.clientX, y: e.clientY, pan: this.pan, moved: false, pet: !!e.target.closest('[data-hot=pet]') && this.canLift() }; });
@@ -362,7 +363,8 @@ export class House {
       if (this.room === 'kitchen') at(200, 294, 'hplate', `<b>${name}</b>${bar(S.needs.hunger, '#ff9f43')}`);
       if (this.room === 'bath' && !this.prompt) at(200, 470, 'hbar', `<b>${name}</b>${bar(this.foam.length && !this.rising ? S.needs.hygiene + (100 - S.needs.hygiene) * this.foam.length / SCRUB : S.needs.hygiene, '#4fc3dc')}`);
       if (this.bubble && now < this.bubble.until) at(p.x, top - 4, 'hbub', esc(this.bubble.text)); else if (this.room === 'kitchen' && this.want && !this.busy) at(200, top - 2, 'hbub want', `<img src="${foodImg(this.want)}" alt="">`);
-      else if (!['kitchen', 'bath'].includes(this.room)) { if (p.has('holdIt')) at(p.x, top - 2, 'hbub want', WCI); at(p.x, p.y + 27, 'hname', name); }
+      else if (p.has('holdIt') && !['kitchen', 'bath'].includes(this.room)) at(p.x, top - 2, 'hbub want', WCI);
+      if (!['kitchen', 'bath'].includes(this.room)) at(p.x, p.y + 27, 'hname', name + PEN);
     }
     if (this.room === 'garden') S.plots.forEach((q, i) => { if (i >= S.beds || !q.kind) return; const [x, y] = BEDS[i], left = q.wateredAt + this.c.growMs(q) - Date.now(), m = Math.ceil(left / 60000); at(x, y + 33, 'pot', q.stage >= 6 ? '<img src="assets/fx/sparkles.webp" alt="">' : q.needsWater ? `<img src="${FX('drop')}" alt="">` : left > 0 ? (m >= 60 ? Math.ceil(m / 60) + this.c.t('hour') : m + ' ' + this.c.t('min')) : '…'); });
     const h = out.join(''); if (h !== this.tagSig) { this.tagSig = h; this.tags.innerHTML = h; }

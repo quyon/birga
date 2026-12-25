@@ -1,23 +1,23 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=11';
-import { Pet } from './pet.js?v=11';
-import { Sound } from './audio.js?v=11';
-import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=11';
-import { runGame } from './games.js?v=11';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=11';
-import { NET_CONFIG } from './config.js?v=11';
-import { Chat } from './chat.js?v=11';
-import { Brain } from './brain.js?v=11';
-import { Hub } from './hub.js?v=11';
-import { Decor } from './decor.js?v=11';
-import { Us } from './us.js?v=11';
-import { sticker } from './art.js?v=11';
-import { Dress } from './dress.js?v=11';
-import { House } from './house.js?v=11';
-import { Rooms } from './rooms.js?v=11';
-import { Pay } from './pay.js?v=11';
-import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=11';
-import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=11';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=12';
+import { Pet } from './pet.js?v=12';
+import { Sound } from './audio.js?v=12';
+import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=12';
+import { runGame } from './games.js?v=12';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=12';
+import { NET_CONFIG } from './config.js?v=12';
+import { Chat } from './chat.js?v=12';
+import { Brain } from './brain.js?v=12';
+import { Hub } from './hub.js?v=12';
+import { Decor } from './decor.js?v=12';
+import { Us } from './us.js?v=12';
+import { sticker } from './art.js?v=12';
+import { Dress } from './dress.js?v=12';
+import { House } from './house.js?v=12';
+import { Rooms } from './rooms.js?v=12';
+import { Pay } from './pay.js?v=12';
+import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=12';
+import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=12';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -45,6 +45,7 @@ const I = {
   smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14c2 3 6 3 8 0M9 9.5h.01M15 9.5h.01"/>',
   heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
   camera: '<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',
+  pencil: '<path d="M4 20l1.2-4.8L16.5 4l3.5 3.5L8.8 18.8z"/><path d="M14 6.5l3.5 3.5"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
   fridge: '<path d="M6 2h12a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM5 10h14M9 5v2M9 13v3"/>',
   cart: '<path d="M3 4h2l2.5 11h11L21 7H7M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM18 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/>',
@@ -857,15 +858,16 @@ function openGames() {
 // the pets' heads as pictures, smallest friend first
 let faces = null;
 const FRIENDS = [['chick', '#ffe27a'], ['bunny', '#ffc4dc'], ['koala', '#c3d2e8'], ['cat', '#ffc48a'], ['fox', '#ffab84'], ['puppy', '#e8d0b0'], ['panda', '#b8e8d0'], ['bear', '#d3bdf5']];
-function petFaces() {
-  return faces ||= FRIENDS.map(([id, c]) => { const v = document.createElementNS(NS, 'svg'), p = new Pet(ANIMALS.find(a => a.id === id) || ANIMALS[0], v); p.x = p.y = 0; p.s = 1; p.update(0); p.root.querySelectorAll('.bodyG > :not(.headG), .shadow').forEach(n => n.remove()); v.setAttribute('xmlns', NS); v.setAttribute('width', 260); v.setAttribute('height', 260); v.setAttribute('viewBox', '-165 -420 330 330'); const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(v)); return { c, im }; });
-}
+function petPic(id, view, edit) { const v = document.createElementNS(NS, 'svg'), p = new Pet(ANIMALS.find(a => a.id === id) || ANIMALS[0], v); p.x = p.y = 0; p.s = 1; edit(p); p.update(0); p.root.querySelectorAll('.shadow').forEach(n => n.remove()); v.setAttribute('xmlns', NS); v.setAttribute('width', 260); v.setAttribute('height', 260); v.setAttribute('viewBox', view); const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(v)); return im; }
+const headPic = id => petPic(id, '-165 -420 330 330', p => { p.update(0); p.root.querySelectorAll('.bodyG > :not(.headG)').forEach(n => n.remove()); });
+const petFaces = () => faces ||= FRIENDS.map(([id, c]) => ({ c, im: headPic(id) }));
 const TILE_FOODS = ['apple', 'banana', 'strawberry', 'carrot', 'donut', 'grapes', 'watermelon', 'burger', 'cupcake', 'lemon', 'cherries', 'osh', 'pineapple', 'somsa'];
 function startPuzzle(id) {
   closeSheet(); sound.play('tab'); try { tg?.BackButton.show(); } catch { /* no back button */ } const tell = v => { if (net?.pair?.b) net.send('act', JSON.stringify({ w: 'gs', g: id, v, i: Math.random().toString(36).slice(2, 9) })).catch(() => {}); }; let played = 0;
-  puzzle = runPuzzle(id, app, { sound, haptic, lang: S.lang, level: S.lv[id] || 1, best: S.best[id] || 0, faces: id === 'merge' ? petFaces() : null, foods: id === 'tile' ? TILE_FOODS.map(f => { const i = new Image(); i.src = foodImg(f); return i; }) : null,
-    onLevel: (lv, coins) => { S.lv[id] = lv + 1; S.coins += coins; played++; addXp(6); need('happy', 5); tell(lv + 1); }, onScore: v => { const c = Math.min(80, Math.floor(v / (id === 'block' ? 12 : 9))); S.coins += c; played++; addXp(6); need('happy', 5); if (v > (S.best[id] || 0)) { S.best[id] = v; tell(v); } if (c) toast(`<span class="coin"></span> +${c}`); save(); },
-    onEnd: () => { puzzle = null; if (played) need('energy', -4); refreshHud(); house?.render(); openGames(); } });
+  puzzle = runPuzzle(id, app, { sound, haptic, lang: S.lang, level: S.lv[id] || 1, best: S.best[id] || 0, face: headPic(S.animal || 'cat'), pet: id === 'merge' ? petPic(S.animal || 'cat', '-245 -470 490 490', p => p.setOutfit(S.outfit, WARDROBE.find(w => w.slot === 'shirt').items)) : null, faces: id === 'merge' ? petFaces() : null, foods: id === 'tile' ? TILE_FOODS.map(f => { const i = new Image(); i.src = foodImg(f); return i; }) : null,
+    coins: () => S.coins, pay: n => { S.coins -= n; save(); }, earn: n => { S.coins += n; save(); }, mute: v => { if (v === undefined) return !S.settings.sound; S.settings.sound = sound.sfx = !v; save(); },
+    onLevel: lv => { S.lv[id] = lv + 1; played++; addXp(6); need('happy', 5); tell(lv + 1); }, onRecord: v => { played++; addXp(6); need('happy', 5); if (v > (S.best[id] || 0)) { S.best[id] = v; tell(v); } save(); },
+    onEnd: total => { puzzle = null; if (played) need('energy', -4); if (total) toast(`<span class="coin"></span> +${total}`); refreshHud(); house?.render(); openGames(); } });
 }
 let puzzle = null;
 async function startGame(id) {
@@ -901,13 +903,14 @@ function openSettings() {
     <div class="row2">${t('language')}<span class="seg">${['uz', 'ru', 'en'].map(l => `<button data-l="${l}" class="${S.lang === l ? 'on' : ''}">${l.toUpperCase()}</button>`).join('')}</span></div>
     <div class="row2">${t('sound')}<span class="seg"><button data-snd="1" class="${S.settings.sound ? 'on' : ''}">ON</button><button data-snd="0" class="${!S.settings.sound ? 'on' : ''}">OFF</button></span></div>
     <div class="row2">${t('music2')}<span class="seg"><button data-mus="1" class="${S.settings.music ? 'on' : ''}">ON</button><button data-mus="0" class="${!S.settings.music ? 'on' : ''}">OFF</button></span></div>
+    <button class="row2 nmrow" id="names">${(NAMES[S.lang] || NAMES.uz)[0]}<span>${esc(S.petName || '')} · ${esc(myName())} ${icon('pencil', 'style="width:18px;height:18px"')}</span></button>
     <div class="cta"><button class="btn" id="chpet">${t('changePet')}</button></div>
     <div class="cta"><button class="btn red" id="reset">${t('resetGame')}</button></div>
     <p style="font-size:11px;color:#9a7a64;font-weight:700;text-align:center;margin-top:14px">Art: Microsoft Fluent Emoji (MIT) · BIRGA v2</p></div>`);
   card.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { S.lang = b.dataset.l; pet.lang = S.lang; document.documentElement.lang = S.lang; save(); buildHud(); openSettings(); });
   card.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { S.settings.sound = b.dataset.snd === '1'; sound.sfx = S.settings.sound; save(); openSettings(); });
   card.querySelectorAll('[data-mus]').forEach(b => b.onclick = () => { S.settings.music = b.dataset.mus === '1'; sound.music = S.settings.music; if (!sound.music) stopMusic(); save(); openSettings(); });
-  card.querySelector('#chpet').onclick = () => { closeSheet(); onboarding(true); };
+  card.querySelector('#names').onclick = () => openNames(); card.querySelector('#chpet').onclick = () => { closeSheet(); onboarding(true); };
   const rb = card.querySelector('#reset'); rb.onclick = () => { if (rb.dataset.sure) { try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ } location.reload(); } else { rb.dataset.sure = 1; rb.textContent = t('confirmReset'); } };
 }
 async function takePhoto() { const src = house?.open ? house : scene;
@@ -966,7 +969,7 @@ function setupNet() {
   });
   try { net = createNet(); } catch (e) { console.warn('net', e); net = null; }
   chat = new Chat({
-    app, net, tg, icon, sound, toast, haptic, save, t, myName, setMyName, shareUrl, refreshBadge,
+    app, net, tg, icon, sound, toast, haptic, save, t, myName, setMyName, nick: () => us?.d.nm, shareUrl, refreshBadge,
     onPairChanged, onPartnerPet, onLove, onActivity, onIncoming, afterSend, actText,
     onHide: () => { backBtn(!!hub && !hub.open && !onbOpen); if (hub?.open) hub.render(); house?.render(); },
     get S() { return S; }, get startCode() { return startCode; }, get netError() { return netError; },
@@ -977,13 +980,13 @@ function setupNet() {
     picture: async svg => { let url = ''; try { url = await scene.photo.call({ svg }, 2); } catch (e) { console.warn('picture', e); } $('.oath')?.remove(); sheet(t('photo'), `<div class="scroll photo">${url ? `<img alt="" src="${url}">` : ''}</div><p class="rsub">${S.lang === 'ru' ? 'Нажмите и удерживайте картинку, чтобы сохранить или отправить' : S.lang === 'en' ? 'Press and hold the picture to save or share it' : 'Saqlash yoki yuborish uchun rasmni bosib turing'}</p>`); } });
   house = new House({
     app, icon, sound, toast, haptic, save, t, need, line, tvInfo, hub: () => hub, chat: () => chat, pet: () => pet, hour: () => scene.hour(), tg, myName, rooms: () => rooms, gems: () => pay.gems, tell: v => net?.pair?.b && net.send('text', `🐾 ${S.petName}: ${v}`).catch(() => toast(t('e_net'))), plotTap, water: waterPot, gift: gardenGift, growMs, menu: houseMenu, furniture: r => { room = r; openFurniture(); }, sleep: () => setAsleep(true), wake: () => setAsleep(false), act: sendAct,
-    partnerName: () => chat?.partnerName() || '', online: () => !!net?.partnerPresence?.(), giftReady: dailyReady, us: () => us, poke: () => hub.act('poke'),
+    partnerName: () => chat?.partnerName() || '', online: () => !!net?.partnerPresence?.(), giftReady: dailyReady, us: () => us, names: openNames, poke: () => hub.act('poke'),
     level: () => { const n = levelOf(S.xp), a = lvlXp(n); return { n, k: (S.xp - a) / (lvlXp(n + 1) - a) }; },
     reward: (xp, coins) => { S.coins += coins; addXp(xp); }, pay: n => { if (S.coins < n) { sound.play('error'); toast(t('notEnough')); return false; } S.coins -= n; save(); refreshHud(); return true; },
     get S() { return S; },
   });
   rooms = new Rooms({
-    get S() { return S; }, sheet, closeSheet, toast, save, sound, blank: fresh, partnerName: () => chat?.partnerName() || '', uid: () => net?.uid, badge: () => house?.render(), netErr: () => t('e_net'),
+    get S() { return S; }, names: openNames, icon, sheet, closeSheet, toast, save, sound, blank: fresh, partnerName: () => chat?.partnerName() || '', uid: () => net?.uid, badge: () => house?.render(), netErr: () => t('e_net'),
     leave: async () => { if (net?.pair) await net.leavePair(); }, keepInvite: c => { QS.set('pair', c); try { history.replaceState(null, '', location.pathname + '?' + QS + location.hash); } catch { /* the code is typed by hand then */ } },
     settle: async () => { clearTimeout(shared.timer); shared.timer = 0; await Promise.race([flushPet().catch(() => {}), new Promise(r => setTimeout(r, 2500))]); },
     restart: () => { restarting = true; store.set(S); if (CLOUD) cloudSave(); $('#fade').classList.add('on'); setTimeout(() => location.reload(), CLOUD ? 500 : 180); },
@@ -999,7 +1002,18 @@ function setupNet() {
     .catch(e => { console.warn('net init failed', e); netError = t('e_net'); if (chat.open) chat.render(); });
 }
 function myName() { return S.myName || S.tgName || t('you'); }
-function setMyName(n) { n = String(n || '').trim().slice(0, 24); if (n && n !== S.myName) { S.myName = n; save(); } }
+function setMyName(n) { n = String(n || '').trim().replace(/\s+/g, ' ').slice(0, 24); if (n && n !== S.myName) { S.myName = n; save(); if (net?.ready && net.pair?.b) net.send('act', JSON.stringify({ w: 'nm', v: n, i: Math.random().toString(36).slice(2, 9) })).catch(() => {}); } }
+// names: the pet's is shared, yours is what the partner sees, the home's is only for you
+const NAMES = { uz: ['Ismlar', 'Jonivor ismi', 'Ikkalangizda ham o‘zgaradi', 'Sizning ismingiz', 'Sherigingiz shu ismni ko‘radi', 'Uy nomi', 'Faqat sizda ko‘rinadi', 'Saqlash', 'Yangi ism saqlandi'], ru: ['Имена', 'Имя питомца', 'Изменится у вас обоих', 'Ваше имя', 'Так вас видит партнёр', 'Название дома', 'Видно только вам', 'Сохранить', 'Имя сохранено'], en: ['Names', 'Pet’s name', 'Changes for both of you', 'Your name', 'This is what your partner sees', 'Home name', 'Only you see it', 'Save', 'Name saved'] };
+function openNames(focus = 'pet') {
+  const T = NAMES[S.lang] || NAMES.uz, room = S.rooms?.list.find(r => r.id === S.rooms.cur), f = (id, a, b, v, n) => `<label class="nmf"><b>${a}</b><input class="name" id="nm-${id}" maxlength="${n}" autocomplete="off" value="${esc(v || '')}"><small>${b}</small></label>`;
+  const card = sheet(`${icon('pencil', 'style="width:24px;height:24px;color:var(--orange2)"')} ${T[0]}`, `<div class="scroll">${f('pet', T[1], T[2], S.petName, 16)}${f('me', T[3], T[4], S.myName || S.tgName, 24)}${room ? f('home', T[5], T[6], rooms.title(room), 18) : ''}</div><div class="cta"><button class="btn green" id="nmgo">${T[7]}</button></div>`), val = id => (card.querySelector('#nm-' + id)?.value || '').trim().replace(/\s+/g, ' ');
+  card.querySelector('#nmgo').onclick = () => {
+    const p = val('pet').slice(0, 16), h = val('home').slice(0, 18); if (p && p !== S.petName) { S.petName = p; sharedSet({ petName: p }); } setMyName(val('me')); if (room && h && h !== rooms.title(room)) room.title = h;
+    save(); closeSheet(); sound.play('yay'); haptic('success'); toast(T[8]); refreshHud(); house?.render(); if (hub?.open) hub.render?.();
+  };
+  const i = card.querySelector('#nm-' + focus); i?.select?.();
+}
 function shareUrl(code) {
   if (/^https:\/\/t\.me\/\w+\/\w+$/.test(NET_CONFIG.tgApp || '')) return `${NET_CONFIG.tgApp}?startapp=pair_${code}`;
   return location.origin + location.pathname + '?pair=' + encodeURIComponent(code);
