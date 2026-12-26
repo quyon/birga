@@ -1,4 +1,4 @@
-import { createServer } from 'node:http'; import { Tg } from './tg.js'; import { Store } from './store.js'; import { Bot, TIMES } from './bot.js'; import { Accounts } from './accounts.js';
+import { createServer } from 'node:http'; import { Tg } from './tg.js'; import { Store } from './store.js'; import { Bot, TIMES } from './bot.js'; import { Accounts } from './accounts.js'; import { Wallet } from './wallet.js';
 const token = (process.env.BOT_TOKEN || '').trim(); if (!token) { console.error('BOT_TOKEN yo‘q. Railway → Variables bo‘limiga qo‘shing, bot o‘zi ishga tushadi.'); setInterval(() => {}, 1e9); await new Promise(() => {}); }
 const dir = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || './data'; if (process.env.RAILWAY_PROJECT_ID && !process.env.RAILWAY_VOLUME_MOUNT_PATH) console.warn('Diqqat: volume ulanmagan, qayta ishga tushganda natijalar o‘chadi.');
 // Diamonds are sold by the Supabase function "pay": one bot has one listener, so payments are handed over from here.
@@ -7,10 +7,11 @@ const store = new Store(dir), tg = new Tg(token, process.env.TG_API), bot = new 
 const me = await bot.start(); console.log(`@${me.username} ishga tushdi, davom etayotgan o‘yinlar: ${Object.keys(store.d.games).length}`);
 let live = true; const timer = setInterval(() => bot.tick(), 500);
 const acc = new Accounts(store, { token, url: process.env.SUPABASE_URL || 'https://ugffacnrnonivsppwlrq.supabase.co', key: process.env.SUPABASE_KEY || 'sb_publishable_PTly-YCmY6hbz-DBCZoyKA_-ZKJGs9i' }); // the public key
+const wallet = new Wallet(store, { token }), given = wallet.grants(process.env.GRANTS); if (given) console.log(`olmos qo‘yildi: ${given} ta hisob`);
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', 'content-type': 'application/json', 'cache-control': 'no-store' };
 if (process.env.PORT) createServer(async (q, s) => {
-  const end = (c, o) => { s.writeHead(c, cors); s.end(JSON.stringify(o)); }; if (q.method === 'OPTIONS') return end(204, {}); if (q.method !== 'POST' || q.url.split('?')[0] !== '/session') return end(200, { ok: true });
-  try { let b = ''; for await (const c of q) { b += c; if (b.length > 12000) return end(413, { error: 'big' }); } end(...await acc.session(JSON.parse(b))); } catch { if (!s.headersSent) end(400, { error: 'bad' }); }
+  const end = (c, o) => { s.writeHead(c, cors); s.end(JSON.stringify(o)); }; if (q.method === 'OPTIONS') return end(204, {}); const path = q.url.split('?')[0]; if (q.method !== 'POST' || !['/session', '/shop'].includes(path)) return end(200, { ok: true });
+  try { let b = ''; for await (const c of q) { b += c; if (b.length > 12000) return end(413, { error: 'big' }); } const o = JSON.parse(b); end(...(path === '/shop' ? wallet.ask(o) : await acc.session(o))); } catch { if (!s.headersSent) end(400, { error: 'bad' }); }
 }).listen(process.env.PORT);
 setInterval(() => bot.latest().catch(() => {}), 300e3); const stop = () => { if (!live) return; live = false; clearInterval(timer); store.flush(); setTimeout(() => process.exit(0), 300); }; process.on('SIGTERM', stop); process.on('SIGINT', stop);
 process.on('unhandledRejection', e => console.error('unhandled', e));

@@ -1,9 +1,9 @@
 // BIRGA — "Today": the small daily ritual for two. A shared streak, one question a day, a kind word, the promise.
 // Everything travels as board rows {"w":…}, so it needs no new tables. Kept short on purpose: two minutes a day.
-import { okPic } from './face.js?v=19';
-import { Pet } from './pet.js?v=19';
-import { ANIMALS } from './data.js?v=19';
-import { QUESTIONS, KIND } from './questions.js?v=19';
+import { okPic } from './face.js?v=20';
+import { Pet } from './pet.js?v=20';
+import { ANIMALS } from './data.js?v=20';
+import { QUESTIONS, KIND } from './questions.js?v=20';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const shift = (key, n) => { const [y, m, d] = key.split('-').map(Number); return dayKey(new Date(y, m - 1, d + n, 12)); };

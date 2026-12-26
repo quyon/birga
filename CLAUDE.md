@@ -146,3 +146,6 @@ The scene between the `<!--splash-->` marks in index.html is written by `node to
 - `node tools/accounts.mjs http://localhost:8765/ /tmp/o/acc` checks it all: two people on one phone, one person on two phones, a forged signature, an old save.
 - People are drawn by src/face.js (Telegram picture or first letter); names and pictures travel as board row `{w:'nm',v,p}`.
 - `lookForNew()` in main.js reloads an open app when index.html carries a higher `?v=`.
+
+## Diamonds
+Wallets live in the bot (`bot/src/wallet.js`, address `/shop`), keyed by Telegram id. Prices: `node tools/payitems.mjs` after any change in data.js. To set a balance add `<id>=<diamonds>#<new mark>` to the Railway variable `GRANTS` (never in the repo); each mark works once. Selling for Stars is closed (`sales: false`).
