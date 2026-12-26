@@ -10,6 +10,6 @@ export const NET_CONFIG = {
   bot: 'BirgaPlaybot',
   // The bot's own address (bot/src/accounts.js): inside Telegram it gives every Telegram account its own BIRGA account.
   auth: 'https://birga-bot-production.up.railway.app',
-  // Diamond wallets (bot/src/wallet.js). Selling diamonds for Stars is a separate step: until the server says `sales`, the packs stay closed.
+  // Diamond wallets (bot/src/wallet.js). Diamonds are sold for Telegram Stars; when the server says `sales: false`, the packs are closed.
   payUrl: 'https://birga-bot-production.up.railway.app/shop',
 };

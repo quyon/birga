@@ -103,7 +103,7 @@ Rasmlar: Microsoft Fluent Emoji (MIT); yangisi uchun npm `@lobehub/fluent-emoji-
 - **Media** (`src/media.js`): private bucket `media`, path `<room>/<sender>/<file>`, 15 MB, 120 files a day. Photos are redrawn at 1280 px (drops location data).
 - **Talk** (`src/talk.js`): on-device patterns, no AI service; `brain()` is pure (`node tools/talktest.mjs`). The self-harm intent must stay first.
 - **Garden** (`src/garden.js`): nine beds, shared through hidden `{"w":"gp"}` rows, newest wins.
-- **Diamonds** (`src/pay.js`, `supabase/functions/pay`): Telegram Stars only (Telegram's rule for digital goods). Change prices in data.js, then `node tools/payitems.mjs`; test `node tools/paytest.mjs`. Off until `payUrl` is set in config.js.
+- **Diamonds** (`src/pay.js`): see "Diamonds" below. Prices are in data.js, then `node tools/payitems.mjs`.
 - Outfits are drawn in `src/wear.js`. Three-player test: `node tools/rooms7.mjs <url> <out>`.
 
 ## v8: lifting by hand, walk-in kitchen and bathroom, dressing room
@@ -138,7 +138,7 @@ The scene between the `<!--splash-->` marks in index.html is written by `node to
 - Names: `openNames()` in main.js. Pet name is shared (`sharedSet`), own name goes to the partner as board row `{w:'nm',v}` (`us.d.nm`), home name is local only.
 - Tests: `games10.mjs` (real taps, all helpers, names), `small10.mjs` (320–820 px wide).
 
-## bot/ — the one BIRGA bot (Railway): opens the app, takes invites, hosts the group game «Tortni kim yedi?»
+## bot/ — the one BIRGA bot (Railway): opens the app, takes invites, hosts the group game «Kim tort yedi?»
 `NET_CONFIG.bot` (username) switches on Telegram invite links and the group game's card in the games menu. see `bot/README.md`. No packages, long polling, one JSON file on a volume. The token lives only in Railway variables.
 
 ## Accounts and people
@@ -148,4 +148,7 @@ The scene between the `<!--splash-->` marks in index.html is written by `node to
 - `lookForNew()` in main.js reloads an open app when index.html carries a higher `?v=`.
 
 ## Diamonds
-Wallets live in the bot (`bot/src/wallet.js`, address `/shop`), keyed by Telegram id. Prices: `node tools/payitems.mjs` after any change in data.js. To set a balance add `<id>=<diamonds>#<new mark>` to the Railway variable `GRANTS` (never in the repo); each mark works once. The owner (Railway variable `OWNERS`, Telegram ids) can also write `/olmos ID 500` to the bot. Selling for Stars is closed (`sales: false`).
+One wallet for the app, the clothes, the group game and the bot's shop: `bot/src/wallet.js`, keyed by Telegram id, address `/shop`. Packs, item prices and the prize are in `bot/src/catalog.js`; clothes in data.js → `node tools/payitems.mjs`. Every movement goes through `move()` (history of the last 60 in the wallet, everything in `ledger.jsonl` on the volume) and is saved with the whole file in one write.
+- Sold for Telegram Stars in the private chat (`sendInvoice`) and in the app (`createInvoiceLink`). Diamonds are given only in `paid()`, after `successful_payment`, once for each `telegram_payment_charge_id`. `catchUp()` asks Telegram for missed payments and refunds at the start and every hour. `SALES=off` (Railway variable) closes the sale.
+- The owner (Railway variable `OWNERS`): `/olmos ID 500`, `/tolov`, `/qaytar ORDER`, `/javob ID text`. `GRANTS="<id>=<n>#<mark>"` sets a balance once.
+- App test: `node tools/shoptest.mjs http://localhost:8765/ /tmp/o/shop`. Never test with real payments.

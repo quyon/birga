@@ -1,1 +1,1 @@
-{ "name": "birga-bot", "version": "1.0.0", "private": true, "type": "module", "engines": { "node": ">=20" }, "scripts": { "start": "node src/index.js", "test": "node test/play.mjs" } }
+{ "name": "birga-bot", "version": "3.0.0", "private": true, "type": "module", "engines": { "node": ">=20" }, "scripts": { "start": "node src/index.js", "test": "node test/rules.mjs && node test/host.mjs && node test/shop.mjs && node test/play.mjs && node test/e2e.mjs" } }
