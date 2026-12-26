@@ -167,7 +167,7 @@ export class Bot {
     if (x === 'it') { if (g.phase !== 'lobby') return pop(P.frozen, true); const r = this.wallet.pick(id, g.id, GOODS[y] ? y : null); pop(P[r], r !== 'picked'); return this.card(g, id, mid); } if (g.hold) return pop(P.paused, true);
     const to = z === '-' ? null : z === 'go' ? 'go' : g.players[+z]; if (x === 'w') { const r = G.revenge(g, me, to, +y); if (!r.t && r.k !== 'pass') return pop(P[r.k] || P.old, true); pop(); this.store.touch(); return this.edit(id, mid, L.sulkdone); }
     if (x !== 'n') return pop(P.old); const r = G.act(g, me, to, +y); if (!['set', 'half', 'rest'].includes(r.k)) return pop(P[r.k] || P.old, true); pop(); this.store.touch(); await this.tg.edit(id, mid, this.askText(g, me, L), this.askKb(g, me, L));
-    if (r.k === 'set' && G.isThief(me)) for (const f of g.players) if (f !== me && !f.dead && G.isThief(f)) this.dm(f, N => N.mate(me, r.t));
+    if (G.isThief(me)) for (const f of g.players) if (f !== me && !f.dead && f.asked && G.isThief(f)) { const N = this.ul(f.id); this.tg.edit(f.id, f.asked, this.askText(g, f, N), this.askKb(g, f, N)); } // accomplices see it in their own card, not as one more message
   }
 
   // ---- lobby ----
@@ -208,7 +208,7 @@ export class Bot {
     const m = await this.send(g.chat, text, kb); if (m?.message_id) { g.mid = m.message_id; this.store.touch(); return m.message_id; } g.mid = null; if (m?.to) return this.move(g.chat, m.to); if (m?.code === 403 || gone(m?.error)) { console.error('drop', g.chat, m.error); this.remove(g); }
   }
   names(g, p, L) { return p.act === 'go' ? L.gathering : (p.act === 'pair' ? p.pair : p.act ? [p.act] : []).map(id => n(G.by(g, id))).join(', '); }
-  askText(g, p, L) { return L.ask[p.role] + (p.act === undefined ? (p.pair?.length === 1 ? L.half : '') : p.act === 0 ? L.rested : L.chose(this.names(g, p, L))); }
+  askText(g, p, L) { const M = G.isThief(p) ? g.players.filter(q => q !== p && !q.dead && G.isThief(q) && q.act) : []; return L.ask[p.role] + (M.length ? '\n\n' + M.map(q => L.mate(q, G.by(g, q.act))).join('\n') : '') + (p.act === undefined ? (p.pair?.length === 1 ? L.half : '') : p.act === 0 ? L.rested : L.chose(this.names(g, p, L))); }
   askKb(g, p, L) { const on = q => p.act === q.id || p.pair?.includes(q.id), b = (text, z) => ({ text, callback_data: [g.id, 'n', g.round, z].join('|') }); return [...(p.role === 'squirrel' ? [[b((p.act === 'go' ? '✅ ' : '') + L.B.gather, 'go')]] : rows(G.targets(g, p).map(q => b((on(q) ? '✅ ' : '') + cut(q.name, 22), g.players.indexOf(q))))), [b((p.act === 0 ? '✅ ' : '') + L.B.rest, '-')]]; }
   async ask(g, p) { const R = g.round, L = this.ul(p.id), m = await this.dm(p, () => this.askText(g, p, L), this.askKb(g, p, L)); if (g.round !== R) return; if (m?.message_id) p.asked = m.message_id; else p.void = 1; this.store.touch(); }
   role(g, p) { const L = this.ul(p.id), f = G.isThief(p) ? g.players.filter(q => q !== p && !q.dead && G.isThief(q)) : []; return this.dm(p, () => L.you(p, p.item && good(L, p.item)).replace('{text}', L.R[p.role][1]) + (f.length ? L.mates(f.map(n).join(', ')) : ''), [[{ text: L.B.roles, callback_data: `mn|role|${p.role}` }, { text: L.B.comp, callback_data: `mn|comp|${g.players.length}` }]]); }
