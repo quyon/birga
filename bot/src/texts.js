@@ -42,6 +42,8 @@ export const T = {
   streak: (p, k) => `🔥 ${n(p)} ketma-ket ${k} marta yutdi!`, coins: (w, l) => `🪙 G‘oliblarga +${w}, qolganlarga +${l} tanga`,
   men: u => `👤 <b>${esc(u.name)}</b>\n🎖 ${rank(u.wins)}\n\n🎮 O‘yinlar: ${u.games}\n🏆 G‘alabalar: ${u.wins}${u.games ? ` (${Math.round(u.wins / u.games * 100)}%)` : ''}\n😈 O‘g‘ri bo‘lib yutgani: ${u.sly}\n🔥 Eng uzun seriya: ${u.best}\n🪙 Tanga: ${u.coins}`, menNone: 'Siz hali o‘ynamagansiz. Guruhda /tort deb yozing!',
   top: L => `🏆 <b>Hafta jadvali</b>\n\n${L.map((u, i) => `${['🥇', '🥈', '🥉'][i] || `${i + 1}.`} <b>${esc(u.name)}</b> – ${u.w} g‘alaba, ${u.g} o‘yin`).join('\n')}`, topNone: 'Bu hafta hali o‘yin bo‘lmadi. Birinchi bo‘ling: /tort',
+  gemsHelp: '💎 <b>Olmos boshqaruvi</b> (faqat sizda ishlaydi)\n\n<code>/olmos ID</code> – nechta borligini ko‘rish\n<code>/olmos ID 500</code> – 500 ta qo‘shish\n<code>/olmos ID -500</code> – 500 ta olib tashlash\n<code>/olmos ID =500</code> – aniq 500 ta qilish',
+  gems: (id, name, now, was) => `💎 ${name && name !== '?' ? `<b>${esc(name)}</b> · ` : ''}<code>${id}</code>\n${was === undefined ? `Olmosi: <b>${now}</b>` : `${was} → <b>${now}</b>`}${name ? '' : '\n\n⚠️ Bu odam botni hali ochmagan. ID to‘g‘riligini tekshiring.'}`,
   groupOnly: '🍰 «Tortni kim yedi?» guruhda o‘ynaladi. Meni guruhingizga admin qilib qo‘shing va u yerda /tort deb yozing.',
   next: '🔔 Bu guruhda yangi o‘yin ochilganda sizni bir marta chaqiraman.', nextOff: '🔕 Endi chaqirmayman.',
   settings: c => `⚙️ <b>Guruh sozlamalari</b>\n\nTezlik: <b>${c.tempo}</b>\nO‘yinni ochadi: <b>${c.admin ? 'faqat admin' : 'hamma'}</b>\nKechasi xabarlarni o‘chirish: <b>${c.del ? 'ishlayapti ✅' : 'meni admin qiling ⚠️'}</b>`,

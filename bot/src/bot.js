@@ -67,6 +67,7 @@ export class Bot {
     if (cmd === 'birga') return say(T.open, own ? [[web(B.app)]] : [[{ text: B.app, url: this.link('start=birga') }]]);
     if (cmd === 'qoida' || (cmd === 'help' && (own || x[2]))) return say(T.rules);
     if (cmd === 'men') { const q = this.d.users[who.id]; return say(q?.games ? T.men(q) : T.menNone); }
+    if (cmd === 'olmos') return own && this.owners?.has(who.id) ? say(this.gems(m.text)) : null; // the owner's command: silent for everybody else
     if (own && cmd === 'chiqaman') { const q = this.of(who.id); return q ? this.leave(q, who) : say(D.noGame); }
     if (own) return ['tort', 'top', 'keyingi', 'sozla', 'boshla', 'uzaytir', 'toxta'].includes(cmd) ? say(T.groupOnly, [add]) : this.pay && ['terms', 'paysupport'].includes(cmd) ? this.pay(u) : null;
     if (cmd === 'tort') return this.open(m.chat, who);
@@ -82,6 +83,10 @@ export class Bot {
     if (s && p?.dead === 'killed' && !p.last) { p.last = 1; this.store.touch(); await this.send(g.chat, T.last(p, s)); return this.dm(p, D.lastSent); }
     if (s && g?.phase === 'night' && p && !p.dead && G.isThief(p)) { const f = g.players.filter(q => q !== p && !q.dead && G.isThief(q)); for (const q of f) this.dm(q, D.whisper(p, s)); if (f.length) return; }
     if (this.pay && s && !p) return this.pay(u);
+  }
+  gems(text) { // "/olmos ID": the balance, "/olmos ID 500": add, "-500": take, "=500": set
+    const x = /^\/olmos(?:@\w+)?\s+(\d{1,16})(?:\s+([=+-]?)(\d{1,7}))?\s*$/i.exec(text.trim()); if (!x) return T.gemsHelp; const id = x[1], was = this.wallet.of(id).gems, k = +x[3]; if (x[3] === undefined) return T.gems(id, this.d.users[id]?.name, was);
+    const now = Math.max(0, Math.min(9999999, x[2] === '=' ? k : x[2] === '-' ? was - k : was + k)); this.wallet.put(id, w => { w.g = now; }); console.log('olmos o‘zgartirildi'); return T.gems(id, this.d.users[id]?.name, now, was);
   }
   queue(c, who) { const i = c.next.findIndex(p => p.id === who.id); this.store.touch(); if (i >= 0) { c.next.splice(i, 1); return false; } c.next.push({ id: who.id, name: cut(who.first_name || '?', 24) }); return true; }
   async move(a, b) { if (this.d.chats[a]) { this.d.chats[b] = this.d.chats[a]; delete this.d.chats[a]; } const g = this.d.games[a]; if (g) { g.chat = b; g.mid = null; this.d.games[b] = g; delete this.d.games[a]; } this.store.touch(); }

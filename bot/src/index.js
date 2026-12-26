@@ -7,7 +7,7 @@ const store = new Store(dir), tg = new Tg(token, process.env.TG_API), bot = new 
 const me = await bot.start(); console.log(`@${me.username} ishga tushdi, davom etayotgan o‘yinlar: ${Object.keys(store.d.games).length}`);
 let live = true; const timer = setInterval(() => bot.tick(), 500);
 const acc = new Accounts(store, { token, url: process.env.SUPABASE_URL || 'https://ugffacnrnonivsppwlrq.supabase.co', key: process.env.SUPABASE_KEY || 'sb_publishable_PTly-YCmY6hbz-DBCZoyKA_-ZKJGs9i' }); // the public key
-const wallet = new Wallet(store, { token }), given = wallet.grants(process.env.GRANTS); if (given) console.log(`olmos qo‘yildi: ${given} ta hisob`);
+const wallet = new Wallet(store, { token }), given = wallet.grants(process.env.GRANTS); bot.wallet = wallet; bot.owners = new Set(String(process.env.OWNERS || '').split(',').map(Number).filter(Boolean)); if (given) console.log(`olmos qo‘yildi: ${given} ta hisob`);
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', 'content-type': 'application/json', 'cache-control': 'no-store' };
 if (process.env.PORT) createServer(async (q, s) => {
   const end = (c, o) => { s.writeHead(c, cors); s.end(JSON.stringify(o)); }; if (q.method === 'OPTIONS') return end(204, {}); const path = q.url.split('?')[0]; if (q.method !== 'POST' || !['/session', '/shop'].includes(path)) return end(200, { ok: true });

@@ -148,4 +148,4 @@ The scene between the `<!--splash-->` marks in index.html is written by `node to
 - `lookForNew()` in main.js reloads an open app when index.html carries a higher `?v=`.
 
 ## Diamonds
-Wallets live in the bot (`bot/src/wallet.js`, address `/shop`), keyed by Telegram id. Prices: `node tools/payitems.mjs` after any change in data.js. To set a balance add `<id>=<diamonds>#<new mark>` to the Railway variable `GRANTS` (never in the repo); each mark works once. Selling for Stars is closed (`sales: false`).
+Wallets live in the bot (`bot/src/wallet.js`, address `/shop`), keyed by Telegram id. Prices: `node tools/payitems.mjs` after any change in data.js. To set a balance add `<id>=<diamonds>#<new mark>` to the Railway variable `GRANTS` (never in the repo); each mark works once. The owner (Railway variable `OWNERS`, Telegram ids) can also write `/olmos ID 500` to the bot. Selling for Stars is closed (`sales: false`).
