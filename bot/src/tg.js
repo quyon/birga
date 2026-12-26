@@ -21,5 +21,5 @@ export class Tg {
   chat(id, method, body) { const p = (this.q.get(id) || Promise.resolve()).then(() => this.call(method, body)).catch(e => { console.error(method, e.message); return null; }); this.q.set(id, p); p.finally(() => { if (this.q.get(id) === p) this.q.delete(id); }); return p; }
   send(id, text, kb, extra) { return this.chat(id, 'sendMessage', { chat_id: id, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...(kb ? { reply_markup: { inline_keyboard: kb } } : {}), ...extra }); }
   edit(id, mid, text, kb) { return this.chat(id, 'editMessageText', { chat_id: id, message_id: mid, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: kb || [] } }); }
-  pop(qid, text, alert = false) { return this.call('answerCallbackQuery', { callback_query_id: qid, text: [...(text || '')].slice(0, 200).join(''), show_alert: alert }, 1); }
+  pop(qid, text, alert = false, url) { return this.call('answerCallbackQuery', { callback_query_id: qid, ...(url ? { url } : { text: [...(text || '')].slice(0, 200).join(''), show_alert: alert }) }, 1); }
 }

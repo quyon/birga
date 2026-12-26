@@ -1,3 +1,0 @@
-// How often the guests win for every size and cake: node test/balance.mjs [games]
-import * as G from '../src/game.js'; import { simulate } from '../src/ai.js'; const N = +process.argv[2] || 600;
-for (let n = 5; n <= 20; n++) { const now = G.CAKE[n], out = []; for (let c = Math.max(2, now - 2); c <= now + 2; c++) { G.CAKE[n] = c; let w = 0, k = 0; for (let i = 0; i < N; i++) { const s = simulate(n); w += s.over === 'mehmon'; k += s.rounds; } out.push(`${c === now ? '*' : ''}${c}: ${Math.round(w / N * 100)}% ${(k / N).toFixed(1)}`); } G.CAKE[n] = now; console.log(String(n).padStart(2), 'o‘g‘ri', G.thieves(n), ' ', out.join('   ')); }

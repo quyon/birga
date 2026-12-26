@@ -1,23 +1,23 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=15';
-import { Pet } from './pet.js?v=15';
-import { Sound } from './audio.js?v=15';
-import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=15';
-import { runGame } from './games.js?v=15';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=15';
-import { NET_CONFIG } from './config.js?v=15';
-import { Chat } from './chat.js?v=15';
-import { Brain } from './brain.js?v=15';
-import { Hub } from './hub.js?v=15';
-import { Decor } from './decor.js?v=15';
-import { Us } from './us.js?v=15';
-import { sticker } from './art.js?v=15';
-import { Dress } from './dress.js?v=15';
-import { House } from './house.js?v=15';
-import { Rooms } from './rooms.js?v=15';
-import { Pay } from './pay.js?v=15';
-import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=15';
-import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=15';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=16';
+import { Pet } from './pet.js?v=16';
+import { Sound } from './audio.js?v=16';
+import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=16';
+import { runGame } from './games.js?v=16';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=16';
+import { NET_CONFIG } from './config.js?v=16';
+import { Chat } from './chat.js?v=16';
+import { Brain } from './brain.js?v=16';
+import { Hub } from './hub.js?v=16';
+import { Decor } from './decor.js?v=16';
+import { Us } from './us.js?v=16';
+import { sticker } from './art.js?v=16';
+import { Dress } from './dress.js?v=16';
+import { House } from './house.js?v=16';
+import { Rooms } from './rooms.js?v=16';
+import { Pay } from './pay.js?v=16';
+import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=16';
+import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=16';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -851,7 +851,7 @@ const OLD_GAMES = [['catch', '#ffb35c', '#ff8a2e'], ['bubble', '#8fd3ff', '#4aa8
 function openGames() {
   const L = us?.d.gm || {}, P = net?.pair?.b ? chat?.partnerName() : '', word = { uz: ['daraja', 'rekord', 'yangi'], ru: ['й уровень', 'рекорд', 'новая'], en: ['level', 'best', 'new'] }[S.lang] || ['daraja', 'rekord', 'yangi'];
   const tile = (id, a, b, name, pic, mine, lv, theirs) => `<button data-g="${id}" style="--a:${a};--b:${b}"><span class="gp">${pic}</span><h3>${esc(name)}</h3><p>${mine ? `${lv ? (S.lang === 'en' ? 'level ' + mine : mine + '-' + word[0]) : word[1] + ' ' + mine}` : word[2]}</p>${P && theirs ? `<small>${esc(P)}: ${theirs}</small>` : ''}</button>`;
-  const CT = { uz: ['Tortni kim yedi?', 'Guruhda 5–20 kishi: o‘g‘rini toping'], ru: ['Кто съел торт?', 'В группе, 5–20 человек (на узбекском)'], en: ['Who ate the cake?', 'In a group of 5–20 (in Uzbek)'] }[S.lang] || ['Tortni kim yedi?', ''], CAKE = '<svg viewBox="0 0 64 60"><path d="M8 30 Q8 24 14 24 H50 Q56 24 56 30 V50 Q56 54 52 54 H12 Q8 54 8 50z" fill="#ffd9a0" stroke="#5b3420" stroke-width="3"/><path d="M8 32 V30 Q8 24 14 24 H50 Q56 24 56 30 V32 q-4 8 -8 0 q-4 8 -8 0 q-4 8 -8 0 q-4 8 -8 0 q-4 8 -8 0 q-4 8 -8 0z" fill="#ff8fab" stroke="#5b3420" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="17" r="7" fill="#ff5470" stroke="#5b3420" stroke-width="3"/><path d="M33 10 q2 -6 7 -7" stroke="#5b3420" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="25" cy="44" r="2.6" fill="#5b3420"/><circle cx="39" cy="44" r="2.6" fill="#5b3420"/><path d="M29 47 q3 3 6 0" stroke="#5b3420" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>';
+  const CT = { uz: ['Tortni kim yedi?', 'Guruhda 4–20 kishi: o‘g‘rini toping'], ru: ['Кто съел торт?', 'В группе, 4–20 человек (на узбекском)'], en: ['Who ate the cake?', 'In a group of 4–20 (in Uzbek)'] }[S.lang] || ['Tortni kim yedi?', ''], CAKE = '<svg viewBox="0 0 64 60"><path d="M8 30 Q8 24 14 24 H50 Q56 24 56 30 V50 Q56 54 52 54 H12 Q8 54 8 50z" fill="#ffd9a0" stroke="#5b3420" stroke-width="3"/><path d="M8 32 V30 Q8 24 14 24 H50 Q56 24 56 30 V32 q-4 8 -8 0 q-4 8 -8 0 q-4 8 -8 0 q-4 8 -8 0 q-4 8 -8 0 q-4 8 -8 0z" fill="#ff8fab" stroke="#5b3420" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="17" r="7" fill="#ff5470" stroke="#5b3420" stroke-width="3"/><path d="M33 10 q2 -6 7 -7" stroke="#5b3420" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="25" cy="44" r="2.6" fill="#5b3420"/><circle cx="39" cy="44" r="2.6" fill="#5b3420"/><path d="M29 47 q3 3 6 0" stroke="#5b3420" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>';
   const card = sheet(`${icon('game', 'style="width:26px;height:26px;color:var(--orange2)"')} ${t('games')}`, `<div class="scroll"><div class="pzl">${PUZZLES.map(p => tile(p.id, ...p.c, nm(p.name), p.id === 'merge' ? '<svg class="mrg" viewBox="0 0 110 90"></svg>' : `<svg viewBox="0 0 110 90">${ICON[p.id]}</svg>`, p.endless ? S.best[p.id] : S.lv[p.id] || 1, !p.endless, L[p.id])).join('')}${OLD_GAMES.map(([id, a, b]) => tile(id, a, b, t('g_' + id), icon({ catch: 'garden', bubble: 'drop', memory: 'heart' }[id]), S.best[id], false, L[id])).join('')}</div>${NET_CONFIG.bot ? `<button class="gcake"><i>${CAKE}</i><span><b>${CT[0]}</b><small>${CT[1]}</small></span></button>` : ''}</div>`);
   card.querySelector('.gcake')?.addEventListener('click', () => { const u = `https://t.me/${NET_CONFIG.bot}?startgroup=play`; sound.play('click'); if (tg?.initData && tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u, '_blank'); });
   const v = card.querySelector('.mrg'); [['bear', 34, 88, 0.19, '#ffd9a8'], ['bunny', 82, 84, 0.13, '#ffc4dc'], ['chick', 66, 36, 0.09, '#fff0a8']].forEach(([a, x, y, k, c]) => { const e = document.createElementNS(NS, 'g'); e.innerHTML = `<circle cx="${x}" cy="${y - 262 * k}" r="${155 * k}" fill="${c}" stroke="#5b3420" stroke-width="3"/>`; v.appendChild(e); const p = new Pet(ANIMALS.find(q => q.id === a), v); p.x = x; p.y = y; p.s = k; p.update(0); for (const q of ['.bodyG > :not(.headG)', '.shadow']) p.root.querySelectorAll(q).forEach(n => { n.style.display = 'none'; }); });

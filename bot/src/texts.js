@@ -1,71 +1,70 @@
-// Every word the bot says. HTML: names must come in already escaped (n()). Popups (POP) are plain text, at most 200 characters.
+// Every word the bot says. HTML: names go through n(). Popups (POP) are plain text, at most 200 characters.
 export const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-export const n = p => (p.ai ? p.ai + ' ' : '') + '<b>' + esc(p.name) + '</b>';
-const nn = p => (p.ai ? p.ai + ' ' : '') + p.name;
-const cake = g => '🍰'.repeat(Math.max(0, g.slices)) + '▫️'.repeat(Math.max(0, g.total - g.slices));
-export const ROLE = { ogri: '😈 O‘g‘ri', izquvar: '🔍 Izquvar', qoriqchi: '🛡 Qo‘riqchi', mehmon: '🧁 Mehmon' };
+export const cut = (s, k) => ([...String(s)].length > k ? [...String(s)].slice(0, k - 1).join('') + '…' : String(s));
+export const n = p => `<a href="tg://user?id=${p.id}">${esc(p.name)}</a>`;
+export const ROLE = { ogri: '😈 O‘g‘ri', izquvar: '🔍 Izquvar', qoriqchi: '🛡 Qo‘riqchi', uyqusiz: '👀 Uyqusiz', mehmon: '🧁 Mehmon' };
 export const RANKS = [[0, 'Shogird'], [5, 'Sinchkov'], [20, 'Izquvar'], [50, 'Bosh izquvar'], [100, 'Tort afsonasi']];
 export const rank = w => RANKS.filter(([k]) => w >= k).pop()[1];
+const cake = g => '🍰'.repeat(Math.max(0, g.slices)) + '▫️'.repeat(Math.max(0, g.total - g.slices)), role = p => `<b>${ROLE[p.role]}</b>`;
+const living = g => g.players.map((p, i) => (p.dead ? '' : `${i + 1}. ${n(p)}`)).filter(Boolean).join('\n');
+const left = g => { const A = g.players.filter(p => !p.dead); return Object.keys(ROLE).map(r => [r, A.filter(p => p.role === r).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).map(([r, k]) => ROLE[r] + (k > 1 ? ` – ${k}` : '')).join(', ') + `\nJami: ${A.length} kishi`; };
+const some = (a, seed) => a[seed % a.length];
 
 export const T = {
-  hello: `🐾 <b>BIRGA</b> – birga jonivor boqamiz!\n\n🏠 <b>Ikki kishi</b>: sherigingiz bilan bitta jonivorni boqing, kiyintiring, gaplashing.\n\n🍰 <b>Guruh</b>: «Tortni kim yedi?» o‘yini. Meni guruhga qo‘shing va <b>/tort</b> deb yozing. Admin huquqi kerak emas.`,
-  invited: '🐾 <b>Sizni birga jonivor boqishga taklif qilishdi!</b>\n\nTugmani bosing, uyingiz tayyor.',
-  open: '🐾 Jonivoringiz sizni kutyapti:', about: 'BIRGA – sherigingiz bilan bitta jonivorni boqasiz. Guruhda esa «Tortni kim yedi?» o‘yini: o‘g‘rini toping! Guruhga qo‘shib, /tort deb yozing.', short: 'Birga jonivor boqamiz 🐾 Guruhda: «Tortni kim yedi?» 🍰',
-  added: `🍰 <b>Salom! Men BIRGA botiman.</b> Guruhda «Tortni kim yedi?» o‘ynaymiz.\n\nOrangizda o‘g‘ri bor, tort tugaguncha uni topasiz. 5–20 kishi o‘ynaydi, hech kim o‘yindan chiqib ketmaydi.\n\nBoshlash uchun <b>/tort</b> deb yozing yoki tugmani bosing.`,
-  rules: `🍰 <b>«Tortni kim yedi?» qoidalari</b>\n\n🌙 <b>Kecha.</b> O‘g‘ri tortdan bir bo‘lak yeydi. Hamma bitta ismni bosadi, kim nima bosgani ko‘rinmaydi.\n☀️ <b>Kunduz.</b> Gaplashasiz: kim o‘g‘ri? Aldash mumkin!\n🗳 <b>Ovoz.</b> Gumondorni tanlaysiz, keyin 👍 yoki 👎 bilan tasdiqlaysiz. O‘g‘ri bo‘lsa, tutiladi. Aybsiz bo‘lsa, yana bir bo‘lak ketadi.\n\n😈 <b>O‘g‘ri</b> kechasi kimga shubha tashlashni tanlaydi\n🔍 <b>Izquvar</b> kechasi bir kishining qo‘lini tekshiradi\n🛡 <b>Qo‘riqchi</b> o‘g‘rini poylasa, tort butun qoladi\n🧁 <b>Mehmon</b> ikkinchi kechadan boshlab maslahat olishi mumkin\n\n🏆 Hamma o‘g‘ri tutilsa, mehmonlar yutadi. Tort tugasa, o‘g‘rilar yutadi.\n\n<b>Buyruqlar</b>\n/tort – yangi o‘yin\n/boshla – kutmasdan boshlash\n/uzaytir – yozilishga vaqt qo‘shish\n/toxta – o‘yinni bekor qilish\n/chiqaman – o‘yindan chiqish\n/keyingi – yangi o‘yin ochilsa, chaqirish\n/top – hafta jadvali\n/men – natijalarim\n/sozla – guruh sozlamalari\n/birga – o‘z jonivoringiz`,
-  lobby: (g, sec, by, call) => `🍰 <b>Tortni kim yedi?</b>\n${esc(by)} o‘yin ochdi. ${sec} soniyada boshlanadi.\n\n${g.players.length ? g.players.map((p, i) => `${i + 1}. ${n(p)}`).join('\n') : 'Hali hech kim yo‘q'}\n\n${g.players.length < 5 ? `Yana <b>${5 - g.players.length}</b> kishi kerak` : `${g.players.length} kishi tayyor`}${call ? `\n\n🔔 ${call}` : ''}`,
-  few: g => `🍰 <b>Odam yetmadi</b>\n\n${g.players.map((p, i) => `${i + 1}. ${n(p)}`).join('\n')}\n\nBo‘sh joylarga hayvonlarni chaqiramizmi yoki yana kutamizmi?`,
-  cancelled: '🍰 O‘yin bekor qilindi. Yangisi uchun /tort',
-  stale: '🍰 Yozilish yopildi: odam yig‘ilmadi. Yangisi uchun /tort',
-  running: '🍰 O‘yin allaqachon ketyapti. Tugagach /tort deb yozing yoki /keyingi bilan navbatga turing.',
-  none: 'Hozir o‘yin yo‘q. Boshlash uchun /tort',
-  onlyOpener: 'Buni faqat o‘yinni ochgan odam yoki admin qila oladi.', onlyAdmin: 'Bu guruhda buni faqat admin qila oladi.',
-  toostart: 'Boshlash uchun kamida 5 kishi kerak.',
-  begin: g => { const c = g.players.filter(p => p.role === 'ogri').length; return `🎭 <b>Rollar tarqatildi!</b>\nO‘yinchilar: ${g.players.length}, o‘g‘rilar: ${c}.\n«Rolim»ni bosing, uni faqat o‘zingiz ko‘rasiz.\n\n`; },
-  night: (g, done, all, sec) => `🌙 <b>${g.round}-kecha</b>\n${cake(g)}\n\nHamma bitta ismni bossin, kim nima bosgani ko‘rinmaydi.\n\n⏳ ${sec} soniya · bosdi: ${done}/${all}`,
-  nightEnd: g => `🌙 <b>${g.round}-kecha</b> tugadi`,
-  day: (g, saved, sec, train) => `☀️ <b>Tong otdi</b>\n${cake(g)}\n\n${saved ? '🛡 Qo‘riqchi o‘g‘rini poylab turgan ekan, <b>tort butun!</b>' : `😱 Yana bir bo‘lak yo‘q! <b>${g.slices} ta</b> qoldi.`}\n\n💬 ${train ? 'Hayvonlarni tinglang va o‘ylang:' : 'Gaplashing:'} kim o‘g‘ri? ${sec} soniya.${g.hints.length ? '\n🔎 Kimgadir maslahat tushdi, tugmani tekshiring.' : ''}`,
-  dayEnd: g => `☀️ <b>${g.round}-kun</b>: ${g.slices} bo‘lak qoldi`,
-  vote: (g, done, all, sec) => `🗳 <b>Kim o‘g‘ri?</b>\n${cake(g)}\n\n⏳ ${sec} soniya · ovoz berdi: ${done}/${all}`,
-  votes: (g, by) => { const m = new Map(); for (const p of g.players) if (p.vote) m.set(p.vote, [...(m.get(p.vote) || []), p]); const L = [...m].sort((a, b) => b[1].length - a[1].length).map(([id, ps]) => `${n(by(id))} – ${ps.length}: ${ps.map(p => esc(nn(p))).join(', ')}`); return `🗳 <b>Ovozlar</b>\n${L.length ? L.join('\n') : 'Hech kim ayblanmadi'}`; },
-  noone: '\n\n🤷 Bir fikrga kelinmadi, bugun hech kim tekshirilmaydi.',
-  confirm: (p, y, no, sec) => `✋ ${n(p)} o‘g‘rimi? Qo‘lini tekshiramizmi?\n⏳ ${sec} soniya\n\n👍 ${y}   👎 ${no}`,
-  caught: (p, g) => `😈 ${n(p)}ning qo‘li <b>kremli!</b> O‘g‘ri tutildi.${left(g)}`,
-  innocent: (p, g) => `😿 ${n(p)}ning qo‘li <b>toza!</b> Jonivor xafa bo‘ldi, yana bir bo‘lak ketdi.\n${cake(g)}`,
-  spared: p => `🙏 ${n(p)} qutulib qoldi, tekshirmadik.`,
-  slept: ps => `💤 ${ps.map(n).join(', ')} uxlab qoldi va o‘yindan chiqdi.`,
-  say: { found: ['Men izquvarman! {0}ning qo‘li kremli ekan!', 'Tekshirdim: {0} o‘g‘ri!'], guarded: ['Kecha {0}ni poylagandim, o‘shanda tort butun qoldi!'], hint: ['Menga maslahat keldi: {*}', 'Bittasi o‘g‘ri: {*}'], maybe: ['{0} juda jim, shubhali…', 'Menimcha {0}', '{0}, og‘zingdagi nima?'], joke: ['Men tort yemayman, parhezdaman 😇', 'Qornim och…', 'Kim shivirlayapti?'] },
-  end: (g, side, extra) => `${side === 'mehmon' ? '🏆 <b>Mehmonlar yutdi!</b> Hamma o‘g‘ri tutildi.' : '😈 <b>O‘g‘rilar yutdi!</b> ' + (g.slices <= 0 ? 'Tortdan ushoq ham qolmadi.' : 'Ularni to‘xtatadigan odam qolmadi.')}\n\n${g.players.map(p => `${ROLE[p.role]} – ${n(p)}${p.caught ? ' (tutildi)' : p.left ? ' (chiqib ketdi)' : ''}`).join('\n')}${extra ? '\n\n' + extra : ''}`,
-  gains: L => `🪙 ${L.map(([p, c]) => `${n(p)} +${c}`).join(', ')}`,
-  streak: (p, k) => `🔥 ${n(p)} ketma-ket ${k} marta yutdi!`,
-  wrong: p => `😅 ${n(p)} bekorga ayblandi.`,
-  train: '🐾 Hayvonlar bilan o‘yinda tanga berilmaydi.',
-  men: u => `👤 <b>${esc(u.name)}</b>\n🎖 ${rank(u.wins)}\n\n🎮 O‘yinlar: ${u.games}\n🏆 G‘alabalar: ${u.wins}${u.games ? ` (${Math.round(u.wins / u.games * 100)}%)` : ''}\n😈 O‘g‘ri bo‘lib yutgani: ${u.sly}\n🔥 Eng uzun seriya: ${u.best}\n🪙 Tanga: ${u.coins}`,
-  menNone: 'Siz hali o‘ynamagansiz. Guruhda /tort deb yozing!',
-  top: L => `🏆 <b>Hafta jadvali</b>\n\n${L.map((u, i) => `${['🥇', '🥈', '🥉'][i] || `${i + 1}.`} <b>${esc(u.name)}</b> – ${u.w} g‘alaba, ${u.g} o‘yin`).join('\n')}`,
-  topNone: 'Bu hafta hali o‘yin bo‘lmadi. Birinchi bo‘ling: /tort',
-  groupOnly: 'Bu buyruq guruhda ishlaydi.',
+  hello: '🐾 <b>BIRGA</b> – birga jonivor boqamiz!\n\n🏠 <b>Ikki kishi:</b> sherigingiz bilan bitta jonivorni boqing, kiyintiring, gaplashing.\n\n🍰 <b>Guruh:</b> «Tortni kim yedi?» o‘yini. Meni guruhga admin qilib qo‘shing va u yerda /tort deb yozing.',
+  invited: '🐾 <b>Sizni birga jonivor boqishga taklif qilishdi!</b>\n\nTugmani bosing, uyingiz tayyor.', open: '🐾 Jonivoringiz sizni kutyapti:',
+  about: 'BIRGA – sherigingiz bilan bitta jonivorni boqasiz. Guruhda esa «Tortni kim yedi?» o‘yini: o‘g‘rini toping! Guruhga admin qilib qo‘shing va /tort deb yozing.', short: 'Birga jonivor boqamiz 🐾 Guruhda: «Tortni kim yedi?» 🍰',
+  added: ok => `🍰 <b>Salom! Bu yerda «Tortni kim yedi?» o‘ynaymiz.</b>\n\nOrangizda o‘g‘ri bor: kechasi tort yeydi va guvohni o‘ldiradi. Kunduzi uni birga topasiz.\n\n${ok ? 'Hammasi tayyor. Boshlash uchun /tort' : '⚠️ Meni <b>admin</b> qiling va «Xabarlarni o‘chirish» huquqini bering: kechasi yozilgan xabarlarni o‘chiraman. Keyin /tort deb yozing.'}`,
+  ready: '✅ Rahmat, admin huquqi bor. Boshlash uchun /tort',
+  rules: '🍰 <b>«Tortni kim yedi?» qoidalari</b>\n\n🌙 <b>Kecha.</b> Guruhda jimlik, yozilgan xabarlar o‘chadi. Rollar botning shaxsiy chatida tanlov qiladi.\n☀️ <b>Kunduz.</b> Kim o‘lgani aytiladi. Faqat shu payt gaplashasiz. O‘lganlar yoza olmaydi.\n🗳 <b>Ovoz.</b> Gumondorni tanlaysiz, keyin 👍 yoki 👎. Ko‘pchilik rozi bo‘lsa, u o‘yindan chiqadi va roli ochiladi.\n\n😈 <b>O‘g‘ri</b> kechasi tort yeydi va bir kishini o‘ldiradi\n🔍 <b>Izquvar</b> bir kishining qo‘lini tekshiradi\n🛡 <b>Qo‘riqchi</b> bir kishini o‘limdan saqlaydi\n👀 <b>Uyqusiz</b> bir uyni kuzatadi va kim kelganini ko‘radi (7 kishidan boshlab)\n🧁 <b>Mehmon</b> kechasi uxlaydi, kunduzi o‘g‘rini topadi\n\n🏆 Hamma o‘g‘ri topilsa, mehmonlar yutadi. O‘g‘rilar qolganlarga teng bo‘lsa yoki tort tugasa, o‘g‘rilar yutadi.\n\n<b>Buyruqlar</b>\n/tort – yangi o‘yin\n/boshla – kutmasdan boshlash\n/uzaytir – yozilishga vaqt qo‘shish\n/toxta – o‘yinni bekor qilish\n/chiqaman – o‘yindan chiqish\n/keyingi – yangi o‘yin ochilsa, chaqirish\n/top – hafta jadvali\n/men – natijalarim\n/sozla – guruh sozlamalari\n/birga – o‘z jonivoringiz',
+  lobby: (g, sec, call) => `🍰 <b>«Tortni kim yedi?» – yozilish ochildi!</b>\n\n${g.players.length ? g.players.map((p, i) => `${i + 1}. ${n(p)}`).join('\n') : 'Hali hech kim yo‘q'}\n\n${g.players.length < 4 ? `Yana <b>${4 - g.players.length}</b> kishi kerak` : `<b>${g.players.length}</b> kishi tayyor`} · ${sec} soniya qoldi${call ? `\n\n🔔 ${call}` : ''}`,
+  closed: g => `🍰 <b>Yozilish tugadi.</b> O‘yinchilar: ${g.players.length}`, cancelled: '🍰 O‘yin bekor qilindi. Yangisi uchun /tort',
+  few: k => `🍰 <b>Odam yetmadi:</b> ${k}/4. Yana urinib ko‘ramizmi?`,
+  running: '🍰 O‘yin allaqachon ketyapti. Tugagach /tort deb yozing yoki /keyingi bilan navbatga turing.', none: 'Hozir o‘yin yo‘q. Boshlash uchun /tort',
+  onlyOpener: 'Buni faqat o‘yinni ochgan odam yoki admin qila oladi.', onlyAdmin: 'Bu guruhda buni faqat admin qila oladi.', toostart: 'Boshlash uchun kamida 4 kishi kerak.',
+  begin: g => `🎭 <b>O‘yin boshlandi!</b>\n\nO‘yinchilar: ${g.players.length}, o‘g‘rilar: ${g.players.filter(p => p.role === 'ogri').length}.\nRolingiz botning shaxsiy chatiga yuborildi.`,
+  noadmin: '⚠️ Men admin emasman, shuning uchun kechasi yozilgan xabarlarni o‘chira olmayman. Guruh sozlamalarida meni admin qiling.',
+  night: g => `🌙 <b>${g.round}-kecha</b>\n${some(['Hamma uxlayapti. Oshxonadan esa g‘ichirlagan ovoz kelyapti…', 'Chiroqlar o‘chdi. Kimdir oyoq uchida tortga yaqinlashyapti…', 'Tun jim. Faqat bitta qoshiqning ovozi eshitiladi…'], g.round - 1)}`,
+  sleep: (g, sec) => `<b>Tirik o‘yinchilar:</b>\n${living(g)}\n\n${cake(g)}\nTong otishiga <b>${sec} soniya</b>. 🤫 Yozilgan xabarlar o‘chadi.`,
+  moves: { izquvar: '🔍 <b>Izquvar</b> qo‘lqopini kiyib, izlanishga chiqdi…', qoriqchi: '🛡 <b>Qo‘riqchi</b> bir eshik oldida navbatga turdi…', uyqusiz: '👀 <b>Uyqusiz</b> derazadan mo‘ralayapti…', ogri: '😈 <b>O‘g‘ri</b> qurbonini tanladi…' },
+  day: (g, v, sl) => `☀️ <b>${g.round}-kun</b>\n\n${v ? `💀 Kecha ${role(v)} ${n(v)} o‘ldirildi. Tortdan ham bir bo‘lak yo‘q…` : g.saved ? '🛡 O‘g‘ri kimnidir o‘ldirmoqchi edi, lekin <b>qo‘riqchi yetib keldi!</b> Hamma tirik, tort ham butun.' : '🍰 Hamma tirik, lekin tortdan bir bo‘lak yo‘q.'}${sl.length ? `\n\n💤 ${sl.map(p => `${role(p)} ${n(p)}`).join(', ')} uxlab qoldi va o‘yindan chiqdi.` : ''}`,
+  talk: (g, sec) => `<b>Tirik o‘yinchilar:</b>\n${living(g)}\n\n<b>Orangizda:</b>\n${left(g)}\n\n${cake(g)}\n💬 Muhokama <b>${sec} soniya</b>. Kim o‘g‘ri?`,
+  talked: '💬 Muhokama tugadi.',
+  vote: (g, done, all, sec) => `🗳 <b>O‘g‘rini topish vaqti keldi!</b>\nIsmni bosing. Ovoz berish ${sec} soniya.\n\nOvoz berdi: ${done}/${all}`,
+  votes: g => { const m = new Map(); for (const p of g.players) if (p.vote) m.set(p.vote, [...(m.get(p.vote) || []), p]); const L = [...m].sort((a, b) => b[1].length - a[1].length).map(([id, ps]) => `<b>${esc(g.players.find(q => q.id === id).name)}</b> – ${ps.length}: ${ps.map(p => esc(p.name)).join(', ')}`); return `🗳 <b>Ovoz berish tugadi</b>\n${L.join('\n') || 'Hech kim ovoz bermadi.'}`; },
+  noone: '\n\n🤷 Bir fikrga kelinmadi. Bugun hech kim chiqarilmaydi.',
+  confirm: (p, y, no, sec) => `✋ Rostdan ham ${n(p)}ni chiqaramizmi?\n${sec} soniya\n\n👍 ${y}   👎 ${no}`,
+  caught: p => `🎉 ${n(p)} chiqarildi. U ${role(p)} ekan!`, innocent: p => `😿 ${n(p)} chiqarildi. U ${role(p)} ekan, aybsiz edi…`, spared: p => `🙏 ${n(p)} qutulib qoldi.`,
+  last: (p, s) => `📜 ${n(p)}ning so‘nggi so‘zi:\n<i>${esc(cut(s, 300))}</i>`,
+  left: p => `🚪 ${n(p)} o‘yindan chiqdi.${p.role ? ` U ${role(p)} edi.` : ''}`,
+  win: side => (side === 'mehmon' ? '🏆 <b>O‘yin tugadi. Mehmonlar yutdi!</b>' : '😈 <b>O‘yin tugadi. O‘g‘rilar yutdi!</b>'),
+  end: (g, side, W, extra, ms) => { const L = f => g.players.filter(f).map(p => `   ${n(p)} – ${ROLE[p.role]}`).join('\n'); return `${side === 'ogri' && g.slices <= 0 ? 'Tortdan ushoq ham qolmadi.\n\n' : ''}<b>G‘oliblar:</b>\n${L(p => W.has(p.id)) || '   –'}\n\n<b>Qolganlar:</b>\n${L(p => !W.has(p.id)) || '   –'}\n\nO‘yin ${Math.floor(ms / 60000)} daqiqa ${Math.round(ms / 1000) % 60} soniya davom etdi.${extra ? '\n\n' + extra : ''}`; },
+  streak: (p, k) => `🔥 ${n(p)} ketma-ket ${k} marta yutdi!`, coins: (w, l) => `🪙 G‘oliblarga +${w}, qolganlarga +${l} tanga`,
+  men: u => `👤 <b>${esc(u.name)}</b>\n🎖 ${rank(u.wins)}\n\n🎮 O‘yinlar: ${u.games}\n🏆 G‘alabalar: ${u.wins}${u.games ? ` (${Math.round(u.wins / u.games * 100)}%)` : ''}\n😈 O‘g‘ri bo‘lib yutgani: ${u.sly}\n🔥 Eng uzun seriya: ${u.best}\n🪙 Tanga: ${u.coins}`, menNone: 'Siz hali o‘ynamagansiz. Guruhda /tort deb yozing!',
+  top: L => `🏆 <b>Hafta jadvali</b>\n\n${L.map((u, i) => `${['🥇', '🥈', '🥉'][i] || `${i + 1}.`} <b>${esc(u.name)}</b> – ${u.w} g‘alaba, ${u.g} o‘yin`).join('\n')}`, topNone: 'Bu hafta hali o‘yin bo‘lmadi. Birinchi bo‘ling: /tort',
+  groupOnly: '🍰 «Tortni kim yedi?» guruhda o‘ynaladi. Meni guruhingizga admin qilib qo‘shing va u yerda /tort deb yozing.',
   next: '🔔 Bu guruhda yangi o‘yin ochilganda sizni bir marta chaqiraman.', nextOff: '🔕 Endi chaqirmayman.',
-  settings: c => `⚙️ <b>Guruh sozlamalari</b>\n\nTezlik: <b>${{ tez: 'tez', oddiy: 'oddiy', sekin: 'sekin' }[c.tempo]}</b>\nO‘yinni ochadi: <b>${c.admin ? 'faqat admin' : 'hamma'}</b>`,
-  left: name => `🚪 ${n(name)} o‘yindan chiqdi.`,
+  settings: c => `⚙️ <b>Guruh sozlamalari</b>\n\nTezlik: <b>${c.tempo}</b>\nO‘yinni ochadi: <b>${c.admin ? 'faqat admin' : 'hamma'}</b>\nKechasi xabarlarni o‘chirish: <b>${c.del ? 'ishlayapti ✅' : 'meni admin qiling ⚠️'}</b>`,
 };
-const left = g => { const k = g.players.filter(p => p.role === 'ogri' && !p.caught && !p.left).length; return k ? `\nYana <b>${k}</b> o‘g‘ri yuribdi!` : ''; };
-
+// the private chat
+export const D = {
+  joined: g => `✅ <b>${esc(g.title || 'Guruh')}</b>dagi o‘yinga qo‘shildingiz!\nO‘yin boshlanganda rolingizni shu yerga yuboraman.`,
+  ogri: (g, p) => { const f = g.players.filter(q => q.role === 'ogri' && q !== p); return `😈 <b>Siz O‘G‘RISIZ!</b>\n\nKechasi tort yeysiz va bir kishini o‘ldirasiz. Kunduzi o‘zingizni aybsizdek tuting.${f.length ? `\n\nSheriklaringiz: ${f.map(n).join(', ')}\nKechasi shu yerga yozganingizni faqat ular ko‘radi.` : ''}`; },
+  izquvar: () => '🔍 <b>Siz IZQUVARSIZ!</b>\n\nHar kecha bir kishining qo‘lini tekshirasiz: kremli bo‘lsa, u o‘g‘ri. O‘zingizni erta oshkor qilmang, o‘g‘ri sizni o‘ldirishi mumkin.', qoriqchi: () => '🛡 <b>Siz QO‘RIQCHISIZ!</b>\n\nHar kecha bir kishini saqlaysiz: o‘g‘ri o‘shanga kelsa, u tirik qoladi. Ketma-ket ikki kecha bir odamni saqlab bo‘lmaydi, o‘zingizni esa o‘yinda bir marta.',
+  uyqusiz: () => '👀 <b>Siz UYQUSIZSIZ!</b>\n\nHar kecha bir kishining uyini kuzatasiz. Ertalab o‘sha uyga kimlar kelganini bilasiz.', mehmon: () => '🧁 <b>Siz MEHMONSIZ!</b>\n\nKechasi uxlaysiz. Kunduzi gaplashib o‘g‘rini toping va ovoz bering.',
+  ask: { ogri: '😈 Bu kecha kimni o‘ldiramiz?', izquvar: '🔍 Kimning qo‘lini tekshiramiz?', qoriqchi: '🛡 Kimni saqlaymiz?', uyqusiz: '👀 Kimning uyini kuzatamiz?' },
+  done: { kill: t => `😈 Tanladingiz: ${n(t)}`, dirty: t => `🔍 ${n(t)}ning qo‘li <b>KREMLI!</b> U o‘g‘ri.`, washed: t => `🔍 ${n(t)}ning qo‘li toza.`, guard: t => `🛡 Bu kecha ${n(t)}ni saqlaysiz.`, watch: t => `👀 ${n(t)}ning uyini kuzatyapsiz. Ertalab aytaman.`, rest: () => '😴 Bu kecha dam olasiz.' },
+  over: '⌛️ Tong otdi, tanlashga ulgurmadingiz. Yana bir marta tanlamasangiz, o‘yindan chiqasiz.',
+  seen: (at, L) => `👀 Kecha ${n(at)}ning uyiga ${L.length ? `keldi: ${L.map(n).join(', ')}` : 'hech kim kelmadi.'}`,
+  mate: (p, t) => `😈 ${n(p)} tanladi: ${n(t)}`, whisper: (p, s) => `😈 <b>${esc(p.name)}:</b> ${esc(cut(s, 500))}`,
+  killed: '💀 <b>Sizni o‘ldirishdi.</b>\n\nSo‘nggi so‘zingizni shu yerga yozing, guruhga yetkazaman. Faqat bitta xabar.', lastSent: '📜 Yetkazdim. O‘yinni kuzatib turing!', noGame: 'Bu o‘yin tugagan yoki boshlanib bo‘lgan. Guruhda /tort deb yozing.',
+};
 export const POP = {
-  ogri: (g, p) => { const f = g.players.filter(q => q.role === 'ogri' && q !== p); return `😈 Siz O‘G‘RISIZ!\nKechasi tortni o‘zingiz yeysiz. Bosgan ismingizga shubha tushadi.${f.length ? `\nSherik: ${f.map(q => cut(nn(q), 16)).join(', ')}` : ''}`; },
-  izquvar: () => '🔍 Siz IZQUVARSIZ!\nKechasi bitta ismni bosing: qo‘li kremlimi yoki tozami, darrov bilasiz.',
-  qoriqchi: () => '🛡 Siz QO‘RIQCHISIZ!\nKechasi bitta ismni bosing. U o‘g‘ri bo‘lsa, tort butun qoladi. Ketma-ket bir odamni poylab bo‘lmaydi.',
-  mehmon: () => '🧁 Siz MEHMONSIZ!\nKechasi o‘g‘ri deb o‘ylaganingizni bosing: topsangiz, tanga. Ertalab maslahatni tekshiring.',
-  norole: 'Siz bu o‘yinda yo‘qsiz. Keyingisiga qo‘shiling!', caughtRole: '😈 Siz tutildingiz. Ovozingiz hisoblanmaydi, lekin gaplashib chalg‘itishingiz mumkin!',
-  late: 'Bu bosqich tugadi.', notin: 'Siz bu o‘yinda yo‘qsiz.', caught: 'Siz tutilgansiz, endi tanlay olmaysiz.', self: 'O‘zingizni tanlab bo‘lmaydi.', gone: 'Uni tanlab bo‘lmaydi.',
-  checked: 'Bu kecha bittasini tekshirib bo‘ldingiz.', again: 'Kecha ham shu odamni poylagansiz. Boshqasini tanlang.', friend: 'Bu sizning sherigingiz-ku! Boshqasini tanlang.',
-  dirty: t => `🔍 ${cut(nn(t), 40)}: qo‘li KREMLI! U o‘g‘ri.`, washed: t => `🔍 ${cut(nn(t), 40)}: qo‘li toza.`,
-  guard: t => `🛡 Bu kecha ${cut(nn(t), 40)}ni poylaysiz.`, frame: t => `😈 Shubha ${cut(nn(t), 40)}ga tushadi.`, guess: t => `🧁 Gumoningiz: ${cut(nn(t), 40)}`,
-  voted: t => `Ovozingiz: ${cut(nn(t), 40)}`, nobody: 'Ovozingiz: hech kim', yes: '👍', no: '👎', you: 'O‘zingiz uchun ovoz bera olmaysiz.',
-  hint: L => `🔎 Maslahat: ${L.map(p => cut(nn(p), 24)).join(' yoki ')}. Bittasi aniq o‘g‘ri!`, nohint: '🔎 Bugun maslahat boshqa mehmonga tushdi.', hintEarly: '🔎 Maslahatlar ikkinchi kechadan keyin keladi.', skipped: 'Belgilandi. Yetarli odam bossa, ovozga o‘tamiz.',
-  joined: 'Qo‘shildingiz! O‘yin boshlanganda «Rolim»ni bosing.', already: 'Siz ro‘yxatdasiz.', full: 'Joy qolmadi, 20 kishi bo‘ldi.', quit: 'Ro‘yxatdan chiqdingiz.', notyet: 'Siz ro‘yxatda yo‘qsiz.', closed: 'Yozilish tugagan. Keyingi o‘yinda kutamiz!',
+  role: p => `${ROLE[p.role]}\n${{ ogri: 'Kechasi tort yeysiz va bir kishini o‘ldirasiz.', izquvar: 'Kechasi bir kishining qo‘lini tekshirasiz.', qoriqchi: 'Kechasi bir kishini o‘limdan saqlaysiz.', uyqusiz: 'Kechasi bir uyni kuzatasiz.', mehmon: 'Kechasi uxlaysiz, kunduzi o‘g‘rini topasiz.' }[p.role]}`,
+  late: 'Bu bosqich tugadi.', notin: 'Siz bu o‘yinda yo‘qsiz.', dead: 'Siz o‘yindan chiqqansiz.', sleep: 'Siz mehmonsiz, kechasi uxlaysiz 😴', self: 'O‘zingizni tanlab bo‘lmaydi.', selfed: 'O‘zingizni faqat bir marta saqlay olasiz.', gone: 'U o‘yindan chiqqan.', checked: 'Bu kecha tekshirib bo‘ldingiz.', again: 'Kecha ham shu odamni saqlagansiz. Boshqasini tanlang.', friend: 'Bu sizning sherigingiz-ku!',
+  voted: t => `Ovozingiz: ${cut(t.name, 40)}`, nobody: 'Ovozingiz: hech kim', yes: '👍', no: '👎', you: 'O‘zingiz uchun ovoz bera olmaysiz.', skipped: 'Belgilandi. Ko‘pchilik bossa, ovozga o‘tamiz.',
+  joined: 'Qo‘shildingiz! Rolingiz shaxsiy chatga keladi.', already: 'Siz ro‘yxatdasiz.', full: 'Joy qolmadi, 20 kishi bo‘ldi.', quit: 'Ro‘yxatdan chiqdingiz.', notyet: 'Siz ro‘yxatda yo‘qsiz.', closed: 'Yozilish tugagan. Keyingi o‘yinda kutamiz!', busy: 'Siz hozir boshqa guruhda o‘ynayapsiz.',
   banned: m => `O‘yin o‘rtasida chiqib ketgansiz. ${m} daqiqadan keyin qo‘shila olasiz.`, old: 'Bu tugma eskirgan. Yangi o‘yin: /tort', saved: 'Saqlandi',
 };
-export const cut = (s, k) => ([...s].length > k ? [...s].slice(0, k - 1).join('') + '…' : s);
-export const B = { join: '➕ Qo‘shilaman', quit: '➖ Chiqaman', go: '▶️ Boshlash', more: '⏱ +30 soniya', pets: '🐾 Hayvonlarni chaqirish', wait: '⏱ Yana kutamiz', role: '🎭 Rolim', hint: '🔎 Maslahat bormi?', skip: (a, b) => `🗳 Ovozga o‘tamiz ${a}/${b}`, none: '🤷 Hech kim', again: '🔁 Yana o‘ynaymiz', next: '🔔 Keyingisiga chaqir', add: '➕ Guruhga qo‘shish', train: '🍰 Hayvonlar bilan mashq', app: '🐾 Jonivorimni ochish', own: '🐾 O‘z jonivoringizni oching', rules: '📖 Qoidalar', start: '🍰 O‘yinni boshlash' };
+export const B = { join: '➕ Qo‘shilaman', quit: '➖ Chiqaman', go: '▶️ Boshlash', more: '⏱ +30 soniya', role: '🎭 Rolimni ko‘rish', bot: '🌙 Botga o‘tish', skip: (a, b) => `🗳 Ovozga o‘tamiz ${a}/${b}`, none: '🤷 Hech kim', rest: '😴 Hech kimni', again: '🔁 Yana o‘ynaymiz', next: '🔔 Keyingisiga chaqir', add: '➕ Guruhga qo‘shish', rules: '📖 Qoidalar', start: '🍰 O‘yinni boshlash', app: '🐾 Jonivorimni ochish', own: '🐾 O‘z jonivoringizni oching', back: '↩️ Guruhga qaytish', admin: '🛡 Admin qilib qo‘shish' };
 export const COMMANDS = [['tort', '«Tortni kim yedi?» o‘yini'], ['birga', 'Jonivorimni ochish'], ['boshla', 'Kutmasdan boshlash'], ['uzaytir', 'Yozilishga vaqt qo‘shish'], ['toxta', 'O‘yinni bekor qilish'], ['chiqaman', 'O‘yindan chiqish'], ['keyingi', 'Yangi o‘yin ochilsa chaqirish'], ['top', 'Hafta jadvali'], ['men', 'Natijalarim'], ['qoida', 'Qoidalar'], ['sozla', 'Guruh sozlamalari']];
