@@ -1,7 +1,7 @@
 // The host of the game: lobby, timers, buttons, silence at night. Rules are in game.js, words in texts.js.
 import * as G from './game.js'; import { B, COMMANDS, D, POP, T, cut, esc, n } from './texts.js';
 export const TIMES = { lobby: 90, more: 30, night: 45, day: 60, vote: 40, confirm: 20, quick: 12 };
-const TEMPO = { tez: 0.7, oddiy: 1, sekin: 1.6 }, CAP = 150, BAN = 15 * 60e3, COINS = { win: 10, play: 3 }, MEDIA_V = 1;
+const TEMPO = { tez: 0.7, oddiy: 1, sekin: 1.6 }, CAP = 150, BAN = 15 * 60e3, COINS = { win: 10, play: 3 }, MEDIA_V = 2;
 const day = t => new Date(t + 5 * 3600e3).toISOString().slice(0, 10), week = t => Math.floor((t + 5 * 3600e3 - 4 * 864e5) / (7 * 864e5)); // Tashkent time, weeks start on Monday
 const rows = (a, k = 2) => a.reduce((r, x, i) => (i % k ? r[r.length - 1].push(x) : r.push([x]), r), []), gone = e => /chat not found|not enough rights|kicked|have no rights|bot was blocked|deactivated/i.test(e || '');
 
@@ -59,7 +59,7 @@ export class Bot {
       const pair = /^pair_([0-9a-f]{6})$/i.exec(arg)?.[1]; if (pair) return say(T.invited, [[web(B.app, '?pair=' + pair.toUpperCase())]]); if (arg === 'birga') return say(T.open, [[web(B.app)]]);
       const gid = /^join_(\w+)$/.exec(arg)?.[1]; if (gid) { const q = Object.values(this.d.games).find(q => q.id === gid); if (!q || q.phase !== 'lobby') return say(D.noGame, [add]); const r = this.enter(q, who); return say([POP.joined, POP.already].includes(r) ? D.joined(q) : r, this.back(q)); }
       if (arg === 'g') { const q = this.of(who.id), p = q?.players.find(p => p.id === who.id); if (p?.role && !p.dead) { await say(D[p.role](q, p)); if (q.phase === 'night' && p.act === undefined) await this.ask(q, p); return; } }
-      return say(T.hello, [[web(B.app)], add, rules]);
+      return this.anim(id, 'hello', T.hello, [[web(B.app)], add, rules]);
     }
     if (cmd === 'start') return !g && x[2] && !arg ? say(T.added(await this.rights(id)), [[{ text: B.start, callback_data: '-|open' }], rules]) : null; // with a word after it, Telegram sent it itself while adding the bot
     if (cmd === 'birga') return say(T.open, own ? [[web(B.app)]] : [[{ text: B.app, url: this.link('start=birga') }]]);
@@ -159,7 +159,7 @@ export class Bot {
   async toDay(g) {
     const late = G.actors(g).filter(p => p.act === undefined), { seen } = G.dawn(g, this.rnd), at = id => g.players.find(p => p.id === id); this.set(g, 'day'); const v = g.victim && at(g.victim);
     for (const p of late) if (p.asked) this.tg.edit(p.id, p.asked, D.over, []); for (const s of seen) if (!at(s.to).dead) this.dm(at(s.to), D.seen(at(s.at), s.who.map(at))); if (v) this.dm(v, D.killed);
-    await this.anim(g.chat, 'day', T.day(g, v, g.slept.map(at))); if (!this.live(g)) return; const over = G.verdict(g); if (over) return this.finish(g, over); this.set(g, 'day'); await this.paint(g, true);
+    await this.anim(g.chat, v ? 'dead' : g.saved ? 'safe' : 'day', T.day(g, v, g.slept.map(at))); if (!this.live(g)) return; const over = G.verdict(g); if (over) return this.finish(g, over); this.set(g, 'day'); await this.paint(g, true);
   }
   async toVote(g) { this.tidy(g, T.talked); g.phase = 'vote'; this.set(g, 'vote'); await this.paint(g, true); }
   async toConfirm(g) { const p = G.count(g); this.edit(g.chat, g.mid, T.votes(g) + (p ? '' : T.noone)); if (!p) return this.next(g); this.set(g, 'confirm'); await this.paint(g, true); }

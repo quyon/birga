@@ -1,7 +1,7 @@
 // "Tortni kim yedi?" — pure rules, no Telegram here. A game is a plain JSON object, so it survives a restart.
 export const V = 2, MIN = 4, MAX = 20;
 export const thieves = n => Math.max(1, Math.floor(n / 4));
-export const cake = n => Math.ceil(n / 2) + 1; // one slice a night: the game cannot go on for ever
+export const cake = n => Math.ceil(n / 2) + 2; // one slice a night: the game cannot go on for ever
 export const roles = n => [...Array(thieves(n)).fill('ogri'), 'izquvar', ...(n >= 5 ? ['qoriqchi'] : []), ...(n >= 7 ? ['uyqusiz'] : [])];
 const pick = (a, r) => a[Math.floor(r() * a.length)];
 export const isThief = p => p.role === 'ogri', alive = g => g.players.filter(p => !p.dead), by = (g, id) => g.players.find(p => p.id === id);
@@ -34,7 +34,7 @@ export function dawn(g, r = Math.random) {
   const max = Math.max(0, ...c.values()), target = max ? by(g, pick([...c].filter(([, k]) => k === max).map(([id]) => id), r)) : null, hand = target && pick(T.filter(p => p.act === target.id), r);
   const guard = A.find(p => p.role === 'qoriqchi'), saved = !!(target && guard?.act === target.id); if (guard) { guard.last = guard.act || null; if (guard.act === guard.id) guard.selfed = true; }
   const seen = A.filter(p => p.role === 'uyqusiz' && p.act).map(p => ({ to: p.id, at: p.act, who: A.filter(q => q !== p && (isThief(q) ? q === hand : q.act !== q.id) && q.act === p.act).map(q => q.id) }));
-  if (target && !saved) target.dead = 'killed'; if (!saved) g.slices--;
+  if (target && !saved) target.dead = 'killed'; g.slices--;
   const slept = []; for (const p of A) { if (p.role === 'mehmon' || p.dead) continue; if (p.act === undefined) { p.miss = (p.miss || 0) + 1; if (p.miss >= 2) { p.dead = 'slept'; slept.push(p.id); } } else p.miss = 0; }
   g.phase = 'day'; g.victim = target && !saved ? target.id : null; g.saved = saved; g.slept = slept; return { seen };
 }

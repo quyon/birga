@@ -1,23 +1,23 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=16';
-import { Pet } from './pet.js?v=16';
-import { Sound } from './audio.js?v=16';
-import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=16';
-import { runGame } from './games.js?v=16';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=16';
-import { NET_CONFIG } from './config.js?v=16';
-import { Chat } from './chat.js?v=16';
-import { Brain } from './brain.js?v=16';
-import { Hub } from './hub.js?v=16';
-import { Decor } from './decor.js?v=16';
-import { Us } from './us.js?v=16';
-import { sticker } from './art.js?v=16';
-import { Dress } from './dress.js?v=16';
-import { House } from './house.js?v=16';
-import { Rooms } from './rooms.js?v=16';
-import { Pay } from './pay.js?v=16';
-import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=16';
-import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=16';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=17';
+import { Pet } from './pet.js?v=17';
+import { Sound } from './audio.js?v=17';
+import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=17';
+import { runGame } from './games.js?v=17';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=17';
+import { NET_CONFIG } from './config.js?v=17';
+import { Chat } from './chat.js?v=17';
+import { Brain } from './brain.js?v=17';
+import { Hub } from './hub.js?v=17';
+import { Decor } from './decor.js?v=17';
+import { Us } from './us.js?v=17';
+import { sticker } from './art.js?v=17';
+import { Dress } from './dress.js?v=17';
+import { House } from './house.js?v=17';
+import { Rooms } from './rooms.js?v=17';
+import { Pay } from './pay.js?v=17';
+import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=17';
+import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=17';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -148,17 +148,17 @@ async function boot() {
   startCode = readStartCode();
   awayHours = (Date.now() - (S.last || Date.now())) / 3600000;
   applyElapsed();
-  const bar = $('#lbar'); bar.style.width = '40%';
+  window.splash?.go(0.45);
   scene = new Scene(stage);
   scene.lampOn = S.lampOn; scene.tvInfo = tvInfo; scene.onBounce = () => sound.play('bounce');
   const qh = new URLSearchParams(location.search).get('hour'); if (qh !== null) scene.forceHour = +qh;
   const qm = +QS.get('month'); if (qm >= 1 && qm <= 12) scene.forceMonth = qm; // ?month=1 shows winter
-  await preload(); bar.style.width = '100%';
+  await preload(); window.splash?.go(0.8);
   scene.setRoom('home', S.furn, S.plots);
   makePet(S.animal || 'cat');
   buildHud(); bindInput(); setupNet();
   brain = new Brain({ pet: () => pet, S: () => S, room: () => room, canAct, say, ballIdle: () => !!scene.ball && Math.abs(scene.ball.vx) < 1 && scene.ball.vy === 0, playBall: () => kickBall(true) });
-  setTimeout(() => { $('#loading').style.opacity = 0; setTimeout(() => $('#loading').remove(), 400); }, 150);
+  let seen = false; try { seen = !!sessionStorage.getItem('birga.seen'); sessionStorage.setItem('birga.seen', '1'); } catch { /* private window */ } window.splash?.done((seen || navigator.webdriver) && !QS.has('splash')); // the whole scene once a visit, not after every change of room
   if (!S.animal) onboarding(); else { if (QS.get('view') === 'pet') greet(); else goPet(); if (S.sleeping) goRoom('bed', true); }
   let last = performance.now();
   const loop = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; frame(dt); requestAnimationFrame(loop); };

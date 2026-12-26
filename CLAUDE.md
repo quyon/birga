@@ -128,6 +128,9 @@ Why: reviews of similar apps praise caring together and complain about ads, long
 - Test: `node tools/games10.mjs http://localhost:8765/ /tmp/x` plays every puzzle to a win.
 - Toilet: `toilet` action sits (`P.sit`, `.soles`), strains, then relief; `holdIt` shows tremble lines and the toilet icon.
 
+## Opening screen
+The scene between the `<!--splash-->` marks in index.html is written by `node tools/splash.mjs http://localhost:8765/` (never edit it by hand). `window.splash.go(0..1)` moves the two pets together, `done(quick)` ends it; the full scene plays once a visit, `?splash=1` forces it in tests.
+
 ## v12 — better puzzles, names
 - `src/levels.js` holds the rules (tested by `tools/leveltest.mjs`), `src/puzzles.js` only draws. Frame around every puzzle: points road (`mile`, `mileCoins`), coins of this visit, three helpers (`tools`, one free use a level, then `PRICE` coins), next level starts by itself, one `revive` a level/run.
 - A game object gives `draw, down, move, up, tool(k), can(k), revive, fit`. `tool` returns `'pick'` when the player has to point at something; the game then calls `A.used()`.
