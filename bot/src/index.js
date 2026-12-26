@@ -10,7 +10,7 @@ const acc = new Accounts(store, { token, url: process.env.SUPABASE_URL || 'https
 const wallet = new Wallet(store, { token }), given = wallet.grants(process.env.GRANTS); bot.wallet = wallet; bot.owners = new Set(String(process.env.OWNERS || '').split(',').map(Number).filter(Boolean)); if (given) console.log(`olmos qo‘yildi: ${given} ta hisob`);
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', 'content-type': 'application/json', 'cache-control': 'no-store' };
 if (process.env.PORT) createServer(async (q, s) => {
-  const end = (c, o) => { s.writeHead(c, cors); s.end(JSON.stringify(o)); }; if (q.method === 'OPTIONS') return end(204, {}); const path = q.url.split('?')[0]; if (q.method !== 'POST' || !['/session', '/shop'].includes(path)) return end(200, { ok: true });
+  const end = (c, o) => { s.writeHead(c, cors); s.end(JSON.stringify(o)); }; if (q.method === 'OPTIONS') return end(204, {}); const path = q.url.split('?')[0]; if (q.method !== 'POST' || !['/session', '/shop'].includes(path)) return end(200, { ok: true, games: Object.values(store.d.games).filter(g => g.phase !== 'lobby').length });
   try { let b = ''; for await (const c of q) { b += c; if (b.length > 12000) return end(413, { error: 'big' }); } const o = JSON.parse(b); end(...(path === '/shop' ? wallet.ask(o) : await acc.session(o))); } catch { if (!s.headersSent) end(400, { error: 'bad' }); }
 }).listen(process.env.PORT);
 setInterval(() => bot.latest().catch(() => {}), 300e3); const stop = () => { if (!live) return; live = false; clearInterval(timer); store.flush(); setTimeout(() => process.exit(0), 300); }; process.on('SIGTERM', stop); process.on('SIGINT', stop);
