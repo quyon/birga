@@ -134,3 +134,6 @@ Why: reviews of similar apps praise caring together and complain about ads, long
 - Lambs stand on a grid turned 45° (`L.place`), felts are shapes with a signed distance (`L.edge`). A turned or mixed board must stay winnable (`L.clears`, `L.remix`).
 - Names: `openNames()` in main.js. Pet name is shared (`sharedSet`), own name goes to the partner as board row `{w:'nm',v}` (`us.d.nm`), home name is local only.
 - Tests: `games10.mjs` (real taps, all helpers, names), `small10.mjs` (320–820 px wide).
+
+## bot/ — «Tortni kim yedi?» (Telegram group game, runs on Railway)
+Separate from the web game; see `bot/README.md`. No packages, long polling, one JSON file on a volume. The token lives only in Railway variables.

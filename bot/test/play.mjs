@@ -1,0 +1,40 @@
+// Whole games through the real bot with a pretend Telegram and a pretend clock: node test/play.mjs [games]
+import { Bot } from '../src/bot.js'; import * as G from '../src/game.js'; import { POP } from '../src/texts.js';
+const N = +process.argv[2] || 200, fails = new Map(), bad = (w, x) => { if (!fails.has(w)) { fails.set(w, x); console.log('FAIL', w, x ?? ''); } }, ok = (c, w, x) => { if (!c) bad(w, x); }; let now = Date.UTC(2026, 11, 26, 16), seed = 7;
+const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; }, pick = a => a[Math.floor(rnd() * a.length)];
+const html = s => { const st = []; for (const m of s.matchAll(/<(\/?)([a-z]+)[^>]*>/g)) { if (!m[1]) st.push(m[2]); else if (st.pop() !== m[2]) return false; } return !st.length && !/undefined|NaN|\[object|null/.test(s); };
+class Fake {
+  constructor() { this.msgs = new Map(); this.id = 1; this.log = []; this.rate = new Map(); this.pops = []; }
+  check(id, text, kb) { ok(html(text), 'html', text); ok(text.length < 4000, 'long text', text.length); for (const b of (kb || []).flat()) { ok(b.text && b.text.length <= 64, 'button text', b.text); if (b.callback_data) ok(Buffer.byteLength(b.callback_data) <= 64, 'callback data', b.callback_data); } const L = (this.rate.get(id) || []).filter(t => t > now - 60000); L.push(now); this.rate.set(id, L); this.max = Math.max(this.max || 0, L.length); }
+  async send(id, text, kb) { this.check(id, text, kb); const m = { message_id: this.id++, chat: id, text, kb }; this.msgs.set(id + ':' + m.message_id, m); this.log.push([id, text]); return m; }
+  async edit(id, mid, text, kb) { this.check(id, text, kb); const m = this.msgs.get(id + ':' + mid); ok(m || mid === 1, 'edit of a missing message', mid); if (m) { m.text = text; m.kb = kb; } return m; }
+  async chat(id, method, b) { const m = this.msgs.get(id + ':' + b.message_id); if (m) m.kb = []; }
+  async pop(q, text = '', big) { ok([...text].length <= 200, 'popup too long', text); ok(!/undefined|NaN/.test(text), 'popup text', text); this.pops.push(text); this.last = text; }
+  async call(m, b) { return m === 'getMe' ? { username: 'TortBot' } : m === 'getChatMember' ? { status: b.user_id % 100 === 1 ? 'creator' : 'member' } : true; }
+}
+const store = { d: { games: {}, users: {}, chats: {}, stats: {}, offset: 0 }, touch() { this.n = (this.n || 0) + 1; } }; let tg = new Fake(), bot = new Bot(tg, store, { rnd, now: () => now }); await bot.start();
+const names = ['Aziz', 'Madina', 'Sardor <b>', 'Dilnoza & Co', 'Bek', 'Наташа', 'x'.repeat(60), '🔥🔥', 'Laylo', 'Umid'], user = (c, i) => ({ id: c * 100 + i, first_name: names[i % 10] + (i > 9 ? i : ''), is_bot: false });
+const msg = (chat, from, text) => bot.handle({ message: { chat: { id: chat, type: chat > 0 ? 'private' : 'supergroup', title: 'Guruh' }, from, text } }), press = (chat, from, data) => bot.handle({ callback_query: { id: 'q', from, data, message: { message_id: 1, chat: { id: chat, type: chat > 0 ? 'private' : 'supergroup' } } } });
+const kb = g => tg.msgs.get(g.chat + ':' + g.mid)?.kb?.flat().filter(b => b.callback_data) || [], end = { mehmon: 0, ogri: 0 }; let secs = 0, games = 0, slept = 0, restarts = 0;
+for (let k = 0; k < N; k++) {
+  const c = k % 9 + 1, chat = -c, size = 5 + k % 16, lazy = k % 5 === 0 ? 0.35 : 0.93, t0 = now; await msg(chat, user(c, 1), '/tort' + (k % 2 ? '@TortBot' : '')); let g = store.d.games[chat]; ok(g?.phase === 'lobby', 'lobby opens', k); if (!g) continue;
+  for (let i = 2; i <= size; i++) await press(chat, user(c, i), g.id + '|join'); if (k % 3) await msg(chat, user(c, 1), '/boshla');
+  for (let s = 0; s < 6000 && store.d.games[chat]; s++) {
+    now += 500; await bot.tick(); g = store.d.games[chat]; if (!g) break;
+    if (k % 7 === 3 && s % 90 === 50) { store.d = JSON.parse(JSON.stringify(store.d)); bot = new Bot(tg, store, { rnd, now: () => now }); await bot.start(); g = store.d.games[chat]; restarts++; }
+    if (['lobby', 'few'].includes(g.phase)) continue; ok(g.slices >= 0 && g.slices <= g.total, 'slices', g.slices);
+    for (const p of g.players) if (rnd() < 0.08 * lazy) { const b = pick(kb(g)); if (b) await press(chat, { id: p.id, first_name: p.name }, b.callback_data); }
+  }
+  ok(!store.d.games[chat], 'the game ends', k); const last = tg.log.filter(l => l[0] === chat).pop()[1]; if (/Mehmonlar yutdi/.test(last)) end.mehmon++; else if (/O‘g‘rilar yutdi/.test(last)) end.ogri++; else slept++; games++; secs += (now - t0) / 1000;
+}
+const has = t => tg.log.some(l => l[1].includes(t)); console.log(`${games} games, guests ${end.mehmon}, thieves ${end.ogri}, all asleep ${slept}, ${Math.round(secs / games)} s each, restarts ${restarts}, most messages+edits a minute ${tg.max}`);
+ok(tg.max <= 20, 'Telegram’s 20 a minute', tg.max); for (const u of Object.values(store.d.users)) ok(u.today <= 150, 'daily coins', u.today);
+// training alone, few people, commands, rights
+await msg(501, user(5, 1), '/start'); await press(501, user(5, 1), '-|open'); let g = store.d.games[501]; ok(g?.train && g.players.length === 7, 'training with animals'); { const coins = store.d.users[501]?.coins || 0; for (let s = 0; s < 4000 && store.d.games[501]; s++) { now += 500; await bot.tick(); g = store.d.games[501]; if (g && s % 5 === 0) { const b = pick(kb(g)); if (b) await press(501, user(5, 1), b.callback_data); } } ok(!store.d.games[501], 'training ends'); ok((store.d.users[501]?.coins || 0) === coins, 'no coins for training'); }
+await msg(-50, user(50, 2), '/tort'); g = store.d.games[-50]; await press(-50, user(50, 3), g.id + '|go'); ok(tg.last.includes('ochgan odam'), 'only the opener starts', tg.last); await press(-50, user(50, 2), g.id + '|go'); ok(tg.last.includes('5 kishi'), 'five needed', tg.last); now += 61000; await bot.tick(); ok(g.phase === 'few', 'too few people'); await press(-50, user(50, 2), g.id + '|pets'); ok(g.phase === 'night' && g.players.length === 6, 'animals fill the seats');
+await msg(-50, user(50, 2), '/tort'); ok(has('allaqachon ketyapti'), 'one game at a time'); { const th = g.players.find(G.isThief), iz = g.players.find(p => p.role === 'izquvar'); ok(POP.ogri(g, th).length <= 200, 'thief text'); g.players.forEach(p => { delete p.act; }); const r = G.act(g, iz, th), r2 = G.act(g, iz, th); ok(r.k === 'dirty' && r2.k === 'checked', 'the detective checks once'); }
+await msg(-50, user(50, 2), '/chiqaman'); ok(!store.d.games[-50], 'nobody left: the game stops'); await msg(-50, user(50, 2), '/tort'); ok(true); g = store.d.games[-50]; if (g) await press(-50, user(50, 4), g.id + '|join'); await msg(-50, user(50, 4), '/toxta'); ok(store.d.games[-50], 'a stranger cannot cancel'); await msg(-50, user(50, 1), '/toxta'); ok(!store.d.games[-50], 'an admin can');
+await msg(-50, user(50, 5), '/keyingi'); await msg(-50, user(50, 2), '/tort'); ok(tg.log.at(-1)[1].includes('tg://user?id=5005'), 'waiting players are called'); await msg(-50, user(50, 1), '/toxta'); await msg(-50, user(50, 1), '/sozla'); await press(-50, user(50, 1), '-|set|admin'); await msg(-50, user(50, 3), '/tort'); ok(!store.d.games[-50], 'admins only'); const before = tg.log.length; await msg(-50, user(50, 1), '/tort@OtherBot'); await msg(-50, user(50, 1), 'salom'); ok(tg.log.length === before, 'other bots’ commands are ignored');
+await bot.handle({ message: { chat: { id: -1, type: 'group' }, migrate_to_chat_id: -100777, from: user(1, 1) } }); ok(store.d.chats[-100777] && !store.d.chats[-1], 'group upgrade'); await msg(-2, user(2, 1), '/top'); ok(has('Hafta jadvali'), 'weekly table'); await msg(-2, user(2, 1), '/men'); await msg(-2, user(2, 1), '/qoida'); await press(-2, user(2, 1), 'zzz|n|0'); ok(tg.last.includes('eskirgan'), 'old buttons');
+{ const g = G.create('b', 1); for (let i = 0; i < 14; i++) G.join(g, { id: i, name: 'Juda uzun ismli odam' + i }); G.deal(g, rnd); for (const p of g.players) for (const x of [POP[p.role](g, p)]) ok([...x].length <= 200, 'role text ' + p.role, [...x].length); }
+console.log(fails.size ? fails.size + ' FAILED' : 'ALL PASSED'); process.exit(fails.size ? 1 : 0);
