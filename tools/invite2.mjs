@@ -10,7 +10,7 @@ await A.click('#chatbtn'); await W(400); await A.click('#mkcode'); await W(500);
 const code = await A.$eval('.bigcode', e => e.textContent.trim());
 // the share button builds a Telegram share link that carries the invite URL
 const share = await A.evaluate(c => window.BIRGA.chat.c.shareUrl(c), code);
-check(share.endsWith('?pair=' + code), 'share URL: ' + share);
+check(share === 'https://t.me/BirgaPlaybot?start=pair_' + code, 'share URL: ' + share);
 
 // A opening her own link changes nothing
 await A.goto(`${base}?view=pet&net=local&profile=a&hour=13&pair=${code}`, { waitUntil: 'networkidle0' }); await W(1300);

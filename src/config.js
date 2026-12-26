@@ -7,7 +7,7 @@ export const NET_CONFIG = {
   // When set, invite links open the game inside Telegram with startapp=pair_<code>.
   tgApp: '',
   // The bot's username without @ (bot/). When set, invites are t.me/<bot>?start=pair_<code> and the games menu offers the group game.
-  bot: '',
+  bot: 'BirgaPlaybot',
   // Edge function that sells diamonds, e.g. 'https://<project>.supabase.co/functions/v1/pay'. Empty = shop closed.
   payUrl: '',
 };
