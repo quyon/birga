@@ -6,7 +6,7 @@ const day = t => new Date(t + 5 * 3600e3).toISOString().slice(0, 10), week = t =
 const rows = (a, k = 2) => a.reduce((r, x, i) => (i % k ? r[r.length - 1].push(x) : r.push([x]), r), []);
 
 export class Bot {
-  constructor(tg, store, { times = TIMES, rnd = Math.random, now = Date.now } = {}) { Object.assign(this, { tg, store, times, rnd, now, me: { username: '' }, busy: new Set(), admins: new Map(), load: new Map() }); }
+  constructor(tg, store, { times = TIMES, rnd = Math.random, now = Date.now, app = 'https://quyon.github.io/birga/', pay = null } = {}) { Object.assign(this, { tg, store, app, pay, times, rnd, now, me: { username: '' }, busy: new Set(), admins: new Map(), load: new Map() }); }
   get d() { return this.store.d; }
   note(id) { const L = (this.load.get(id) || []).filter(t => t > this.now() - 60e3); L.push(this.now()); this.load.set(id, L); if (this.load.size > 5000) this.load.clear(); }
   send(id, ...a) { this.note(id); return this.tg.send(id, ...a); }
@@ -15,24 +15,29 @@ export class Bot {
   chat(id, title) { const c = (this.d.chats[id] ||= { tempo: 'oddiy', next: [], ban: {}, late: {}, top: {} }); if (title) c.title = title; return c; }
   secs(g, k) { return Math.max(1, Math.round(this.times[k] * (['lobby', 'more', 'few', 'quick'].includes(k) ? 1 : TEMPO[this.chat(g.chat).tempo] || 1) * (k === 'day' && g.solo ? 0.5 : 1) * (k === 'day' && g.players.length > 12 ? 1.2 : 1))); }
   set(g, k) { g.since = this.now(); g.until = g.since + this.secs(g, k) * 1000; g.dirty = false; g.edited = g.since; this.store.touch(); }
+  link(q) { return `https://t.me/${this.me.username}?${q}`; }
   data(g, ...a) { return [g.id, ...a].join('|'); }
   async start() { // after a restart every running game goes on from where it was
     this.me = (await this.tg.call('getMe', {}, 30)) || this.me; if (this.me.error) throw new Error('BOT_TOKEN: ' + this.me.error);
     await this.tg.call('deleteWebhook', {}); await this.tg.call('setMyCommands', { commands: COMMANDS.map(([command, description]) => ({ command, description })) });
+    await this.tg.call('setChatMenuButton', { menu_button: { type: 'web_app', text: 'BIRGA', web_app: { url: this.app } } }); await this.tg.call('setMyDescription', { description: T.about }); await this.tg.call('setMyShortDescription', { short_description: T.short });
     for (const g of Object.values(this.d.games)) { g.until = Math.max(g.until, this.now() + 12000); if (g.phase === 'moving') delete this.d.games[g.chat]; }
     return this.me;
   }
   async admin(chat, user) { const k = chat + ':' + user, c = this.admins.get(k); if (c && c.t > this.now()) return c.v; const m = await this.tg.call('getChatMember', { chat_id: chat, user_id: user }, 1), v = ['creator', 'administrator'].includes(m?.status); this.admins.set(k, { v, t: this.now() + 60000 }); return v; }
 
   // ---- what comes in ----
-  async handle(u) { try { if (u.message) await this.message(u.message); else if (u.callback_query) await this.press(u.callback_query); else if (u.my_chat_member) await this.member(u.my_chat_member); } catch (e) { console.error('handle', e); } }
+  async handle(u) { try { const m = u.message, c = m?.chat?.type === 'private' && /^\/(\w+)/.exec(m.text || '')?.[1]; if (u.pre_checkout_query || m?.successful_payment || (this.pay && m?.chat?.type === 'private' && m.text && (!c || ['terms', 'paysupport'].includes(c)))) return await this.pay?.(u); if (u.message) await this.message(u.message); else if (u.callback_query) await this.press(u.callback_query); else if (u.my_chat_member) await this.member(u.my_chat_member); } catch (e) { console.error('handle', e); } }
   async member(m) { const was = ['left', 'kicked'].includes(m.old_chat_member?.status), is = !['left', 'kicked'].includes(m.new_chat_member?.status); if (m.chat.type === 'private') return; if (was && is) { this.chat(m.chat.id, m.chat.title); this.store.touch(); await this.send(m.chat.id, T.added, [[{ text: B.start, callback_data: '-|open' }, { text: B.rules, callback_data: '-|rules' }]]); } else if (!is) { delete this.d.games[m.chat.id]; this.store.touch(); } }
   async message(m) {
     if (m.migrate_to_chat_id) return this.move(m.chat.id, m.migrate_to_chat_id);
     const x = /^\/([a-z_]+)(?:@(\w+))?/i.exec(m.text || ''); if (!x || !m.from || m.from.is_bot) return; if (x[2] && x[2].toLowerCase() !== this.me.username.toLowerCase()) return;
     const id = m.chat.id, own = m.chat.type === 'private', cmd = x[1].toLowerCase(), g = this.d.games[id], who = m.from, say = (t, kb) => this.send(id, t, kb), c = this.chat(id, m.chat.title);
     const boss = async () => own || g?.by === who.id || await this.admin(id, who.id);
-    if (cmd === 'start' && own) return say(T.hello, [[{ text: B.add, url: `https://t.me/${this.me.username}?startgroup=play` }], [{ text: B.train, callback_data: '-|open' }, { text: B.rules, callback_data: '-|rules' }]]);
+    const web = (text, q = '') => ({ text, web_app: { url: this.app + q } }), pair = /^\/start pair_([0-9a-f]{6})$/i.exec(m.text)?.[1];
+    if (own && pair) return say(T.invited, [[web(B.app, '?pair=' + pair.toUpperCase())]]);
+    if (cmd === 'birga' || (own && /^\/start birga$/.test(m.text))) return say(T.open, own ? [[web(B.app)]] : [[{ text: B.app, url: this.link('start=birga') }]]);
+    if (cmd === 'start' && own) return say(T.hello, [[web(B.app)], [{ text: B.add, url: this.link('startgroup=play') }], [{ text: B.train, callback_data: '-|open' }, { text: B.rules, callback_data: '-|rules' }]]);
     if (cmd === 'start' && !g) return x[2] || /\bplay\b/.test(m.text) ? say(T.added, [[{ text: B.start, callback_data: '-|open' }, { text: B.rules, callback_data: '-|rules' }]]) : null;
     if (cmd === 'qoida' || cmd === 'help' && (own || x[2])) return say(T.rules);
     if (cmd === 'tort') return this.open(m.chat, who);
@@ -152,7 +157,7 @@ export class Bot {
       if (gains.length) extra.unshift(T.gains(gains.sort((a, b) => b[1] - a[1])));
     }
     const bad = g.players.filter(p => g.log.wrong[p.id]); if (bad.length && bad.length < 3) extra.push(...bad.map(T.wrong)); this.store.touch();
-    await this.send(g.chat, T.end(g, side, extra.join('\n')), [[{ text: B.again, callback_data: '-|open', style: 'success' }], ...(g.solo ? [[{ text: B.add, url: `https://t.me/${this.me.username}?startgroup=play` }]] : [[{ text: B.next, callback_data: '-|next' }]])]);
+    await this.send(g.chat, T.end(g, side, extra.join('\n')), [[{ text: B.again, callback_data: '-|open', style: 'success' }], ...(g.solo ? [[{ text: B.add, url: this.link('startgroup=play') }]] : [[{ text: B.next, callback_data: '-|next' }], [{ text: B.own, url: this.link('start=birga') }]])]);
   }
   setKb(c) { const b = (text, a) => ({ text, callback_data: '-|set|' + a }), on = k => (c.tempo === k ? '✅ ' : ''); return [[b(on('tez') + 'Tez', 'tez'), b(on('oddiy') + 'Oddiy', 'oddiy'), b(on('sekin') + 'Sekin', 'sekin')], [b(c.admin ? 'O‘yinni hamma ochsin' : 'Faqat admin ochsin', 'admin')]]; }
 

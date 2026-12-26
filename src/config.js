@@ -6,6 +6,8 @@ export const NET_CONFIG = {
   // Telegram direct link of the Mini App (BotFather -> /newapp), e.g. 'https://t.me/birga_bot/app'.
   // When set, invite links open the game inside Telegram with startapp=pair_<code>.
   tgApp: '',
+  // The bot's username without @ (bot/). When set, invites are t.me/<bot>?start=pair_<code> and the games menu offers the group game.
+  bot: '',
   // Edge function that sells diamonds, e.g. 'https://<project>.supabase.co/functions/v1/pay'. Empty = shop closed.
   payUrl: '',
 };
