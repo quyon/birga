@@ -1,29 +1,34 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=18';
-import { Pet } from './pet.js?v=18';
-import { Sound } from './audio.js?v=18';
-import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=18';
-import { runGame } from './games.js?v=18';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=18';
-import { NET_CONFIG } from './config.js?v=18';
-import { Chat } from './chat.js?v=18';
-import { Brain } from './brain.js?v=18';
-import { Hub } from './hub.js?v=18';
-import { Decor } from './decor.js?v=18';
-import { Us } from './us.js?v=18';
-import { sticker } from './art.js?v=18';
-import { Dress } from './dress.js?v=18';
-import { House } from './house.js?v=18';
-import { Rooms } from './rooms.js?v=18';
-import { Pay } from './pay.js?v=18';
-import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=18';
-import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=18';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=19';
+import { Pet } from './pet.js?v=19';
+import { Sound } from './audio.js?v=19';
+import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=19';
+import { runGame } from './games.js?v=19';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=19';
+import { NET_CONFIG } from './config.js?v=19';
+import { Chat } from './chat.js?v=19';
+import { Brain } from './brain.js?v=19';
+import { Hub } from './hub.js?v=19';
+import { Decor } from './decor.js?v=19';
+import { Us } from './us.js?v=19';
+import { sticker } from './art.js?v=19';
+import { Dress } from './dress.js?v=19';
+import { House } from './house.js?v=19';
+import { Rooms } from './rooms.js?v=19';
+import { Pay } from './pay.js?v=19';
+import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=19';
+import { okPic } from './face.js?v=19';
+import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=19';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
 // ?profile=b keeps a separate save (two players in one browser while testing ?net=local)
-const SAVE_KEY = 'birga.save.v1' + (/^\w{1,12}$/.test(QS.get('profile') || '') ? '.' + QS.get('profile') : '');
+const ME = window.Telegram?.WebApp?.initData && window.Telegram.WebApp.initDataUnsafe?.user?.id ? window.Telegram.WebApp.initDataUnsafe.user : null; // who opened the app in Telegram
+const SAVE_KEY = 'birga.save.v1' + (ME ? '.tg' + ME.id : '') + (/^\w{1,12}$/.test(QS.get('profile') || '') ? '.' + QS.get('profile') : '');
 const store = { get() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } }, set(v) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(v)); } catch { /* storage unavailable */ } } };
+// A save from the time when a phone, not a person, had the account: it goes to the Telegram user who played it last, and to nobody else.
+const OLD = { save: 'birga.save.v1', auth: 'birga.auth', claim: ME ? 'birga.claim.' + ME.id : '' };
+if (ME) try { const o = localStorage.getItem(OLD.save); if (o && !localStorage.getItem(SAVE_KEY)) { const n = JSON.parse(o).tgName; if (!n || n === ME.first_name) { localStorage.setItem(SAVE_KEY, o); localStorage.removeItem(OLD.save); localStorage.setItem(OLD.claim, '1'); } } } catch { /* storage unavailable */ }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -913,7 +918,7 @@ function openSettings() {
   card.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { S.settings.sound = b.dataset.snd === '1'; sound.sfx = S.settings.sound; save(); openSettings(); });
   card.querySelectorAll('[data-mus]').forEach(b => b.onclick = () => { S.settings.music = b.dataset.mus === '1'; sound.music = S.settings.music; if (!sound.music) stopMusic(); save(); openSettings(); });
   card.querySelector('#names').onclick = () => openNames(); card.querySelector('#chpet').onclick = () => { closeSheet(); onboarding(true); };
-  const rb = card.querySelector('#reset'); rb.onclick = () => { if (rb.dataset.sure) { try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ } location.reload(); } else { rb.dataset.sure = 1; rb.textContent = t('confirmReset'); } };
+  const rb = card.querySelector('#reset'); rb.onclick = () => { if (rb.dataset.sure) { try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ } restarting = true; if (CLOUD) CLOUD.removeItem('birga_n'); setTimeout(() => location.reload(), CLOUD ? 500 : 0); } else { rb.dataset.sure = 1; rb.textContent = t('confirmReset'); } };
 }
 async function takePhoto() { const src = house?.open ? house : scene;
   sound.play('click'); const f = $('#fade'); f.style.background = '#fff'; f.classList.add('on'); setTimeout(() => { f.classList.remove('on'); f.style.background = ''; }, 120);
@@ -965,11 +970,13 @@ function setupNet() {
   hub = new Hub({
     app, tg, icon, sound, toast, haptic, save, t, myName, sheet, closeSheet, goPet, lines: LINES, net: () => net,
     partnerName: () => chat?.partnerName() || '', unread: () => unreadN, goChat: () => chat?.show(), settings: openSettings,
-    goHub, garden: { def: k => PLANTS.find(p => p.id === k), ms: GROW_MS, tap: plotTap, water: waterPot },
+    who, names: openNames, goHub, garden: { def: k => PLANTS.find(p => p.id === k), ms: GROW_MS, tap: plotTap, water: waterPot },
     setMood: m => { S.mood = m; pet.mood = m; save(); refreshHud(); trackPresence(); sound.play('pop'); }, reward: () => { addXp(3); sound.play('happy'); },
     get S() { return S; },
   });
-  try { net = createNet(); } catch (e) { console.warn('net', e); net = null; }
+  try {
+    net = createNet(ME ? { tg: { id: ME.id, initData: tg.initData }, mine: () => { try { return localStorage.getItem(OLD.claim) ? JSON.parse(localStorage.getItem(OLD.auth))?.refresh_token : ''; } catch { return ''; } }, given: () => { try { localStorage.setItem(OLD.auth + '.old', localStorage.getItem(OLD.auth)); localStorage.removeItem(OLD.claim); localStorage.removeItem(OLD.auth); } catch { /* ignore */ } } } : {});
+  } catch (e) { console.warn('net', e); net = null; }
   chat = new Chat({
     app, net, tg, icon, sound, toast, haptic, save, t, myName, setMyName, nick: () => us?.d.nm, shareUrl, refreshBadge,
     onPairChanged, onPartnerPet, onLove, onActivity, onIncoming, afterSend, actText,
@@ -982,7 +989,7 @@ function setupNet() {
     picture: async svg => { let url = ''; try { url = await scene.photo.call({ svg }, 2); } catch (e) { console.warn('picture', e); } $('.oath')?.remove(); sheet(t('photo'), `<div class="scroll photo">${url ? `<img alt="" src="${url}">` : ''}</div><p class="rsub">${S.lang === 'ru' ? 'Нажмите и удерживайте картинку, чтобы сохранить или отправить' : S.lang === 'en' ? 'Press and hold the picture to save or share it' : 'Saqlash yoki yuborish uchun rasmni bosib turing'}</p>`); } });
   house = new House({
     app, icon, sound, toast, haptic, save, t, need, line, tvInfo, hub: () => hub, chat: () => chat, pet: () => pet, hour: () => scene.hour(), tg, myName, rooms: () => rooms, gems: () => pay.gems, tell: v => net?.pair?.b && net.send('text', `🐾 ${S.petName}: ${v}`).catch(() => toast(t('e_net'))), plotTap, water: waterPot, gift: gardenGift, growMs, menu: houseMenu, furniture: r => { room = r; openFurniture(); }, sleep: () => setAsleep(true), wake: () => setAsleep(false), act: sendAct,
-    partnerName: () => chat?.partnerName() || '', online: () => !!net?.partnerPresence?.(), giftReady: dailyReady, us: () => us, names: openNames, poke: () => hub.act('poke'),
+    partnerName: () => chat?.partnerName() || '', online: () => !!net?.partnerPresence?.(), giftReady: dailyReady, us: () => us, who, names: openNames, poke: () => hub.act('poke'),
     level: () => { const n = levelOf(S.xp), a = lvlXp(n); return { n, k: (S.xp - a) / (lvlXp(n + 1) - a) }; },
     reward: (xp, coins) => { S.coins += coins; addXp(xp); }, pay: n => { if (S.coins < n) { sound.play('error'); toast(t('notEnough')); return false; } S.coins -= n; save(); refreshHud(); return true; },
     get S() { return S; },
@@ -1000,11 +1007,27 @@ function setupNet() {
   net.on('widget', m => beds([m])); net.on('widgets', beds); setInterval(() => { if (!document.hidden && net.ready && net.uid) rooms.poll(net); }, 60000);
   net.on('pair', p => { if (p?.id + '|' + p?.b !== hub._pid) { hub._pid = p?.id + '|' + p?.b; hub.onPair(); } });
   net.on('widget', m => hub.onRow(m)); net.on('widgets', rows => hub.onRows(rows));
-  net.init().then(() => { netError = ''; trackPresence(); if (chat.open) chat.render(); maybeInvite(); })
-    .catch(e => { console.warn('net init failed', e); netError = t('e_net'); if (chat.open) chat.render(); });
+  const link = () => net.init().then(() => { netError = ''; trackPresence(); if (chat.open) chat.render(); maybeInvite(); tellMe(); })
+    .catch(e => { console.warn('net init failed', e); netError = t(e.message === 'e_reopen' ? 'e_reopen' : 'e_net'); if (chat.open) chat.render(); if (e.message !== 'e_reopen') setTimeout(link, 12000); });
+  net.on('pair', p => { if (p?.b) setTimeout(tellMe, 1200); }); link();
 }
 function myName() { return S.myName || S.tgName || t('you'); }
-function setMyName(n) { n = String(n || '').trim().replace(/\s+/g, ' ').slice(0, 24); if (n && n !== S.myName) { S.myName = n; save(); if (net?.ready && net.pair?.b) net.send('act', JSON.stringify({ w: 'nm', v: n, i: Math.random().toString(36).slice(2, 9) })).catch(() => {}); } }
+function setMyName(n) { n = String(n || '').trim().replace(/\s+/g, ' ').slice(0, 24); if (n && n !== S.myName) { S.myName = n; save(); tellMe(); } }
+const myPic = () => okPic(ME?.photo_url);
+// the partner gets our name and Telegram picture; again when they change, and once a week, since the board keeps only the latest rows
+function tellMe() {
+  const p = net?.pair; if (!net?.ready || !p?.b || (!ME && !S.myName)) return; const sig = [myName(), myPic(), Math.floor(Date.now() / 6048e5)].join('|'); S.told ||= {}; if (S.told[p.id] === sig) return;
+  S.told[p.id] = sig; save(); net.send('act', JSON.stringify({ w: 'nm', v: myName(), p: myPic(), i: Math.random().toString(36).slice(2, 9) })).catch(() => { delete S.told[p.id]; });
+}
+const who = () => ({ me: { name: myName(), pic: myPic() }, pt: { name: chat?.partnerName() || '', pic: us?.d.ph || '' } });
+// a new version is taken by itself: at once when the app comes back to the screen, else within minutes, never in the middle of something
+const VER = +(/v=(\d+)/.exec(import.meta.url)?.[1] || 0); let newer = 0, asked = 0;
+async function lookForNew() {
+  if (Date.now() - asked > 60e3) { asked = Date.now(); try { const v = +(/main\.js\?v=(\d+)/.exec(await (await fetch(location.pathname + '?t=' + asked, { cache: 'no-store' })).text())?.[1] || 0); if (v > VER && !(+QS.get('u') >= v)) newer = v; /* once for each version: a slow cache must not make a circle */ } catch { /* offline */ } }
+  if (!newer || !VER || document.hidden || restarting || puzzle || onbOpen || chat?.open || dress?.open || decor?.open || $('#sheet')?.classList.contains('on') || document.querySelector('.mg')) return;
+  save(); restarting = true; if (CLOUD) cloudSave(); QS.set('u', newer); setTimeout(() => location.replace(location.pathname + '?' + QS + location.hash), CLOUD ? 500 : 50);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lookForNew(); }); setInterval(lookForNew, 120e3);
 // names: the pet's is shared, yours is what the partner sees, the home's is only for you
 const NAMES = { uz: ['Ismlar', 'Jonivor ismi', 'Ikkalangizda ham o‘zgaradi', 'Sizning ismingiz', 'Sherigingiz shu ismni ko‘radi', 'Uy nomi', 'Faqat sizda ko‘rinadi', 'Saqlash', 'Yangi ism saqlandi'], ru: ['Имена', 'Имя питомца', 'Изменится у вас обоих', 'Ваше имя', 'Так вас видит партнёр', 'Название дома', 'Видно только вам', 'Сохранить', 'Имя сохранено'], en: ['Names', 'Pet’s name', 'Changes for both of you', 'Your name', 'This is what your partner sees', 'Home name', 'Only you see it', 'Save', 'Name saved'] };
 function openNames(focus = 'pet') {

@@ -1,0 +1,7 @@
+// BIRGA — people are shown by their own Telegram picture; without one, by the first letter of the name. Pets stay pets.
+const C = ['#ff9a8b', '#ffb84d', '#6cc98a', '#5fb4f5', '#a98bf0', '#f58fc0', '#4fc7bd'], esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// only Telegram's own picture addresses: a partner must not be able to make us open some other page
+export const okPic = u => (typeof u === 'string' && u.length < 300 && /^https:\/\/(t\.me\/i\/userpic\/|([a-z0-9-]+\.)+(telegram-cdn\.org|telesco\.pe)\/)[\w\-./?=&%~+]+$/i.test(u) ? u : '');
+const first = n => ([...String(n || '').trim()][0] || '?').toUpperCase(), color = n => C[[...String(n || '')].reduce((a, c) => a + c.codePointAt(0), 0) % C.length];
+export const person = ({ name, pic }, cls = '') => `<span class="tgp ${cls}" style="--c:${color(name)}"><b>${esc(first(name))}</b>${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+export const personSvg = ({ name, pic }, id, x, y, r) => `<clipPath id="tg-${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><circle cx="${x}" cy="${y}" r="${r}" fill="${color(name)}"/><text x="${x}" y="${y + r * 0.37}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="${r * 1.05}" fill="#fff">${esc(first(name))}</text>${pic ? `<image href="${esc(pic)}" x="${x - r}" y="${y - r}" width="${r * 2}" height="${r * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#tg-${id})"/>` : ''}`;

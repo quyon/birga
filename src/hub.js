@@ -1,8 +1,9 @@
 // BIRGA — "Biz" screen: the shared board of live widgets for two people.
 // Every widget is an event {w:kind, i:id, ...} saved locally and, once paired, sent as an 'act' message,
 // so both phones rebuild the same board from the same events. See reduce().
-import { Pet } from './pet.js?v=18';
-import { ANIMALS, MOODS, WARDROBE } from './data.js?v=18';
+import { person } from './face.js?v=19';
+import { Pet } from './pet.js?v=19';
+import { ANIMALS, MOODS, WARDROBE } from './data.js?v=19';
 
 const FX = n => `assets/fx/${n}.webp`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -133,7 +134,7 @@ export class Hub {
     const icon = this.c.icon, S = this.c.S, P = this.paired(), me = this.me, pt = this.pt, pn = P ? esc(this.partner()) : '', myN = esc(this.c.myName()), d = day();
     const card = (cls, title, body, extra = '') => `<section class="w ${cls}">${title ? `<header><b>${title}</b>${extra}</header>` : ''}${body}</section>`;
     const add = (act, label) => `<button class="wadd" data-h="${act}">${label}</button>`;
-    const stTile = (o, who, mine) => { const s = o.st && ST.find(x => x.id === o.st.s); return `<button class="w stt" style="--c:${s ? s.c : '#d9cfc4'}" data-h="${mine ? 'status' : P ? 'poke' : 'invite'}"><span class="who">${who}</span><svg class="fig" data-fig="${mine ? 'me' : 'pt'}" viewBox="-190 -430 380 450"></svg>${s ? `<img class="prop" src="${FX(s.img)}" alt="">` : ''}<span class="lbl">${s ? this.nm(s) : mine ? this.t('noSt') : P ? this.t('noStP') : this.t('waitP')}<small>${s ? this.ago(o.st.at) : ''}</small></span></button>`; };
+    const W = this.c.who(), stTile = (o, who, mine) => { const s = o.st && ST.find(x => x.id === o.st.s); return `<button class="w stt" style="--c:${s ? s.c : '#d9cfc4'}" data-h="${mine ? 'status' : P ? 'poke' : 'invite'}"><span class="who">${who}</span>${person(mine ? W.me : P ? W.pt : { name: '' }, 'big' + (mine || P ? '' : ' ghost'))}${s ? `<img class="prop" src="${FX(s.img)}" alt="">` : ''}<span class="lbl">${s ? this.nm(s) : mine ? this.t('noSt') : P ? this.t('noStP') : this.t('waitP')}<small>${s ? this.ago(o.st.at) : ''}</small></span></button>`; };
     const days = P ? Math.max(1, Math.ceil((Date.now() - Date.parse(this.net.pair.created_at)) / DAY)) : 0;
     // mood jars
     const jar = o => {
@@ -156,7 +157,7 @@ export class Hub {
     const y = this.el.querySelector('#hscroll').scrollTop;
     this.pets.forEach(p => p.destroy()); this.pets = [];
     const box = this.el.querySelector('#hscroll');
-    box.innerHTML = `<div class="htop"><button class="ava" data-h="avatar" aria-label="${this.t('avatar')}"><svg data-fig="ha" viewBox="-172 -400 344 280"></svg></button><div class="hcen">${P ? `<b>${myN} <img src="${FX('heart')}" alt=""> ${pn}</b><small>${days} ${this.t('daysT')}</small>` : `<h1>BIRGA</h1><small>${myN}</small>`}</div><button class="hset" data-h="settings" aria-label="settings">${icon('gear')}</button></div>
+    box.innerHTML = `<div class="htop"><button class="ava" data-h="avatar" aria-label="${this.t('avatar')}">${person(W.me)}</button><div class="hcen">${P ? `<b>${myN} <img src="${FX('heart')}" alt=""> ${pn}</b><small>${days} ${this.t('daysT')}</small>` : `<h1>BIRGA</h1><small>${myN}</small>`}</div><button class="hset" data-h="settings" aria-label="settings">${icon('gear')}</button></div>
       ${P ? '' : `<button class="winv" data-h="invite"><img src="${FX('love')}" alt=""><span><b>${this.t('invite')}</b><small>${this.t('inviteD')}</small></span><i>${this.t('inviteB')}</i></button>`}
       <div class="hgrid">
       ${stTile(me, this.t('me'), true)}${stTile(pt, pn || '?', false)}
@@ -171,8 +172,6 @@ export class Hub {
       </div>`;
     this.tabs(this.el.querySelector('#htabs'), 'us');
     box.scrollTop = y;
-    this.fig('me', me.av, me.st, {}); if (P) this.fig('pt', pt.av, pt.st, {}); else this.fig('pt', pt.av, null, { ghost: true });
-    this.fig('ha', me.av, null, {});
     const p = this.fig('pet', S.animal || 'cat', null, S.outfit); if (p) { p.x = 180; p.y = 194; p.s = 0.36; p.mood = S.mood; if (S.sleeping) p.play('nap'); }
     this.bind();
   }
@@ -221,11 +220,7 @@ export class Hub {
       const card = sheet(t('jar'), `<div class="scroll"><div class="moods">${MOODS.map(m => `<button class="mood" style="--c:${m.c}" data-m="${m.id}"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="${FACE[m.id]}"/><path d="M9 9.5h.01M15 9.5h.01"/></svg></i>${esc(this.nm(m))}</button>`).join('')}</div></div>`);
       card.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { close(); this.c.setMood(b.dataset.m); this.add({ w: 'mood', m: b.dataset.m }); });
     }
-    if (h === 'avatar') {
-      const card = sheet(t('avatar'), `<div class="scroll"><div class="avs">${ANIMALS.map(a => `<button data-a="${a.id}" class="${a.id === this.me.av ? 'sel' : ''}"><svg data-av="${a.id}" viewBox="-190 -510 380 530"></svg><b>${esc(this.nm(a.label))}</b></button>`).join('')}</div></div>`);
-      for (const a of ANIMALS) { const p = new Pet(a, card.querySelector(`[data-av="${a.id}"]`)); p.x = 0; p.y = 0; p.s = 1; p.setOutfit({ neck: a.outfit?.neck || 'none' }); p.update(0); }
-      card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { close(); this.add({ w: 'av', a: b.dataset.a }); });
-    }
+    if (h === 'avatar') this.c.names('me');
     if (h === 'note') {
       let c = Math.floor(Math.random() * 4);
       const card = sheet(t('notes'), `<textarea class="ntext" maxlength="140" placeholder="${t('noteP')}" style="background:${NOTE_C[c]}"></textarea><div class="ncol">${NOTE_C.map((x, i) => `<button data-n="${i}" style="background:${x}" aria-label="color"></button>`).join('')}</div><div class="cta"><button class="btn green" id="nsend">${t('send')}</button></div>`);

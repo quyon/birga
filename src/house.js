@@ -1,13 +1,14 @@
 // BIRGA — the shared home: four full-screen rooms and a garden.
 // home: walk around, play · kitchen: feeding at the table · bath: rub with soap · bed: tuck in · garden: three pots
-import { Pet, ACTION_NAMES, mix } from './pet.js?v=18';
-import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=18';
-import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=18';
-import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=18';
-import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=18';
-import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=18';
-import { flame } from './us.js?v=18';
-import { Talk } from './talk.js?v=18';
+import { personSvg } from './face.js?v=19';
+import { Pet, ACTION_NAMES, mix } from './pet.js?v=19';
+import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=19';
+import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=19';
+import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=19';
+import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=19';
+import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=19';
+import { flame } from './us.js?v=19';
+import { Talk } from './talk.js?v=19';
 
 const NS = 'http://www.w3.org/2000/svg', FX = n => `assets/fx/${n}.webp`, INK = '#5b3420';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -116,13 +117,13 @@ export class House {
   face(svg, animal, outfit) { const p = new Pet(ANIMALS.find(a => a.id === animal) || ANIMALS[0], svg); p.x = p.y = 0; p.s = 1; p.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...outfit }, WARDROBE.find(w => w.slot === 'shirt').items); p.update(0); }
   sign() { // the board on the wall: both players, the pet and its level
     const g = this.svg.querySelector('.sign'); if (!g) return; const hub = this.c.hub(), P = hub.paired(), L = this.c.level(), w = 164, x = 180 - w / 2, y = 132;
-    const f = (cx, k) => `<circle cx="${cx}" cy="${y}" r="21" fill="#fff"/><circle cx="${cx}" cy="${y}" r="18" fill="${k === 'me' ? '#ffd9e4' : '#d5e8ff'}"/>` + (k === 'pt' && !P ? `<path d="M${cx - 8} ${y} h16 M${cx} ${y - 8} v16" stroke="#5a8fd0" stroke-width="5" stroke-linecap="round"/>` : `<svg data-f="${k}" x="${cx - 18}" y="${y - 19}" width="36" height="36" viewBox="-190 -500 380 380"></svg>`) + (k === 'pt' && this.c.online() ? `<circle cx="${cx + 15}" cy="${y + 14}" r="5.5" fill="#3fc95f" stroke="#fff" stroke-width="2.5"/>` : '');
+    const f = (cx, k) => `<circle cx="${cx}" cy="${y}" r="21" fill="#fff"/><circle cx="${cx}" cy="${y}" r="18" fill="${k === 'me' ? '#ffd9e4' : '#d5e8ff'}"/>` + (k === 'pt' && !P ? `<path d="M${cx - 8} ${y} h16 M${cx} ${y - 8} v16" stroke="#5a8fd0" stroke-width="5" stroke-linecap="round"/>` : personSvg(this.c.who()[k], k, cx, y, 18)) + (k === 'pt' && this.c.online() ? `<circle cx="${cx + 15}" cy="${y + 14}" r="5.5" fill="#3fc95f" stroke="#fff" stroke-width="2.5"/>` : '');
     g.innerHTML = `<g data-hot="sign" style="cursor:pointer"><path d="M${x + 24} ${y} L180 ${y - 74} L${x + w - 24} ${y}" fill="none" stroke="#a5714a" stroke-width="3"/><circle cx="180" cy="${y - 74}" r="5" fill="#a5714a"/><rect x="${x}" y="${y}" width="${w}" height="112" rx="16" fill="#c9845a"/><rect x="${x + 6}" y="${y + 6}" width="${w - 12}" height="100" rx="11" fill="#fff3d9"/><text x="180" y="${y + 41}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="16" fill="${INK}">${esc((this.c.rooms()?.title() || this.t('our')).slice(0, 16))}</text><svg data-f="pet" x="${x + 14}" y="${y + 47}" width="50" height="50" viewBox="-190 -500 380 380"></svg><text x="${x + 72}" y="${y + 66}" font-family="Nunito,sans-serif" font-weight="900" font-size="14" fill="${INK}">${esc((this.S.petName || '').slice(0, 9))}</text><text x="${x + 72}" y="${y + 87}" font-family="Nunito,sans-serif" font-weight="900" font-size="12" fill="#c25a2a">Lv${L.n}</text><rect x="${x + 98}" y="${y + 77}" width="52" height="11" rx="5.5" fill="#efd6b5"/><rect x="${x + 98}" y="${y + 77}" width="${Math.max(6, 52 * L.k)}" height="11" rx="5.5" fill="#ff9f43"/>${f(157, 'me')}${f(203, 'pt')}</g>`;
-    this.face(g.querySelector('[data-f=pet]'), this.S.animal); this.face(g.querySelector('[data-f=me]'), hub.me.av); const q = g.querySelector('[data-f=pt]'); if (q) this.face(q, hub.pt.av);
+    this.face(g.querySelector('[data-f=pet]'), this.S.animal);
     this.signSig = this.sigOfSign();
   }
-  sigOfSign() { const L = this.c.level(); return [L.n, Math.round(L.k * 26), this.c.online(), this.S.petName, this.S.lang, this.c.rooms()?.title()].join(); }
-  signature() { const h = this.c.hub(); return [this.S.animal, h.me.av, h.paired() ? h.pt.av : ''].join(); }
+  sigOfSign() { const L = this.c.level(); return [L.n, Math.round(L.k * 26), this.c.online(), this.S.petName, this.S.lang, this.c.rooms()?.title(), JSON.stringify(this.c.who())].join(); }
+  signature() { const h = this.c.hub(); return [this.S.animal, h.paired()].join(); }
   setTv(on) { this.tvOn = on; if (this.room !== 'home' || !this.tv) return; if (on) this.tv.set(TV_CHANNELS[this.ch % TV_CHANNELS.length]); else { this.tv.set(null); this.tv.g.innerHTML = '<rect width="160" height="120" fill="#26343f"/><path d="M0 0 h60 l-40 120 h-20z" fill="#fff" opacity=".12"/>'; } }
   night() { const h = this.hour(); this.svg.querySelector('.hnight')?.setAttribute('opacity', this.S.sleeping && this.room !== 'garden' ? (this.room === 'bed' ? 0.3 : 0.12) : ['kitchen', 'bath'].includes(this.room) ? 0 : h < 6 || h >= 21 ? 0.1 : 0); }
   fit(force) {

@@ -8,6 +8,8 @@ export const NET_CONFIG = {
   tgApp: '',
   // The bot's username without @ (bot/). When set, invites are t.me/<bot>?start=pair_<code> and the games menu offers the group game.
   bot: 'BirgaPlaybot',
+  // The bot's own address (bot/src/accounts.js): inside Telegram it gives every Telegram account its own BIRGA account.
+  auth: 'https://birga-bot-production.up.railway.app',
   // Edge function that sells diamonds, e.g. 'https://<project>.supabase.co/functions/v1/pay'. Empty = shop closed.
   payUrl: '',
 };

@@ -6,7 +6,7 @@ const day = t => new Date(t + 5 * 3600e3).toISOString().slice(0, 10), week = t =
 const rows = (a, k = 2) => a.reduce((r, x, i) => (i % k ? r[r.length - 1].push(x) : r.push([x]), r), []), gone = e => /chat not found|not enough rights|kicked|have no rights|bot was blocked|deactivated/i.test(e || '');
 
 export class Bot {
-  constructor(tg, store, { times = TIMES, rnd = Math.random, now = Date.now, app = 'https://quyon.github.io/birga/', pay = null } = {}) { Object.assign(this, { tg, store, app, pay, times, rnd, now, me: { username: '' }, busy: new Set(), admins: new Map(), load: new Map(), trash: new Map() }); }
+  constructor(tg, store, { times = TIMES, rnd = Math.random, now = Date.now, app = 'https://quyon.github.io/birga/', pay = null } = {}) { Object.assign(this, { tg, store, app, home: app, pay, times, rnd, now, me: { username: '' }, busy: new Set(), admins: new Map(), load: new Map(), trash: new Map() }); }
   get d() { return this.store.d; }
   // ---- sending ----
   count(id) { return (this.load.get(id) || []).filter(t => t > this.now() - 60e3); }
@@ -32,9 +32,11 @@ export class Bot {
   async start() { // after a restart every running game goes on from where it was
     this.me = (await this.tg.call('getMe', {}, 30)) || this.me; if (this.me.error) throw new Error('BOT_TOKEN: ' + this.me.error);
     await this.tg.call('deleteWebhook', {}); await this.tg.call('setMyCommands', { commands: COMMANDS.map(([command, description]) => ({ command, description })) });
-    await this.tg.call('setChatMenuButton', { menu_button: { type: 'web_app', text: 'BIRGA', web_app: { url: this.app } } }); await this.tg.call('setMyDescription', { description: T.about }); await this.tg.call('setMyShortDescription', { short_description: T.short });
+    await this.latest(); await this.tg.call('setMyDescription', { description: T.about }); await this.tg.call('setMyShortDescription', { short_description: T.short });
     for (const [k, g] of Object.entries(this.d.games)) { if (g.v !== G.V) delete this.d.games[k]; else g.until = Math.max(g.until, this.now() + 12000); } this.store.touch(); return this.me;
   }
+  // the version goes into the link, so Telegram never opens a stored old page
+  async latest() { let v = ''; try { v = /main\.js\?v=(\d+)/.exec(await (await fetch(this.app + '?t=' + this.now(), { signal: AbortSignal.timeout(8000) })).text())?.[1] || ''; } catch { /* the site is away: keep the old link */ } if (this.ver !== undefined && (!v || v === this.ver)) return; this.ver = v; this.home = this.app + (v ? '?b=' + v : ''); await this.tg.call('setChatMenuButton', { menu_button: { type: 'web_app', text: 'BIRGA', web_app: { url: this.home } } }); }
   async admin(chat, user) { const k = chat + ':' + user, c = this.admins.get(k); if (c && c.t > this.now()) return c.v; const m = await this.tg.call('getChatMember', { chat_id: chat, user_id: user }, 1), v = ['creator', 'administrator'].includes(m?.status); this.admins.set(k, { v, t: this.now() + 60000 }); return v; }
   async rights(id) { const m = await this.tg.call('getChatMember', { chat_id: id, user_id: this.me.id }, 1), c = this.chat(id); if (m?.status) { c.del = m.status === 'creator' || (m.status === 'administrator' && !!m.can_delete_messages); this.store.touch(); } return !!c.del; }
 
@@ -54,9 +56,9 @@ export class Bot {
     if (m.migrate_to_chat_id) return this.move(m.chat.id, m.migrate_to_chat_id); if (!m.from || m.from.is_bot) return;
     const id = m.chat.id, own = m.chat.type === 'private', who = m.from, g = this.d.games[id], say = (t, kb) => this.send(id, t, kb), c = own ? null : this.chat(id, m.chat.title); if (own) { this.user(id, who.first_name).dm = true; this.store.touch(); } else this.quiet(m, g, c);
     const x = /^\/([a-z_]+)(?:@(\w+))?/i.exec(m.text || ''); if (!x) return own ? this.whisper(m, u) : null; if (x[2] && x[2].toLowerCase() !== this.me.username.toLowerCase()) return;
-    const cmd = x[1].toLowerCase(), arg = m.text.split(/\s+/)[1] || '', web = (text, q = '') => ({ text, web_app: { url: this.app + q } }), rules = [{ text: B.rules, callback_data: '-|rules' }], add = [{ text: B.add, url: this.addLink() }];
+    const cmd = x[1].toLowerCase(), arg = m.text.split(/\s+/)[1] || '', web = (text, q = '') => ({ text, web_app: { url: this.home + (q && this.home.includes('?') ? '&' + q : q && '?' + q) } }), rules = [{ text: B.rules, callback_data: '-|rules' }], add = [{ text: B.add, url: this.addLink() }];
     if (own && cmd === 'start') {
-      const pair = /^pair_([0-9a-f]{6})$/i.exec(arg)?.[1]; if (pair) return say(T.invited, [[web(B.app, '?pair=' + pair.toUpperCase())]]); if (arg === 'birga') return say(T.open, [[web(B.app)]]);
+      const pair = /^pair_([0-9a-f]{6})$/i.exec(arg)?.[1]; if (pair) return say(T.invited, [[web(B.app, 'pair=' + pair.toUpperCase())]]); if (arg === 'birga') return say(T.open, [[web(B.app)]]);
       const gid = /^join_(\w+)$/.exec(arg)?.[1]; if (gid) { const q = Object.values(this.d.games).find(q => q.id === gid); if (!q || q.phase !== 'lobby') return say(D.noGame, [add]); const r = this.enter(q, who); return say([POP.joined, POP.already].includes(r) ? D.joined(q) : r, this.back(q)); }
       if (arg === 'g') { const q = this.of(who.id), p = q?.players.find(p => p.id === who.id); if (p?.role && !p.dead) { await say(D[p.role](q, p)); if (q.phase === 'night' && p.act === undefined) await this.ask(q, p); return; } }
       return this.anim(id, 'hello', T.hello, [[web(B.app)], add, rules]);

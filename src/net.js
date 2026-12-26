@@ -2,8 +2,8 @@
 // Backend: Supabase (Postgres + Row Level Security + Realtime). Anonymous sign-in,
 // so nobody needs a password; only the two paired players can read their rows.
 // A local transport (BroadcastChannel + localStorage) is used for testing with ?net=local.
-import { NET_CONFIG } from './config.js?v=18';
-import { ANIMALS } from './data.js?v=18';
+import { NET_CONFIG } from './config.js?v=19';
+import { ANIMALS } from './data.js?v=19';
 
 // ---------- shared pet model ----------
 // The pair row holds the pet as it was at pet_at; needs then decay at fixed rates, so every client
@@ -56,15 +56,40 @@ class Emitter {
   emit(n, ...a) { (this.l[n] || []).forEach(f => { try { f(...a); } catch (e) { console.warn(e); } }); }
 }
 
+// ---------- the account of a Telegram user ----------
+// The bot checks who opened the app and gives a one-hour pass; the pass is kept under that person's id, so two
+// Telegram accounts on one phone never meet, and one person sees the same homes on every device.
+class Desk {
+  constructor(cfg) { this.cfg = cfg; this.id = cfg.tg.id; this.key = 'birga.pass.' + this.id; try { this.a = JSON.parse(localStorage.getItem(this.key)); } catch { this.a = null; } }
+  ok(ms) { return !!this.a?.at && this.a.exp - Date.now() > ms; }
+  keep(a) { this.a = a; try { localStorage.setItem(this.key, JSON.stringify(a)); } catch { /* storage unavailable */ } this.onpass?.(a); return a; }
+  async ask(more = {}, tries = 4) {
+    for (let i = 0; ; i++) {
+      let r, o; try { r = await fetch(this.cfg.auth + '/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData: this.cfg.tg.initData, bk: this.a?.bk, ...more }), signal: AbortSignal.timeout?.(12000) }); o = await r.json(); } catch { /* no connection */ }
+      if (r?.ok && o) return o.uid ? this.keep(o) : null; if (r?.status === 401) throw new Error('e_reopen'); if (i >= tries - 1) throw new Error('e_net'); await new Promise(f => setTimeout(f, 1000 * 2 ** i));
+    }
+  }
+  async open() { // the account a device made for itself before is handed over once
+    const old = this.cfg.mine?.(); if (!old && this.ok(300e3)) return this.a; const a = await this.ask(old ? { adopt: old } : {}); if (old) this.cfg.given?.(); return a;
+  }
+  token() { if (this.ok(120e3)) return Promise.resolve(this.a.at); if (!this.a && !this.busy) return Promise.resolve(null); return (this.busy ||= this.ask().then(a => a?.at || null).catch(e => { if (this.ok(0)) return this.a.at; throw e; }).finally(() => { this.busy = null; })); }
+}
+
 // ---------- Supabase transport ----------
 class SupabaseNet extends Emitter {
   constructor(cfg) { super(); this.cfg = cfg; this.pair = null; this.uid = null; this.ready = false; }
   async init() {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
-    this.sb = createClient(this.cfg.url, this.cfg.key, { auth: { persistSession: true, storageKey: 'birga.auth', autoRefreshToken: true } });
-    const { data: { session } } = await this.sb.auth.getSession();
+    let session = null;
+    if (this.cfg.auth && this.cfg.tg) {
+      this.desk = new Desk(this.cfg); const a = await this.desk.open(); this.sb ||= createClient(this.cfg.url, this.cfg.key, { accessToken: () => this.desk.token() }); this.desk.onpass = p => this.sb.realtime.setAuth(p.at); if (a) session = { user: { id: a.uid }, access_token: a.at };
+      this.guest = async () => { const g = createClient(this.cfg.url, this.cfg.key, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'birga.guest' } }), { data, error } = await g.auth.signInAnonymously(); if (error) return { error }; const p = await this.desk.ask({ adopt: data.session.refresh_token }); if (!p) throw new Error('e_net'); return { data: { session: { user: { id: p.uid }, access_token: p.at } } }; };
+    } else {
+      this.sb = createClient(this.cfg.url, this.cfg.key, { auth: { persistSession: true, storageKey: 'birga.auth', autoRefreshToken: true } });
+      session = (await this.sb.auth.getSession()).data.session; this.sb.auth.onAuthStateChange((_e, s) => { if (s?.access_token) this.sb.realtime.setAuth(s.access_token); });
+      this.guest = () => this.sb.auth.signInAnonymously();
+    }
     if (session) this.useSession(session);
-    this.sb.auth.onAuthStateChange((_e, s) => { if (s?.access_token) this.sb.realtime.setAuth(s.access_token); });
     this.ready = true;
     if (session) await this.loadPair(); else this.setPair(null);
     // live events are lost while the phone is locked or the connection drops: ask again afterwards
@@ -78,7 +103,7 @@ class SupabaseNet extends Emitter {
   // anonymous accounts an hour per address, and many phones share one mobile operator address.
   async signIn() {
     if (this.uid) return;
-    const { data, error } = await this.sb.auth.signInAnonymously();
+    const { data, error } = await this.guest();
     if (error) throw new Error(error.status === 429 ? 'rate_limit' : this.err(error));
     this.useSession(data.session);
   }
@@ -205,9 +230,9 @@ class LocalNet extends Emitter {
   partnerPresence() { return this.partner || null; }
 }
 
-export function createNet() {
+export function createNet(who = {}) {
   const q = new URLSearchParams(location.search);
   if (q.get('net') === 'local') return new LocalNet();
-  if (NET_CONFIG.url && NET_CONFIG.key) return new SupabaseNet(NET_CONFIG);
+  if (NET_CONFIG.url && NET_CONFIG.key) return new SupabaseNet({ ...NET_CONFIG, ...who, ...(location.hostname === 'localhost' && q.get('auth') ? { auth: q.get('auth') } : {}) }); // ?auth= only for tests
   return null;
 }

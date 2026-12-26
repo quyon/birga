@@ -1,4 +1,4 @@
-import { createServer } from 'node:http'; import { Tg } from './tg.js'; import { Store } from './store.js'; import { Bot, TIMES } from './bot.js';
+import { createServer } from 'node:http'; import { Tg } from './tg.js'; import { Store } from './store.js'; import { Bot, TIMES } from './bot.js'; import { Accounts } from './accounts.js';
 const token = (process.env.BOT_TOKEN || '').trim(); if (!token) { console.error('BOT_TOKEN yo‘q. Railway → Variables bo‘limiga qo‘shing, bot o‘zi ishga tushadi.'); setInterval(() => {}, 1e9); await new Promise(() => {}); }
 const dir = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || './data'; if (process.env.RAILWAY_PROJECT_ID && !process.env.RAILWAY_VOLUME_MOUNT_PATH) console.warn('Diqqat: volume ulanmagan, qayta ishga tushganda natijalar o‘chadi.');
 // Diamonds are sold by the Supabase function "pay": one bot has one listener, so payments are handed over from here.
@@ -6,8 +6,13 @@ const { PAY_URL, WEBHOOK_SECRET, APP_URL, FAST } = process.env, pay = PAY_URL &&
 const store = new Store(dir), tg = new Tg(token, process.env.TG_API), bot = new Bot(tg, store, { pay, ...(APP_URL ? { app: APP_URL } : {}), ...(FAST ? { times: Object.fromEntries(Object.entries(TIMES).map(([k, v]) => [k, v / +FAST])) } : {}) });
 const me = await bot.start(); console.log(`@${me.username} ishga tushdi, davom etayotgan o‘yinlar: ${Object.keys(store.d.games).length}`);
 let live = true; const timer = setInterval(() => bot.tick(), 500);
-if (process.env.PORT) createServer((q, s) => s.end('ok')).listen(process.env.PORT);
-const stop = () => { if (!live) return; live = false; clearInterval(timer); store.flush(); setTimeout(() => process.exit(0), 300); }; process.on('SIGTERM', stop); process.on('SIGINT', stop);
+const acc = new Accounts(store, { token, url: process.env.SUPABASE_URL || 'https://ugffacnrnonivsppwlrq.supabase.co', key: process.env.SUPABASE_KEY || 'sb_publishable_PTly-YCmY6hbz-DBCZoyKA_-ZKJGs9i' }); // the public key
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', 'content-type': 'application/json', 'cache-control': 'no-store' };
+if (process.env.PORT) createServer(async (q, s) => {
+  const end = (c, o) => { s.writeHead(c, cors); s.end(JSON.stringify(o)); }; if (q.method === 'OPTIONS') return end(204, {}); if (q.method !== 'POST' || q.url.split('?')[0] !== '/session') return end(200, { ok: true });
+  try { let b = ''; for await (const c of q) { b += c; if (b.length > 12000) return end(413, { error: 'big' }); } end(...await acc.session(JSON.parse(b))); } catch { if (!s.headersSent) end(400, { error: 'bad' }); }
+}).listen(process.env.PORT);
+setInterval(() => bot.latest().catch(() => {}), 300e3); const stop = () => { if (!live) return; live = false; clearInterval(timer); store.flush(); setTimeout(() => process.exit(0), 300); }; process.on('SIGTERM', stop); process.on('SIGINT', stop);
 process.on('unhandledRejection', e => console.error('unhandled', e));
 while (live) {
   let j; try { j = await tg.raw('getUpdates', { offset: store.d.offset, timeout: 25, allowed_updates: ['message', 'callback_query', 'my_chat_member', 'pre_checkout_query'] }, 40000); } catch { await new Promise(r => setTimeout(r, 1500)); continue; }

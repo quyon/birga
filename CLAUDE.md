@@ -140,3 +140,9 @@ The scene between the `<!--splash-->` marks in index.html is written by `node to
 
 ## bot/ — the one BIRGA bot (Railway): opens the app, takes invites, hosts the group game «Tortni kim yedi?»
 `NET_CONFIG.bot` (username) switches on Telegram invite links and the group game's card in the games menu. see `bot/README.md`. No packages, long polling, one JSON file on a volume. The token lives only in Railway variables.
+
+## Accounts and people
+- Inside Telegram an account belongs to the Telegram user, not to the device: `Desk` in net.js sends the signed initData to `NET_CONFIG.auth` (bot/src/accounts.js), which keeps the Supabase refresh token and returns one-hour passes. Local keys carry the Telegram id (`birga.save.v1.tg<id>`, `birga.pass.<id>`). Outside Telegram the old anonymous session is used.
+- `node tools/accounts.mjs http://localhost:8765/ /tmp/o/acc` checks it all: two people on one phone, one person on two phones, a forged signature, an old save.
+- People are drawn by src/face.js (Telegram picture or first letter); names and pictures travel as board row `{w:'nm',v,p}`.
+- `lookForNew()` in main.js reloads an open app when index.html carries a higher `?v=`.

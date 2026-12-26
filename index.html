@@ -214,6 +214,7 @@ input.name{width:100%;height:50px;border-radius:16px;border:3px solid #ffd7b0;ba
 .hscroll{flex:1;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;padding:calc(10px + var(--safe-t)) 14px 18px;scrollbar-width:none}
 .htop{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .ava,.hset{width:50px;height:50px;border-radius:50%;background:#fff;border:3px solid #4a2c22;padding:0;flex:none;display:grid;place-items:center;overflow:hidden}
+.tgp{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:50%;overflow:hidden;background:var(--c);color:#fff}.tgp b{font-size:22px;font-weight:900;line-height:1}.tgp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.tgp.big{position:absolute;left:50%;top:44px;translate:-50% 0;width:84px;height:84px;border:4px solid #fff;box-shadow:0 0 0 3px #4a2c22}.tgp.big b{font-size:42px}.tgp.ghost{opacity:.35}.ava .tgp{width:44px;height:44px}
 .ava svg{width:46px;height:46px;stroke:none}.hset svg{width:25px;height:25px;color:#4a2c22}
 .hcen{flex:1;text-align:center;min-width:0}.hcen h1{margin:0;font-size:27px;font-weight:900;letter-spacing:1px;line-height:1}.hcen b{font-size:18px;font-weight:900;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hcen b img{width:20px;height:20px;vertical-align:-3px}.hcen small{font-weight:800;color:#a2674a;font-size:13px}
 .winv{width:100%;display:flex;align-items:center;gap:10px;background:#ff7f9f;color:#fff;border:3px solid #4a2c22;border-radius:24px;padding:10px 12px;margin-bottom:12px;text-align:left}
@@ -363,6 +364,6 @@ input.name{width:100%;height:50px;border-radius:16px;border:3px solid #ffd7b0;ba
     window.splash = { go: v => { to = Math.max(to, v); }, done: quick => new Promise(ok => { const off = () => { cancelAnimationFrame(raf); el.classList.add('bye'); setTimeout(() => el.remove(), 450); ok(); }; if (quick) return off(); setTimeout(() => { cap = to = 1; const meet = () => { if (p < 0.985) { p += 0.02; return setTimeout(meet, 16); } el.classList.add('met'); setTimeout(off, 900); }; meet(); }, Math.max(0, 1300 - performance.now() + t0)); }) }; })();
   </script>
 </div>
-<script type="module" src="./src/main.js?v=18"></script>
+<script type="module" src="./src/main.js?v=19"></script>
 </body>
 </html>
