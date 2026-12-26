@@ -1,6 +1,6 @@
 // The host of the game: lobby, timers, buttons. Rules are in game.js, words in texts.js.
 import * as G from './game.js'; import * as AI from './ai.js'; import { B, COMMANDS, POP, T, cut, esc, n } from './texts.js';
-export const TIMES = { lobby: 60, more: 30, few: 120, night: 30, day: 90, vote: 30, confirm: 15, quick: 7 };
+export const TIMES = { lobby: 60, more: 30, few: 120, night: 30, day: 90, vote: 30, confirm: 15, quick: 8 };
 const TEMPO = { tez: 0.65, oddiy: 1, sekin: 1.5 }, CAP = 150, BAN = 15 * 60e3, COINS = { win: 10, play: 3, hit: 2 };
 const day = t => new Date(t + 5 * 3600e3).toISOString().slice(0, 10), week = t => Math.floor((t + 5 * 3600e3 - 4 * 864e5) / (7 * 864e5)); // Tashkent time, weeks start on Monday
 const rows = (a, k = 2) => a.reduce((r, x, i) => (i % k ? r[r.length - 1].push(x) : r.push([x]), r), []);
@@ -11,7 +11,7 @@ export class Bot {
   note(id) { const L = (this.load.get(id) || []).filter(t => t > this.now() - 60e3); L.push(this.now()); this.load.set(id, L); if (this.load.size > 5000) this.load.clear(); }
   send(id, ...a) { this.note(id); return this.tg.send(id, ...a); }
   edit(id, ...a) { this.note(id); return this.tg.edit(id, ...a); }
-  tidy(g, text) { if ((this.load.get(g.chat) || []).filter(x => x > this.now() - 60e3).length < 15) this.edit(g.chat, g.mid, text); } // old buttons may stay when the minute is busy: they answer politely
+  tidy(g, text) { if ((this.load.get(g.chat) || []).filter(x => x > this.now() - 60e3).length < 12) this.edit(g.chat, g.mid, text); } // old buttons may stay when the minute is busy: they answer politely
   chat(id, title) { const c = (this.d.chats[id] ||= { tempo: 'oddiy', next: [], ban: {}, late: {}, top: {} }); if (title) c.title = title; return c; }
   secs(g, k) { return Math.max(1, Math.round(this.times[k] * (['lobby', 'more', 'few', 'quick'].includes(k) ? 1 : TEMPO[this.chat(g.chat).tempo] || 1) * (k === 'day' && g.solo ? 0.5 : 1) * (k === 'day' && g.players.length > 12 ? 1.2 : 1))); }
   set(g, k) { g.since = this.now(); g.until = g.since + this.secs(g, k) * 1000; g.dirty = false; g.edited = g.since; this.store.touch(); }
@@ -168,7 +168,7 @@ export class Bot {
       if (g.phase === 'day' && (end || (calm && G.skips(g) >= G.skipNeed(g)))) return await this.toVote(g);
       if (g.phase === 'vote' && (end || (calm && G.voteDone(g)))) return await this.toConfirm(g);
       if (g.phase === 'confirm') { const y = G.tally(g); if (end || (calm && y.yes + y.no >= y.all)) return await this.judge(g); }
-      if (g.dirty && t - g.edited >= gap && (this.load.get(g.chat) || []).filter(x => x > t - 60e3).length < 9) await this.paint(g); // counters wait when the minute is busy
+      if (g.dirty && t - g.edited >= gap && (this.load.get(g.chat) || []).filter(x => x > t - 60e3).length < 8) await this.paint(g); // counters wait when the minute is busy
     } catch (e) { console.error('step', e); } finally { this.busy.delete(g.id); }
   }
 }
