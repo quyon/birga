@@ -9,7 +9,7 @@ const { A, B, check, pair, done } = await twoPlayers(base, {
   b: { animal: 'bunny', petName: 'Oppoq', myName: 'Malika', coins: 900, needs: { hunger: 90, happy: 90, hygiene: 90, energy: 90 }, fridge: { apple: 3 } },
 });
 const st = p => p.evaluate(() => { const S = window.BIRGA.S; return { animal: S.animal, name: S.petName, needs: S.needs, sleeping: S.sleeping, outfit: S.outfit, shared: !!window.BIRGA.shared.pet, pet: window.BIRGA.pet.cfg.id }; });
-await pair(); await W(800);
+await pair(); { const t0 = Date.now(); for (let i = 0; i < 40 && !((await st(A)).shared && (await st(B)).shared); i++) await W(250); console.log('shared after', Date.now() - t0, 'ms'); await W(400); }
 let a = await st(A), b = await st(B);
 check(a.shared && b.shared, 'both players are in shared-pet mode');
 check(b.animal === 'fox' && b.name === 'Tulki' && b.pet === 'fox', 'B adopted the inviter\'s fox Tulki');
