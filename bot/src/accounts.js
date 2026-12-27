@@ -20,7 +20,7 @@ export class Accounts {
   // the other person of a shared home, asked under this person's own pass, so only their own homes can be seen
   async partner(s, room) { const r = await fetch(`${this.url}/rest/v1/pairs?select=a,b&id=eq.${room}`, { headers: { apikey: this.key, authorization: 'Bearer ' + s.at }, signal: AbortSignal.timeout(9000) }); if (!r.ok) throw new Error('rest ' + r.status); const p = (await r.json())[0]; return !p?.b ? null : p.a === s.uid ? p.b : p.b === s.uid ? p.a : null; }
   owner(uid) { const k = Object.keys(this.d).find(k => this.d[k].uid === uid); return k ? +k : 0; }
-  keep(id, s) { this.d[id] = { uid: s.uid, k: this.seal({ id, rt: s.rt }), at: s.at, exp: s.exp }; this.store.flush(); return this.d[id]; }
+  keep(id, s) { this.d[id] = { uid: s.uid, k: this.seal({ id, rt: s.rt }), at: s.at, exp: s.exp }; this.store.touch(); /* not at once: thousands of people renew their pass every hour, and if we stop before the write, the app brings the sealed key back (bk) */ return this.d[id]; }
   // b = { initData, adopt?: a key the app itself made, bk?: the sealed key it was given last time }
   session(b) {
     const id = whoIs(b?.initData, this.token, this.now()); if (!id) return Promise.resolve([401, { error: 'auth' }]);

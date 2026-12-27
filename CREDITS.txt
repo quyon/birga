@@ -1,3 +1,4 @@
 BIRGA v2 (2D)
 Food, furniture and effect pictures: Microsoft Fluent Emoji 3D (https://github.com/microsoft/fluentui-emoji), MIT License, (c) Microsoft Corporation.
 Pets (8 animals, vector rig), rooms, Birga TV channels, UI, sounds: original, made for BIRGA.
+Font: Nunito (SIL Open Font License 1.1). Server library: @supabase/supabase-js (MIT), (c) Supabase.

@@ -2,8 +2,8 @@
 // Backend: Supabase (Postgres + Row Level Security + Realtime). Anonymous sign-in,
 // so nobody needs a password; only the two paired players can read their rows.
 // A local transport (BroadcastChannel + localStorage) is used for testing with ?net=local.
-import { NET_CONFIG } from './config.js?v=23';
-import { ANIMALS } from './data.js?v=23';
+import { NET_CONFIG } from './config.js?v=24';
+import { ANIMALS } from './data.js?v=24';
 
 // ---------- shared pet model ----------
 // The pair row holds the pet as it was at pet_at; needs then decay at fixed rates, so every client
@@ -83,7 +83,7 @@ class Desk {
 class SupabaseNet extends Emitter {
   constructor(cfg) { super(); this.cfg = cfg; this.pair = null; this.uid = null; this.ready = false; }
   async init() {
-    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
+    const { createClient } = await import('./vendor/supabase-2.49.4.js'); // our own copy (tools/vendor.md): the chat must not depend on another site
     let session = null;
     if (this.cfg.auth && this.cfg.tg) {
       this.desk = new Desk(this.cfg); const a = await this.desk.open(); this.sb ||= createClient(this.cfg.url, this.cfg.key, { accessToken: () => this.desk.token() }); this.desk.onpass = p => this.sb.realtime.setAuth(p.at); if (a) session = { user: { id: a.uid }, access_token: a.at };
@@ -97,9 +97,10 @@ class SupabaseNet extends Emitter {
     this.ready = true;
     if (session) await this.loadPair(); else this.setPair(null);
     // live events are lost while the phone is locked or the connection drops: ask again afterwards
-    const again = () => { if (!document.hidden) this.sync(); };
+    let next = 0, gap = 8000; const again = () => { if (!document.hidden) this.sync(); };
     document.addEventListener('visibilitychange', again); addEventListener('online', again);
-    setInterval(() => { if (this.pair && (!this.pair.b || !this.live())) again(); }, 8000);
+    // without the live channel the server is asked now and then, more and more rarely: 8 s … 40 s
+    setInterval(() => { const live = this.live(); if (live) gap = 8000; if (document.hidden || !this.pair || (this.pair.b && live) || Date.now() < next) return; next = Date.now() + (live ? 20000 : gap); gap = Math.min(40000, gap * 1.4); again(); }, 4000);
     return true;
   }
   useSession(s) { this.uid = s.user.id; this.sb.realtime.setAuth(s.access_token); }
@@ -142,6 +143,18 @@ class SupabaseNet extends Emitter {
     try { for (const u of [this.pair.a, this.pair.b]) for (;;) { const f = `${this.pair.id}/${u}`, { data } = await this.sb.storage.from('media').list(f, { limit: 100 }); if (!data?.length) break; const { error } = await this.sb.storage.from('media').remove(data.map(x => `${f}/${x.name}`)); if (error || data.length < 100) break; } } catch { /* the room is closed anyway */ }
   }
   live() { return !!this.chReady && this.ch?.state === 'joined' && this.sb.realtime.isConnected(); }
+  // What this phone already has of the open home: the newest board rows, and the number of the newest row. It is read once; afterwards
+  // only later rows are asked for, so a phone with a poor connection does not load the same 400 rows again and again.
+  fill() {
+    const id = this.pair?.id; if (!id) return Promise.resolve(null); if (this.box?.id === id) return this.box.p; const q = () => this.sb.from('messages').select('*').eq('pair_id', id).order('id', { ascending: false }), box = this.box = { id, w: [], ids: new Set(), last: 0, full: false };
+    box.p = (async () => { const n = await q().limit(1), w = await q().eq('kind', 'act').like('body', '{"w"%').not('body', 'like', DUEL + '%').limit(400); if (n.error || w.error) throw n.error || w.error; const had = box.w; box.w = w.data.reverse(); for (const m of box.w) box.ids.add(m.id); box.last = Math.max(box.last, n.data[0]?.id || 0); box.full = true; for (const m of had) if (!box.w.some(x => x.id === m.id)) box.w.push(m); return box; })();
+    box.p.catch(() => { if (this.box === box) this.box = null; }); return box.p;
+  }
+  note(m) { const b = this.box; if (!b || m.pair_id !== b.id || b.ids.has(m.id)) return false; b.ids.add(m.id); b.last = Math.max(b.last, m.id); if (lane(m) === 'widget') { b.w.push(m); if (b.w.length > 420) b.w.splice(0, b.w.length - 400); } return true; }
+  async later() { // rows after the newest known one; a little overlap, because rows may be finished in another order than they were numbered
+    const b = await this.fill(); if (!b || this.box !== b) return; const fresh = []; for (let i = 0, from = b.last - 200; i < 8; i++) { const { data, error } = await this.sb.from('messages').select('*').eq('pair_id', b.id).gt('id', from).order('id').limit(500); if (error) throw error; if (this.box !== b) return; fresh.push(...data); if (data.length < 500) break; from = data.at(-1).id; }
+    if (!b.told) { b.told = true; this.emit('history', await this.history()); this.emit('widgets', b.w.slice()); } const known = b.last, add = fresh.filter(m => !b.ids.has(m.id) && (m.id > known || Date.parse(m.created_at) > Date.now() - 6e5)); for (const m of add) this.note(m); const of = k => add.filter(m => lane(m) === k); if (of('message').length) this.emit('history', of('message')); if (of('widget').length) this.emit('widgets', b.w.slice()); for (const m of of('duel')) this.emit('duel', m);
+  }
   // fetch what the live channel may have missed: partner joined or left, pet, messages
   async sync() {
     if (!this.uid || this.syncing) return; this.syncing = true;
@@ -152,12 +165,12 @@ class SupabaseNet extends Emitter {
       if (p?.id !== had?.id || p?.b !== had?.b) { this.setPair(p || null); if (had?.b && !p) this.emit('left'); return; }
       if (!p?.b) return;
       this.pair = p; if (p.pet && p.pet.by !== this.uid) this.emit('pet', p.pet, p.pet_at);
-      this.emit('history', await this.history()); this.emit('widgets', await this.widgets());
+      await this.later(); this.emit('synced');
     } catch { /* still offline: the next try will do */ } finally { this.syncing = false; }
   }
   setPair(p) {
     const changed = (p?.id || null) !== (this.pair?.id || null);
-    this.pair = p; if (changed) this.subscribe(); this.emit('pair', p);
+    this.pair = p; if (changed) this.box = null; if (changed) this.subscribe(); this.emit('pair', p);
   }
   take(p) { this.want = p?.id || null; this.verified = true; this.all = [...(this.all || []).filter(x => x.id !== p?.id), ...(p ? [p] : [])]; this.setPair(p); return p; }
   async createPair(name) { await this.signIn(); const { data, error } = await this.rpc('room_create', { p_name: name }, 'create_pair', { p_name: name }); if (error) throw new Error(this.err(error)); return this.take(data); }
@@ -168,11 +181,7 @@ class SupabaseNet extends Emitter {
     const { data, error } = await this.sb.from('messages').select('*').eq('pair_id', this.pair.id).not('body', 'like', '{"w"%').order('id', { ascending: false }).limit(limit);
     if (error) throw error; return (data || []).reverse();
   }
-  async widgets(limit = 400) {
-    if (!this.pair?.b) return [];
-    const { data, error } = await this.sb.from('messages').select('*').eq('pair_id', this.pair.id).eq('kind', 'act').like('body', '{"w"%').not('body', 'like', DUEL + '%').order('id', { ascending: false }).limit(limit);
-    if (error) throw error; return (data || []).reverse();
-  }
+  async widgets() { return this.pair?.b ? (await this.fill()).w.slice() : []; }
   // the newest game of one kind: its first row and everything that happened in it
   async duel(g) {
     if (!this.pair?.b) return []; const id = this.pair.id, q = () => this.sb.from('messages').select('*').eq('pair_id', id).eq('kind', 'act'), a = await q().like('body', openDuel(g) + '%').order('id', { ascending: false }).limit(1);
@@ -187,7 +196,7 @@ class SupabaseNet extends Emitter {
     if (this.ch) { this.sb.removeChannel(this.ch); this.ch = null; this.chReady = false; }
     const p = this.pair; if (!p) return;
     const ch = this.sb.channel('pair:' + p.id, { config: { private: true, presence: { key: this.uid }, broadcast: { self: false } } });
-    ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `pair_id=eq.${p.id}` }, e => this.emit(lane(e.new), e.new))
+    ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `pair_id=eq.${p.id}` }, e => { this.note(e.new); this.emit(lane(e.new), e.new); })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pairs', filter: `id=eq.${p.id}` }, e => { const was = this.pair; this.pair = e.new; if (!was?.b && e.new.b) this.emit('pair', e.new); if (e.new.pet && e.new.pet.by !== this.uid) this.emit('pet', e.new.pet, e.new.pet_at); })
       .on('broadcast', { event: 'typing' }, e => this.emit('typing', e.payload))
       .on('broadcast', { event: 'live' }, e => this.emit('live', e.payload))

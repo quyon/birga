@@ -6,10 +6,19 @@
 <meta name="theme-color" content="#ffb347">
 <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
 <title>BIRGA</title>
-<meta name="claude:search" content="BIRGA is a cozy illustrated virtual pet game in the style of Talking Tom and Widgetable, in Uzbek, Russian and English. You pick a fluffy kitten, bunny, panda or other baby animal, feed it by dragging food to its mouth, wash it with soap and a shower, put it to bed, grow a garden and decorate rooms. Coins come from mini-games and buy food, furniture and clothes.">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito@5.1.0/700.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito@5.1.0/900.css">
+<meta name="description" content="Ikki kishi, bitta jonivor. Birga boqing, o‘ynang va gaplashing.">
+<meta property="og:title" content="BIRGA — ikki kishi, bitta jonivor">
+<meta property="og:description" content="Sherigingiz bilan jonivor boqing, o‘ynang va gaplashing. Telegramda, bepul.">
+<meta property="og:image" content="https://quyon.github.io/birga/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23ffb347'/><path d='M32 52C6 34 12 14 24 14c5 0 8 4 8 7 0-3 3-7 8-7 12 0 18 20-8 38z' fill='%23fff'/></svg>">
 <style>
+@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(assets/font/nunito-cyrillic-700.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(assets/font/nunito-latin-ext-700.woff2) format('woff2');unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(assets/font/nunito-latin-700.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Nunito;font-weight:900;font-display:swap;src:url(assets/font/nunito-cyrillic-900.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Nunito;font-weight:900;font-display:swap;src:url(assets/font/nunito-latin-ext-900.woff2) format('woff2');unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Nunito;font-weight:900;font-display:swap;src:url(assets/font/nunito-latin-900.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{--ink:#4a2c1d;--cream:#fff8ec;--orange:#ff9f2e;--orange2:#ff7a1a;--pink:#ff6f91;--teal:#28b6a8;--sky:#4aa8ff;--shadow:0 4px 0 rgba(0,0,0,.18),0 8px 18px rgba(0,0,0,.15);--safe-t:max(env(safe-area-inset-top,0px),calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)));--safe-b:max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px))}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#2b1d3a;font-family:Nunito,system-ui,sans-serif;color:var(--ink);touch-action:none}
@@ -144,7 +153,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
 .onb{position:absolute;inset:0;z-index:25;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
 .onb .head{pointer-events:auto;text-align:center;padding:calc(22px + var(--safe-t)) 16px 0}
 .onb h1{margin:0;font-size:40px;font-weight:900;color:#fff;letter-spacing:2px;text-shadow:0 4px 0 #e0761a,0 8px 18px rgba(0,0,0,.2)}
-.onb p{margin:4px 0 0;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.onb p{margin:4px auto 0;max-width:330px;font-weight:900;line-height:1.2;color:#fff;-webkit-text-stroke:4px #a4551a;paint-order:stroke fill}
+.onb .olang{display:inline-flex;margin-top:10px;background:rgba(255,255,255,.9);border-radius:16px;padding:4px;color:var(--ink)}.onb .olang button{padding:8px 13px;font-size:14px;background:none}.onb .olang .on{background:var(--orange2)}
 .onb .foot{pointer-events:auto;background:var(--cream);border-radius:28px 28px 0 0;padding:16px 16px calc(18px + var(--safe-b));box-shadow:0 -6px 24px rgba(0,0,0,.2)}
 .onb .pickrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .onb .pickrow .round{color:var(--orange2)}
@@ -364,6 +374,6 @@ input.name{width:100%;height:50px;border-radius:16px;border:3px solid #ffd7b0;ba
     window.splash = { go: v => { to = Math.max(to, v); }, done: quick => new Promise(ok => { const off = () => { cancelAnimationFrame(raf); el.classList.add('bye'); setTimeout(() => el.remove(), 450); ok(); }; if (quick) return off(); setTimeout(() => { cap = to = 1; const meet = () => { if (p < 0.985) { p += 0.02; return setTimeout(meet, 16); } el.classList.add('met'); setTimeout(off, 900); }; meet(); }, Math.max(0, 1300 - performance.now() + t0)); }) }; })();
   </script>
 </div>
-<script type="module" src="./src/main.js?v=23"></script>
+<script type="module" src="./src/main.js?v=24"></script>
 </body>
 </html>

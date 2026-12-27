@@ -80,6 +80,9 @@ node chat2.mjs   http://localhost:8765/index.html /tmp/c   # ikki o'yinchi: juft
 node pet2.mjs    http://localhost:8765/index.html /tmp/p   # birgalikdagi jonivor
 node invite2.mjs http://localhost:8765/index.html /tmp/i   # taklif havolasi, start_param
 node life.mjs    http://localhost:8765/index.html /tmp/l   # xatti-harakat, ko'tarish va tashlash
+node newcomer.mjs http://localhost:8765/ /tmp/n 60          # yangi odam uch tilda + minglab tasodifiy bosish
+node cloudtest.mjs http://localhost:8765/                  # Telegram bulutiga saqlash va yangi telefonda tiklash
+node realpoor.mjs http://localhost:8765/                   # haqiqiy server, jonli kanal uzilgan
 node seasons.mjs http://localhost:8765/index.html /tmp/s   # fasllar
 node sqltest.mjs                                           # schema.sql va RLS (server kerak emas)
 node real.mjs    http://localhost:8765/index.html /tmp/real # haqiqiy Supabase: 3 ta anonim akkaunt ochadi, soatiga 10 martadan kam
@@ -162,3 +165,10 @@ One wallet for the app, the clothes, the group game and the bot's shop: `bot/src
 - Jigsaw pictures: `node tools/jigpics.mjs http://localhost:8765/ [p1..p6]`; an own photo goes to the `media` bucket. Loose pieces are each player's own, live `h` messages show the piece in the partner's hand.
 - "Your turn" in Telegram: `POST /turn` → bot/src/turns.js; the bot checks the shared home with the sender's pass; one message in ten minutes per game, ten a day, can be switched off. Button: `?duel=<kind>&room=<pair id>`.
 - Tests: `node tools/duel2.mjs http://localhost:8765/ /tmp/o/du`, live: `node tools/realduel.mjs http://localhost:8765/ /tmp/o/rd` (two anonymous accounts).
+
+## v24: before the public launch
+- The page needs no other site except telegram.org: supabase-js is `src/vendor/`, the font `assets/font/` (see tools/vendor.md).
+- net.js reads the board once (`fill()`), then only later rows (`later()`); without the live channel it asks every 8–40 s. `widgets` is emitted with the whole known list, `synced` after every successful sync.
+- Telegram's cloud gets changed pieces only, every 20 s and when the app is hidden.
+- `supabase/v8.sql` (index for the rate limit, server time, 60 MB a day per person, 900 MB in all; `node tools/sql8test.mjs`). Install it after v7.sql; the app works without it too.
+- `privacy.html` (uz/ru/en), linked from the settings and the bot's /privacy. Keep it true when something new is stored.

@@ -1,25 +1,25 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=23';
-import { Pet } from './pet.js?v=23';
-import { Sound } from './audio.js?v=23';
-import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=23';
-import { runGame } from './games.js?v=23';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=23';
-import { NET_CONFIG } from './config.js?v=23';
-import { Chat } from './chat.js?v=23';
-import { Brain } from './brain.js?v=23';
-import { Hub } from './hub.js?v=23';
-import { Decor } from './decor.js?v=23';
-import { Us } from './us.js?v=23';
-import { sticker } from './art.js?v=23';
-import { Dress } from './dress.js?v=23';
-import { House } from './house.js?v=23';
-import { Rooms } from './rooms.js?v=23';
-import { Pay } from './pay.js?v=23';
-import { Duels } from './duels.js?v=23';
-import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=23';
-import { okPic } from './face.js?v=23';
-import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=23';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=24';
+import { Pet } from './pet.js?v=24';
+import { Sound } from './audio.js?v=24';
+import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=24';
+import { runGame } from './games.js?v=24';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=24';
+import { NET_CONFIG } from './config.js?v=24';
+import { Chat } from './chat.js?v=24';
+import { Brain } from './brain.js?v=24';
+import { Hub } from './hub.js?v=24';
+import { Decor } from './decor.js?v=24';
+import { Us } from './us.js?v=24';
+import { sticker } from './art.js?v=24';
+import { Dress } from './dress.js?v=24';
+import { House } from './house.js?v=24';
+import { Rooms } from './rooms.js?v=24';
+import { Pay } from './pay.js?v=24';
+import { Duels } from './duels.js?v=24';
+import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=24';
+import { okPic } from './face.js?v=24';
+import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=24';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -100,10 +100,11 @@ function normalize(s) {
 }
 let S = normalize(store.get());
 const CLOUD = tg?.CloudStorage && tg.isVersionAtLeast?.('6.9') ? tg.CloudStorage : null;
-let cloudTimer;
+let cloudTimer = 0; const cloudSent = [];
 let restarting = false; // the page is about to start again in another room: nothing may write the old state back
-const save = () => { if (restarting) return; S.last = Date.now(); store.set(S); if (CLOUD) { clearTimeout(cloudTimer); cloudTimer = setTimeout(cloudSave, 1500); } };
-function cloudSave() { try { const str = JSON.stringify(S); const parts = str.match(/[\s\S]{1,4000}/g) || ['']; parts.forEach((p, i) => CLOUD.setItem('birga_' + i, p)); CLOUD.setItem('birga_n', String(parts.length)); } catch { /* cloud unavailable */ } }
+const save = () => { if (restarting) return; S.last = Date.now(); store.set(S); if (CLOUD && !cloudTimer) cloudTimer = setTimeout(cloudSave, 20000); };
+// Telegram's cloud gets only the pieces that changed, at most every 20 s, and at once when the app is put away
+function cloudSave() { clearTimeout(cloudTimer); cloudTimer = 0; try { const parts = JSON.stringify(S).match(/[\s\S]{1,4000}/g) || [''], put = (i, k, v) => { if (cloudSent[i] === v) return; cloudSent[i] = v; CLOUD.setItem(k, v, e => { if (e) cloudSent[i] = null; }); }; parts.forEach((p, i) => put(i + 1, 'birga_' + i, p)); put(0, 'birga_n', String(parts.length)); } catch { /* cloud unavailable */ } }
 function cloudLoad() {
   return new Promise(res => {
     if (!CLOUD) return res(null);
@@ -149,7 +150,7 @@ async function boot() {
     } catch { /* older Telegram clients */ }
     const u = tg.initDataUnsafe?.user; if (u) { S.tgName = u.first_name; if (!store.get() && u.language_code) S.lang = /^ru/.test(u.language_code) ? 'ru' : /^uz/.test(u.language_code) ? 'uz' : S.lang; }
     const cloud = await cloudLoad();
-    if (cloud && (cloud.last || 0) > (S.last || 0)) S = normalize(cloud);
+    if (cloud && (!store.get()?.animal || (cloud.last || 0) > (S.last || 0))) { const l = cloud.lang; S = normalize(cloud); if (l) S.lang = l; } // a new phone (or a cleaned one) has no game of its own: the cloud's is the right one, however old
   }
   startCode = readStartCode();
   awayHours = (Date.now() - (S.last || Date.now())) / 3600000;
@@ -170,7 +171,7 @@ async function boot() {
   const loop = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; frame(dt); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   setInterval(() => { applyElapsed(); updateMeters(); updateNeeds(); growPlots(); if (hub?.open && !hub.busyDom?.()) hub.render(); save(); if (scene.stale() && canAct()) { scene.setRoom(room, S.furn, S.plots); afterBuild(); } }, 10000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { applyElapsed(); updateMeters(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (CLOUD && !restarting) cloudSave(); } else { applyElapsed(); updateMeters(); } });
 }
 // warm the image cache so rooms appear complete
 function preload() {
@@ -588,6 +589,7 @@ function land() {
 }
 // the brain may act only when the player is not busy with the pet
 function canAct() {
+  if (dress?.open || decor?.open) return false;
   return !S.sleeping && !onbOpen && !down && !dragging && !falling && !tvOn && !musicOn && !bigTv && !document.hidden
     && !$('#sheet')?.classList.contains('on') && !chat?.open && !document.querySelector('.mg')
     && !(room === 'bath' && (tool || showerOn || pet.wet > 0 || pet.foamCount() > 0)) && !(room === 'garden' && tool)
@@ -914,11 +916,12 @@ function openSettings() {
     <button class="row2 nmrow" id="names">${(NAMES[S.lang] || NAMES.uz)[0]}<span>${esc(S.petName || '')} · ${esc(myName())} ${icon('pencil', 'style="width:18px;height:18px"')}</span></button>
     <div class="cta"><button class="btn" id="chpet">${t('changePet')}</button></div>
     <div class="cta"><button class="btn red" id="reset">${t('resetGame')}</button></div>
-    <p style="font-size:11px;color:#9a7a64;font-weight:700;text-align:center;margin-top:14px">Art: Microsoft Fluent Emoji (MIT) · BIRGA v2</p></div>`);
+    <p style="font-size:11px;color:#9a7a64;font-weight:700;text-align:center;margin-top:14px"><a href="privacy.html?l=${S.lang}" id="priv" style="color:inherit">${{ uz: 'Maxfiylik', ru: 'Конфиденциальность', en: 'Privacy' }[S.lang]}</a> · Art: Microsoft Fluent Emoji (MIT) · BIRGA ${VER}</p></div>`);
   card.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { S.lang = b.dataset.l; pet.lang = S.lang; document.documentElement.lang = S.lang; save(); buildHud(); openSettings(); });
   card.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { S.settings.sound = b.dataset.snd === '1'; sound.sfx = S.settings.sound; save(); openSettings(); });
   card.querySelectorAll('[data-mus]').forEach(b => b.onclick = () => { S.settings.music = b.dataset.mus === '1'; sound.music = S.settings.music; if (!sound.music) stopMusic(); save(); openSettings(); });
   card.querySelector('#names').onclick = () => openNames(); card.querySelector('#chpet').onclick = () => { closeSheet(); onboarding(true); };
+  card.querySelector('#priv').onclick = e => { const u = new URL(e.currentTarget.href).href; e.preventDefault(); if (tg?.initData && tg.openLink) tg.openLink(u); else window.open(u, '_blank'); };
   const rb = card.querySelector('#reset'); rb.onclick = () => { if (rb.dataset.sure) { try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ } restarting = true; if (CLOUD) CLOUD.removeItem('birga_n'); setTimeout(() => location.reload(), CLOUD ? 500 : 0); } else { rb.dataset.sure = 1; rb.textContent = t('confirmReset'); } };
 }
 async function takePhoto() { const src = house?.open ? house : scene;
@@ -943,13 +946,14 @@ function onboarding(change) {
   if (room !== 'home') { room = 'home'; scene.setRoom('home', S.furn, S.plots); }
   const render = () => {
     const a = ANIMALS[idx];
-    el.innerHTML = `<div class="head"><h1>BIRGA</h1><p>${t('tagline')}</p></div>
+    el.innerHTML = `<div class="head"><h1>BIRGA</h1><p>${t('tagline')}</p>${change ? '' : `<span class="seg olang">${['uz', 'ru', 'en'].map(l => `<button data-l="${l}" class="${S.lang === l ? 'on' : ''}">${{ uz: 'O‘zbek', ru: 'Русский', en: 'English' }[l]}</button>`).join('')}</span>`}</div>
     <div class="foot"><div style="font-weight:900;text-align:center;margin-bottom:6px">${t('chooseAnimal')}</div>
       <div class="pickrow"><button class="round" data-d="-1" aria-label="prev">${icon('l')}</button><div class="who"><b>${esc(nm(a.label))}</b><small>${esc(nm(a.personality))}</small><div class="favrow">${(a.fav || []).map(foodPic).join('')}</div></div><button class="round" data-d="1" aria-label="next">${icon('r')}</button></div>
       <div class="dots">${ANIMALS.map((_, i) => `<i class="${i === idx ? 'on' : ''}"></i>`).join('')}</div>
       <input class="name" maxlength="16" placeholder="${t('petName')}" value="${esc(change && S.animal === a.id ? S.petName : a.name)}">
       <button class="btn" id="go" style="width:100%">${t('start')}</button></div>`;
     el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { idx = (idx + +b.dataset.d + ANIMALS.length) % ANIMALS.length; sound.play('tab'); previewPet(ANIMALS[idx]); render(); });
+    el.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { S.lang = b.dataset.l; pet.lang = S.lang; document.documentElement.lang = S.lang; sound.play('click'); save(); render(); });
     el.querySelector('#go').onclick = () => {
       const name = el.querySelector('input').value.trim().slice(0, 16) || a.name;
       const changed = S.animal !== a.id; S.animal = a.id; S.petName = name; S.mood = 'happy';
@@ -959,7 +963,7 @@ function onboarding(change) {
       if (changed && !change) hatch(a, name, start); else start();
     };
   };
-  const previewPet = a => { if (pet) pet.destroy(); pet = new Pet(a, scene.petLayer); pet.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...(a.outfit || {}) }, WARDROBE.find(w => w.slot === 'shirt').items); placePet('home'); pet.y = 560; pet.s = 0.66; pet.on('sound', n => soundFor(n)); pet.on('fx', k => petFx(k)); pet.play('wave'); };
+  const previewPet = a => { if (pet) pet.destroy(); pet = new Pet(a, scene.petLayer); pet.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...(a.outfit || {}) }, WARDROBE.find(w => w.slot === 'shirt').items); placePet('home'); { const low = app.clientHeight < 660; pet.y = low ? 455 : 560; pet.s = low ? 0.52 : 0.66; } pet.on('sound', n => soundFor(n)); pet.on('fx', k => petFx(k)); pet.play('wave'); };
   previewPet(ANIMALS[idx]);
   render();
 }
