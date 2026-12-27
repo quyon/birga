@@ -172,6 +172,7 @@ export class Bot {
     const id = q.from.id, P = L.P, [k, x, y, z] = a; this.user(id, q.from.first_name).dm = true;
     if (k === 'mn') { pop(); return this.rules(id, x, y); } if (k === 'm') { pop(); return this.rules(id, x, y, mid); } if (k === 'sn') { pop(); return this.shop(id, x); }
     if (k === 'o') { if (!this.owners.has(id)) return pop(P.old, true); pop(); return this.edit(id, mid, ...await stat(this, x, y)); }
+    if (k === 'nt') { pop(); return this.turns?.press(id, mid, x === '1'); }
     if (k === 'l') { pop(); if (!x) return this.send(id, L.pickLang, langKb); this.user(id).lang = ['uz', 'ru', 'en'].includes(x) ? x : 'uz'; this.store.touch(); await this.edit(id, mid, this.ul(id).langSet); return this.keys(id, true); }
     if (k === 's') { const r = shopPress(L, this.wallet, id, a, this.home); if (r.pop) return pop(r.pop, true); pop(); if (r.invoice) return this.tg.chat(id, 'sendInvoice', r.invoice); await this.edit(id, mid, ...r.page); const g = x === 'ok' && this.of(id); return g?.phase === 'lobby' ? this.card(g, id) : null; }
     const g = Object.values(this.d.games).find(g => g.id === k), me = g?.players.find(p => p.id === id); if (!g || !me) return pop(P.old, true);

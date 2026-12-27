@@ -1,14 +1,14 @@
 // BIRGA — the shared home: four full-screen rooms and a garden.
 // home: walk around, play · kitchen: feeding at the table · bath: rub with soap · bed: tuck in · garden: three pots
-import { personSvg } from './face.js?v=22';
-import { Pet, ACTION_NAMES, mix } from './pet.js?v=22';
-import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=22';
-import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=22';
-import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=22';
-import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=22';
-import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=22';
-import { flame } from './us.js?v=22';
-import { Talk } from './talk.js?v=22';
+import { personSvg } from './face.js?v=23';
+import { Pet, ACTION_NAMES, mix } from './pet.js?v=23';
+import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=23';
+import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=23';
+import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=23';
+import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=23';
+import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=23';
+import { flame } from './us.js?v=23';
+import { Talk } from './talk.js?v=23';
 
 const NS = 'http://www.w3.org/2000/svg', FX = n => `assets/fx/${n}.webp`, INK = '#5b3420';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -160,7 +160,7 @@ export class House {
     const alert = k => { if (S.sleeping) return k === 'bed' ? `<em class="al"><img src="${FX('zzz')}" alt=""></em>` : ''; return k !== r && this.val(k) < 45 ? `<em class="al"><svg data-face viewBox="-190 -500 380 380"></svg><u>!</u></em>` : ''; };
     let html = chip;
     if (close) html += `<button class="hx" data-x="close" aria-label="${t('home')}">${this.c.icon('x')}</button>`;
-    else html += `<button class="hexit" data-x="exit" aria-label="${t('exit')}">${sticker('exit')}</button><div class="hrail ${this.rail ? '' : 'shut'}">${this.rail ? RAIL.map(k => `<button data-x="${k}" aria-label="${t(k)}">${sticker(k)}<b>${t(k)}</b>${k === 'chat' && un ? `<span class="badge">${un}</span>` : ''}</button>`).join('') : ''}<button class="arr" data-x="rail" aria-label="menu"><svg viewBox="0 0 24 24"><path d="M6 ${this.rail ? 15 : 9} l6 ${this.rail ? -6 : 6} 6 ${this.rail ? 6 : -6}" stroke="#a88d74" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    else html += `<button class="hexit" data-x="exit" aria-label="${t('exit')}">${sticker('exit')}</button><div class="hrail ${this.rail ? '' : 'shut'}">${this.rail ? RAIL.map(k => `<button data-x="${k}" aria-label="${t(k)}">${sticker(k)}<b>${t(k)}</b>${k === 'chat' && un ? `<span class="badge">${un}</span>` : k === 'games' && this.c.turns?.() ? `<span class="badge">${this.c.turns()}</span>` : ''}</button>`).join('') : ''}<button class="arr" data-x="rail" aria-label="menu">${!this.rail && this.c.turns?.() ? '<span class="badge">!</span>' : ''}<svg viewBox="0 0 24 24"><path d="M6 ${this.rail ? 15 : 9} l6 ${this.rail ? -6 : 6} 6 ${this.rail ? 6 : -6}" stroke="#a88d74" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       <div class="hnav"><div class="bar">${NAV.map(([k, ic]) => `<button data-r="${k}" class="${k === r ? 'on' : ''}" aria-label="${t(k)}">${sticker(ic)}<b>${t(k)}</b>${alert(k)}</button>`).join('')}</div><button data-r="garden" class="gd ${r === 'garden' ? 'on' : ''}" aria-label="${t('garden')}">${sticker('garden')}<b>${t('garden')}</b>${S.plots.some(p => p.kind && (p.needsWater || p.stage >= 6)) && r !== 'garden' ? '<em class="dot"></em>' : ''}</button></div>`;
     if (away && r !== 'garden') html += `<div class="hask"><p>${esc(t('gone').replace('{n}', S.petName || ''))}</p><button data-r="bed">${t('goSee')}</button></div>`;
     else if (r === 'home') html += `<div class="hplay">${PLAY.map(([k, im]) => `<button data-p="${k}" aria-label="${t(k)}"><img src="${FX(im)}" alt=""><b>${t(k)}</b></button>`).join('')}</div>`;

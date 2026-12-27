@@ -152,3 +152,13 @@ One wallet for the app, the clothes, the group game and the bot's shop: `bot/src
 - Sold for Telegram Stars in the private chat (`sendInvoice`) and in the app (`createInvoiceLink`). Diamonds are given only in `paid()`, after `successful_payment`, once for each `telegram_payment_charge_id`. `catchUp()` asks Telegram for missed payments and refunds at the start and every hour. `SALES=off` (Railway variable) closes the sale.
 - The owner (Railway variable `OWNERS`): `/olmos ID 500`, `/tolov`, `/qaytar ORDER`, `/javob ID text`. `GRANTS="<id>=<n>#<mark>"` sets a balance once.
 - App test: `node tools/shoptest.mjs http://localhost:8765/ /tmp/o/shop`. Never test with real payments.
+
+## v23: games for two (chess, sea battle, the big jigsaw)
+- `src/duel.js` = rules without drawing (`node tools/dueltest.mjs`: perft numbers, 300 battles, odd events). `src/duels.js` = one home's games in step between two phones, menu tiles, frame, prizes. Boards: `chessui.js`, `seaui.js`, `jigui.js`.
+- A game is a list of board rows: `{"w":"du","k":"new","g":…,"i":…}` opens it, `{"w":"du","i":…}` rows follow (`m` moves with number `n`, `f` fleet, `p` placed pieces, `x` give up / draw). Both phones replay them with `fold()`, which skips anything not allowed at its place. The newest opening of a kind is the current game; it carries the score. No SQL changes.
+- These rows are read apart (`net.duel`), never inside `widgets()`: the board keeps only the newest 400 rows. The bodies must start exactly as `DUEL`/`openDuel` in net.js.
+- `flush()` keeps under the server's 30 rows a minute and joins quick shots and pieces into one row; unsent moves stay in localStorage.
+- The fleet is only shuffled (`hide`), not secret from somebody who reads the database rows of their own home. Do not give diamonds for these games.
+- Jigsaw pictures: `node tools/jigpics.mjs http://localhost:8765/ [p1..p6]`; an own photo goes to the `media` bucket. Loose pieces are each player's own, live `h` messages show the piece in the partner's hand.
+- "Your turn" in Telegram: `POST /turn` → bot/src/turns.js; the bot checks the shared home with the sender's pass; one message in ten minutes per game, ten a day, can be switched off. Button: `?duel=<kind>&room=<pair id>`.
+- Tests: `node tools/duel2.mjs http://localhost:8765/ /tmp/o/du`, live: `node tools/realduel.mjs http://localhost:8765/ /tmp/o/rd` (two anonymous accounts).

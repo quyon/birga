@@ -2,8 +2,8 @@
 // Backend: Supabase (Postgres + Row Level Security + Realtime). Anonymous sign-in,
 // so nobody needs a password; only the two paired players can read their rows.
 // A local transport (BroadcastChannel + localStorage) is used for testing with ?net=local.
-import { NET_CONFIG } from './config.js?v=22';
-import { ANIMALS } from './data.js?v=22';
+import { NET_CONFIG } from './config.js?v=23';
+import { ANIMALS } from './data.js?v=23';
 
 // ---------- shared pet model ----------
 // The pair row holds the pet as it was at pet_at; needs then decay at fixed rates, so every client
@@ -49,6 +49,10 @@ export function mergePet(pet, petAt, delta, set, init, uid, nowMs) {
 
 // board widgets travel as 'act' rows whose body starts with {"w": the chat leaves them out
 export const isWidget = m => m.kind === 'act' && m.body.startsWith('{"w"');
+// moves of the games for two are board rows too, but there can be hundreds of them: they are read apart (duel()), so the newest 400 rows
+// of the board never lose a mood or a chair to a chess game. The bodies must start exactly like this.
+const DUEL = '{"w":"du"', lane = m => (!isWidget(m) ? 'message' : m.body.startsWith(DUEL) ? 'duel' : 'widget');
+const ofDuel = o => `${DUEL},"i":"${o.i}"`, openDuel = g => `${DUEL},"k":"new","g":"${g}"`;
 
 class Emitter {
   constructor() { this.l = {}; }
@@ -166,8 +170,14 @@ class SupabaseNet extends Emitter {
   }
   async widgets(limit = 400) {
     if (!this.pair?.b) return [];
-    const { data, error } = await this.sb.from('messages').select('*').eq('pair_id', this.pair.id).eq('kind', 'act').like('body', '{"w"%').order('id', { ascending: false }).limit(limit);
+    const { data, error } = await this.sb.from('messages').select('*').eq('pair_id', this.pair.id).eq('kind', 'act').like('body', '{"w"%').not('body', 'like', DUEL + '%').order('id', { ascending: false }).limit(limit);
     if (error) throw error; return (data || []).reverse();
+  }
+  // the newest game of one kind: its first row and everything that happened in it
+  async duel(g) {
+    if (!this.pair?.b) return []; const id = this.pair.id, q = () => this.sb.from('messages').select('*').eq('pair_id', id).eq('kind', 'act'), a = await q().like('body', openDuel(g) + '%').order('id', { ascending: false }).limit(1);
+    if (a.error) throw a.error; if (!a.data[0]) return []; const i = JSON.parse(a.data[0].body).i; if (!/^[0-9a-z]+$/.test(i)) return [];
+    const b = await q().like('body', ofDuel({ i }) + '%').order('id').limit(1000); if (b.error) throw b.error; return [a.data[0], ...b.data];
   }
   async send(kind, body) { if (!this.pair?.b) return; const { error } = await this.sb.from('messages').insert({ pair_id: this.pair.id, kind, body: String(body).slice(0, 500) }); if (error) throw new Error(this.err(error)); if (!this.live()) this.sync(); }
   async applyPet(delta, set, init) { const { data, error } = await this.rpc('room_pet', { p_id: this.pair?.id, p_delta: delta || {}, p_set: set || {}, p_init: init || null }, 'pet_apply', { p_delta: delta || {}, p_set: set || {}, p_init: init || null }); if (error) throw new Error(this.err(error)); if (this.pair?.id === data?.id) this.pair = data; return data; }
@@ -177,9 +187,10 @@ class SupabaseNet extends Emitter {
     if (this.ch) { this.sb.removeChannel(this.ch); this.ch = null; this.chReady = false; }
     const p = this.pair; if (!p) return;
     const ch = this.sb.channel('pair:' + p.id, { config: { private: true, presence: { key: this.uid }, broadcast: { self: false } } });
-    ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `pair_id=eq.${p.id}` }, e => this.emit(isWidget(e.new) ? 'widget' : 'message', e.new))
+    ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `pair_id=eq.${p.id}` }, e => this.emit(lane(e.new), e.new))
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pairs', filter: `id=eq.${p.id}` }, e => { const was = this.pair; this.pair = e.new; if (!was?.b && e.new.b) this.emit('pair', e.new); if (e.new.pet && e.new.pet.by !== this.uid) this.emit('pet', e.new.pet, e.new.pet_at); })
       .on('broadcast', { event: 'typing' }, e => this.emit('typing', e.payload))
+      .on('broadcast', { event: 'live' }, e => this.emit('live', e.payload))
       .on('broadcast', { event: 'left' }, () => { this.setPair(null); this.emit('left'); })
       .on('broadcast', { event: 'joined' }, () => this.loadPair())
       .on('presence', { event: 'sync' }, () => this.emit('presence', this.partnerPresence()))
@@ -199,7 +210,7 @@ class LocalNet extends Emitter {
     this.uid = keep.getItem('birga.uid') || (crypto.randomUUID?.() || String(Math.random()).slice(2)); keep.setItem('birga.uid', this.uid);
     this.bc.onmessage = ({ data: m }) => {
       if (m.from === this.uid) return;
-      if (m.t === 'msg' && m.row.pair_id === this.pair?.id) this.emit(isWidget(m.row) ? 'widget' : 'message', m.row);
+      if (m.t === 'msg' && m.row.pair_id === this.pair?.id) this.emit(lane(m.row), m.row);
       // the row travels with the message: another tab's localStorage may lag behind the channel
       if (m.t === 'pair' && m.row && m.row.id === this.pair?.id) { this.pair = m.row; this.emit('pair', this.pair); }
       if (m.t === 'pair' && !m.row && m.id === this.pair?.id) { this.pair = null; this.emit('left'); this.emit('pair', null); }
@@ -218,8 +229,9 @@ class LocalNet extends Emitter {
   async upload(blob, ext) { const path = `${this.pair.id}/${this.uid}/${Date.now().toString(36)}.${ext}`; await (await caches.open('birga-test-media')).put('/media/' + path, new Response(blob, { headers: { 'content-type': blob.type } })); return path; }
   async mediaUrl(path) { const r = await (await caches.open('birga-test-media')).match('/media/' + path); if (!r) throw new Error('media'); return URL.createObjectURL(await r.blob()); }
   async history() { return this.db().msgs.filter(m => m.pair_id === this.pair?.id && !isWidget(m)).slice(-80); }
-  async widgets() { return this.db().msgs.filter(m => m.pair_id === this.pair?.id && isWidget(m)).slice(-400); }
-  async send(kind, body) { if (!this.pair?.b) return; const d = this.db(); const row = { id: Date.now() + Math.random(), pair_id: this.pair.id, sender: this.uid, kind, body: String(body).slice(0, 500), created_at: new Date().toISOString() }; d.msgs.push(row); this.put(d); this.bc.postMessage({ t: 'msg', row, from: this.uid }); this.emit(isWidget(row) ? 'widget' : 'message', row); }
+  async widgets() { return this.db().msgs.filter(m => m.pair_id === this.pair?.id && lane(m) === 'widget').slice(-400); }
+  async duel(g) { const all = this.db().msgs.filter(m => m.pair_id === this.pair?.id && lane(m) === 'duel'), a = all.filter(m => m.body.startsWith(openDuel(g))).pop(); return a ? [a, ...all.filter(m => m.body.startsWith(ofDuel(JSON.parse(a.body))))] : []; }
+  async send(kind, body) { if (!this.pair?.b) return; const d = this.db(); const row = { id: Date.now() + Math.random(), pair_id: this.pair.id, sender: this.uid, kind, body: String(body).slice(0, 500), created_at: new Date().toISOString() }; d.msgs.push(row); this.put(d); this.bc.postMessage({ t: 'msg', row, from: this.uid }); this.emit(lane(row), row); }
   async applyPet(delta, set, init) {
     const d = this.db(); const p = d.pairs.find(x => x.id === this.pair?.id && x.b); if (!p) throw new Error('not_found');
     const r = mergePet(p.pet, p.pet_at, delta, set, init, this.uid, Date.now()); p.pet = r.pet; p.pet_at = r.pet_at; this.put(d);

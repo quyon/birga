@@ -17,6 +17,9 @@ export class Accounts {
     if (r.ok && j.access_token) return { uid: j.user.id, at: j.access_token, exp: (j.expires_at || this.now() / 1000 + 3600) * 1000, rt: j.refresh_token }; if ([400, 401, 403, 404, 422].includes(r.status)) return null; throw new Error('supabase ' + r.status);
   }
   async homes(s) { const r = await fetch(`${this.url}/rest/v1/pairs?select=id&b=not.is.null`, { headers: { apikey: this.key, authorization: 'Bearer ' + s.at }, signal: AbortSignal.timeout(9000) }); if (!r.ok) throw new Error('rest ' + r.status); return (await r.json()).length; }
+  // the other person of a shared home, asked under this person's own pass, so only their own homes can be seen
+  async partner(s, room) { const r = await fetch(`${this.url}/rest/v1/pairs?select=a,b&id=eq.${room}`, { headers: { apikey: this.key, authorization: 'Bearer ' + s.at }, signal: AbortSignal.timeout(9000) }); if (!r.ok) throw new Error('rest ' + r.status); const p = (await r.json())[0]; return !p?.b ? null : p.a === s.uid ? p.b : p.b === s.uid ? p.a : null; }
+  owner(uid) { const k = Object.keys(this.d).find(k => this.d[k].uid === uid); return k ? +k : 0; }
   keep(id, s) { this.d[id] = { uid: s.uid, k: this.seal({ id, rt: s.rt }), at: s.at, exp: s.exp }; this.store.flush(); return this.d[id]; }
   // b = { initData, adopt?: a key the app itself made, bk?: the sealed key it was given last time }
   session(b) {

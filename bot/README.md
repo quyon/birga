@@ -21,3 +21,5 @@ Node 20+, hech qanday paket kerak emas. Ma’lumot bitta JSON faylda (volume ich
 
 ## Railway
 Repo `quyon/birga`, Root Directory `/bot`, watch `/bot/**`, start `node src/index.js`, volume `/data`. Variables: `BOT_TOKEN`, `PORT`, `OWNERS`, ixtiyoriy `GRANTS`, `SALES=off`. Tokenlar repoga yozilmaydi. Chiqarishdan oldin `GET /` dagi `games` 0 bo‘lsin.
+
+`src/turns.js`: ilovadagi ikki kishilik o‘yinlarda (shaxmat, dengiz jangi, pazl) sherik yo‘q bo‘lsa, unga «navbat sizda» deb yozadi (`POST /turn`). Faqat bitta uydagi sherikka, bitta o‘yin uchun 10 daqiqada bir marta, kuniga 10 tagacha; odam o‘zi o‘chirib qo‘yishi mumkin.
