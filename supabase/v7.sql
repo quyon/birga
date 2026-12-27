@@ -2,8 +2,9 @@
 -- Run after schema.sql in Supabase → SQL Editor. Safe to run twice. Old clients keep working.
 
 -- ---- rooms: one row of pairs = one private room of two people; a player may be in up to 6 ----
+-- Only homes with two people count; an open code is not a home yet, and only the five newest open codes are kept.
 create or replace function public.room_count(u uuid) returns int language sql stable security definer set search_path = public as $$
-  select count(*)::int from public.pairs where u in (a, b) $$;
+  select count(*)::int from public.pairs where u in (a, b) and b is not null $$;
 revoke all on function public.room_count(uuid) from public, anon, authenticated;
 
 create or replace function public.room_create(p_name text) returns public.pairs language plpgsql security definer set search_path = public as $$
@@ -11,8 +12,8 @@ declare r public.pairs; c text; me uuid := auth.uid();
 begin
   if me is null then raise exception 'auth'; end if;
   perform pg_advisory_xact_lock(hashtextextended('rooms:' || me::text, 0));
-  delete from public.pairs where a = me and b is null and created_at < now() - interval '30 days';
   if public.room_count(me) >= 6 then raise exception 'too_many'; end if;
+  delete from public.pairs where id in (select id from public.pairs where a = me and b is null order by created_at desc, id offset 4);
   loop
     c := upper(left(gen_random_uuid()::text, 6));
     exit when not exists (select 1 from public.pairs where code = c);
@@ -45,6 +46,7 @@ begin
   if r.a = me then return jsonb_build_object('error', 'own_code'); end if;
   if r.b = me then return to_jsonb(r); end if;
   if public.room_count(me) >= 6 then return jsonb_build_object('error', 'too_many'); end if;
+  if public.room_count(r.a) >= 6 then return jsonb_build_object('error', 'full'); end if;
   update public.pairs set b = me, b_name = left(coalesce(p_name, ''), 24) where id = r.id returning * into r;
   return to_jsonb(r);
 end $$;

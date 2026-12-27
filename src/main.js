@@ -1,24 +1,24 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=21';
-import { Pet } from './pet.js?v=21';
-import { Sound } from './audio.js?v=21';
-import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=21';
-import { runGame } from './games.js?v=21';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=21';
-import { NET_CONFIG } from './config.js?v=21';
-import { Chat } from './chat.js?v=21';
-import { Brain } from './brain.js?v=21';
-import { Hub } from './hub.js?v=21';
-import { Decor } from './decor.js?v=21';
-import { Us } from './us.js?v=21';
-import { sticker } from './art.js?v=21';
-import { Dress } from './dress.js?v=21';
-import { House } from './house.js?v=21';
-import { Rooms } from './rooms.js?v=21';
-import { Pay } from './pay.js?v=21';
-import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=21';
-import { okPic } from './face.js?v=21';
-import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=21';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=22';
+import { Pet } from './pet.js?v=22';
+import { Sound } from './audio.js?v=22';
+import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=22';
+import { runGame } from './games.js?v=22';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=22';
+import { NET_CONFIG } from './config.js?v=22';
+import { Chat } from './chat.js?v=22';
+import { Brain } from './brain.js?v=22';
+import { Hub } from './hub.js?v=22';
+import { Decor } from './decor.js?v=22';
+import { Us } from './us.js?v=22';
+import { sticker } from './art.js?v=22';
+import { Dress } from './dress.js?v=22';
+import { House } from './house.js?v=22';
+import { Rooms } from './rooms.js?v=22';
+import { Pay } from './pay.js?v=22';
+import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=22';
+import { okPic } from './face.js?v=22';
+import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=22';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -981,7 +981,7 @@ function setupNet() {
     app, net, tg, icon, sound, toast, haptic, save, t, myName, setMyName, nick: () => us?.d.nm, shareUrl, refreshBadge,
     onPairChanged, onPartnerPet, onLove, onActivity, onIncoming, afterSend, actText,
     onHide: () => { backBtn(!!hub && !hub.open && !onbOpen); if (hub?.open) hub.render(); house?.render(); },
-    get S() { return S; }, get startCode() { return startCode; }, get netError() { return netError; },
+    get S() { return S; }, get startCode() { return startCode; }, dropInvite: () => clearInvite(), get netError() { return netError; },
   });
   us = new Us({ get S() { return S; }, app, icon, sound, toast, haptic, save, sheet, closeSheet, shirts: WARDROBE.find(w => w.slot === 'shirt').items, pair: () => net?.pair, partner: () => chat?.partnerName() || '', me: myName,
     send: e => net.send('act', JSON.stringify({ ...e, i: Math.random().toString(36).slice(2, 9) })).catch(() => toast(t('e_net'))), changed: () => house?.render(), invite: () => chat?.show(), pay: n => { addCoins(n); addXp(10); }, love: () => { need('happy', 6); house?.pet?.play('reactLove'); },

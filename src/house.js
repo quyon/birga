@@ -1,14 +1,14 @@
 // BIRGA — the shared home: four full-screen rooms and a garden.
 // home: walk around, play · kitchen: feeding at the table · bath: rub with soap · bed: tuck in · garden: three pots
-import { personSvg } from './face.js?v=21';
-import { Pet, ACTION_NAMES, mix } from './pet.js?v=21';
-import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=21';
-import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=21';
-import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=21';
-import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=21';
-import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=21';
-import { flame } from './us.js?v=21';
-import { Talk } from './talk.js?v=21';
+import { personSvg } from './face.js?v=22';
+import { Pet, ACTION_NAMES, mix } from './pet.js?v=22';
+import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=22';
+import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=22';
+import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=22';
+import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=22';
+import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=22';
+import { flame } from './us.js?v=22';
+import { Talk } from './talk.js?v=22';
 
 const NS = 'http://www.w3.org/2000/svg', FX = n => `assets/fx/${n}.webp`, INK = '#5b3420';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

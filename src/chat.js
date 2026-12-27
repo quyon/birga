@@ -1,5 +1,5 @@
 // BIRGA — partner chat UI: pairing by code, messages, stickers, love taps, typing, presence.
-import { Recorder, canRecord, shrink, probe, parse, extOf, mmss, MAX_FILE, MAX_VOICE } from './media.js?v=21';
+import { Recorder, canRecord, shrink, probe, parse, extOf, mmss, MAX_FILE, MAX_VOICE } from './media.js?v=22';
 const FX = n => `assets/fx/${n}.webp`;
 export const STICKERS = ['e1f970', 'e1f602', 'e1f60d', 'e1f97a', 'e1f618', 'e1f622', 'e1f62d', 'e1f621', 'e1f634', 'e1f914', 'e1f44b', 'e1f44d'];
 const LOVE = { hug: 'hugface', kiss: 'kiss', heart: 'heart' };
@@ -81,8 +81,10 @@ export class Chat {
         <button class="btn green" id="join">${this.t('joinCode')}</button><p class="err" id="perr"></p></div>`;
       this.bindHead();
       const name = () => (this.el.querySelector('#pname').value.trim() || this.me()).slice(0, 24);
-      this.el.querySelector('#mkcode').onclick = async () => { this.c.setMyName(name()); try { await this.net.createPair(name()); this.c.sound.play('gift'); } catch (e) { this.err(e); } };
-      this.el.querySelector('#join').onclick = async () => { const code = this.el.querySelector('#jcode').value.trim(); if (code.length < 4) return this.err(new Error('not_found')); this.c.setMyName(name()); try { await this.net.joinPair(code, name()); this.c.sound.play('yay'); this.c.haptic('success'); } catch (e) { this.err(e); } };
+      // one's own code replaces the invitation on the screen; a code that is already waiting is shown again, never made twice
+      const once = f => async e => { const b = e.currentTarget; if (b.disabled) return; b.disabled = true; try { await f(); } catch (er) { this.err(er); } finally { b.disabled = false; } };
+      this.el.querySelector('#mkcode').onclick = once(async () => { this.c.setMyName(name()); if (!this.net.pair) await this.net.createPair(name()); this.c.dropInvite(); this.render(); this.c.sound.play('gift'); });
+      this.el.querySelector('#join').onclick = once(async () => { const code = this.el.querySelector('#jcode').value.trim(); if (code.length < 4) throw new Error('not_found'); this.c.setMyName(name()); await this.net.joinPair(code, name()); this.c.sound.play('yay'); this.c.haptic('success'); });
       if (invited) this.el.querySelector('#join').classList.add('pulse');
       return;
     }
