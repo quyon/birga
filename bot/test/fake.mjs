@@ -18,7 +18,7 @@ export class Fake {
   async call(m, b) {
     this.calls.push([m, b]); ok(!BAD.test(m), 'never bans or mutes', m); if (m === 'getMe') return { id: 999, username: 'TortBot' }; if (m === 'getChatMember') return b.user_id === 999 ? { ...this.status } : { status: b.user_id % 100 === 1 ? 'creator' : 'member' };
     if (m === 'deleteMessages') { ok(b.message_ids.length <= 100, 'delete size'); if (!this.status.can_delete_messages) return { error: 'Bad Request: not enough rights to delete messages', code: 400 }; this.del.push(...b.message_ids.map(i => b.chat_id + ':' + i)); }
-    if (m === 'getStarTransactions') return { transactions: this.stars.slice(b.offset, b.offset + b.limit) }; if (m === 'refundStarPayment') return this.refund ?? true; if (m === 'createInvoiceLink') return 'https://t.me/$x'; return true;
+    if (m === 'getChatMemberCount') return 57; if (m === 'getStarTransactions') return { transactions: this.stars.slice(b.offset, b.offset + b.limit) }; if (m === 'refundStarPayment') return this.refund ?? true; if (m === 'createInvoiceLink') return 'https://t.me/$x'; return true;
   }
 }
 export function world(opt = {}) {
