@@ -1,4 +1,4 @@
--- BIRGA v7: several private rooms per player, voice/photo/video in the chat, back outfits, diamonds.
+-- BIRGA v7: several private rooms per player, voice/photo/video in the chat, back outfits.
 -- Run after schema.sql in Supabase → SQL Editor. Safe to run twice. Old clients keep working.
 
 -- ---- rooms: one row of pairs = one private room of two people; a player may be in up to 6 ----
@@ -21,7 +21,10 @@ begin
   return r;
 end $$;
 
--- same guessing limits as join_pair (table join_tries); errors are returned, not raised
+-- Guessing limits as in join_pair, but only DIFFERENT wrong codes count: pressing the button again with the same code is not guessing.
+-- Tries noted before this column existed are forgotten. Errors are returned, not raised.
+alter table public.join_tries add column if not exists code text;
+delete from public.join_tries where code is null;
 create or replace function public.room_join(p_code text, p_name text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare r public.pairs; me uuid := auth.uid(); addr text := public.client_ip();
 begin
@@ -29,14 +32,14 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('join:' || me::text, 0));
   perform pg_advisory_xact_lock(hashtextextended('rooms:' || me::text, 0));
   if addr is not null then perform pg_advisory_xact_lock(hashtextextended('join-ip:' || addr, 0)); end if;
-  if (select count(*) from public.join_tries where uid = me and at > now() - interval '15 minutes') >= 8
-    or (select count(*) from public.join_tries where uid = me and at > now() - interval '1 day') >= 20
-    or (addr is not null and (select count(*) from public.join_tries where ip = addr and at > now() - interval '1 hour') >= 40)
+  if (select count(distinct coalesce(code, at::text)) from public.join_tries where uid = me and at > now() - interval '15 minutes') >= 8
+    or (select count(distinct coalesce(code, at::text)) from public.join_tries where uid = me and at > now() - interval '1 day') >= 20
+    or (addr is not null and (select count(distinct coalesce(code, at::text)) from public.join_tries where ip = addr and at > now() - interval '1 hour') >= 40)
   then return jsonb_build_object('error', 'rate_limit'); end if;
   select * into r from public.pairs where code = upper(trim(p_code)) for update;
   if not found or (r.b is not null and me not in (r.a, r.b)) then
     delete from public.join_tries where at < now() - interval '1 day';
-    insert into public.join_tries (uid, ip) values (me, addr);
+    insert into public.join_tries (uid, ip, code) values (me, addr, left(upper(trim(coalesce(p_code, ''))), 12));
     return jsonb_build_object('error', case when r.id is null then 'not_found' else 'full' end);
   end if;
   if r.a = me then return jsonb_build_object('error', 'own_code'); end if;
@@ -126,35 +129,3 @@ create policy birga_media_add on storage.objects for insert to authenticated
   with check (bucket_id = 'media' and public.in_room((storage.foldername(name))[1]) and (storage.foldername(name))[2] = (select auth.uid())::text and public.media_quota());
 drop policy if exists birga_media_delete on storage.objects;
 create policy birga_media_delete on storage.objects for delete to authenticated using (bucket_id = 'media' and public.in_room((storage.foldername(name))[1]));
-
--- ---- diamonds: bought with Telegram Stars. Only the edge function "pay" (service role) touches these ----
-create table if not exists public.wallets (tg_id bigint primary key, gems int not null default 0 check (gems >= 0), items text[] not null default '{}', at timestamptz not null default now());
-create table if not exists public.payments (charge_id text primary key, tg_id bigint not null, pack text not null, stars int not null, gems int not null, refunded boolean not null default false, at timestamptz not null default now());
-alter table public.wallets enable row level security;
-alter table public.payments enable row level security;
-revoke all on public.wallets, public.payments from public, anon, authenticated;
-
--- Telegram may deliver the same payment twice: charge_id makes the second one a no-op
-create or replace function public.gems_add(p_charge text, p_tg bigint, p_pack text, p_stars int, p_gems int) returns boolean language plpgsql security definer set search_path = public as $$
-begin
-  insert into public.payments (charge_id, tg_id, pack, stars, gems) values (p_charge, p_tg, p_pack, p_stars, p_gems) on conflict do nothing;
-  if not found then return false; end if;
-  insert into public.wallets (tg_id, gems) values (p_tg, p_gems) on conflict (tg_id) do update set gems = public.wallets.gems + p_gems, at = now();
-  return true;
-end $$;
-create or replace function public.gems_buy(p_tg bigint, p_item text, p_price int) returns jsonb language plpgsql security definer set search_path = public as $$
-declare w public.wallets;
-begin
-  if p_price is null or p_price <= 0 then raise exception 'price'; end if;
-  insert into public.wallets (tg_id) values (p_tg) on conflict do nothing;
-  select * into w from public.wallets where tg_id = p_tg for update;
-  if p_item = any (w.items) then return to_jsonb(w); end if;
-  if w.gems < p_price then return jsonb_build_object('error', 'no_gems', 'gems', w.gems, 'items', w.items); end if;
-  update public.wallets set gems = gems - p_price, items = array_append(items, p_item), at = now() where tg_id = p_tg returning * into w;
-  return to_jsonb(w);
-end $$;
-revoke all on function public.gems_add(text, bigint, text, int, int), public.gems_buy(bigint, text, int) from public, anon, authenticated;
-do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then
-  grant all on public.wallets, public.payments to service_role;
-  grant execute on function public.gems_add(text, bigint, text, int, int), public.gems_buy(bigint, text, int) to service_role;
-end if; end $$;

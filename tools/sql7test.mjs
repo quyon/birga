@@ -1,4 +1,4 @@
-// v7.sql on PGlite: several rooms, room isolation, media rules, diamonds.
+// v7.sql on PGlite: several rooms, room isolation, media rules, guessing limits.
 import { PGlite } from '@electric-sql/pglite'; import { readFileSync } from 'node:fs';
 const db = new PGlite(), fails = [], check = (ok, w) => { console.log((ok ? 'ok   ' : 'FAIL ') + w); if (!ok) fails.push(w); };
 const id = c => `00000000-0000-4000-8000-00000000000${c}`, A = id('a'), B = id('b'), C = id('c'), D = id('d');
@@ -32,7 +32,8 @@ check((await as(B, 'select name from storage.objects')).length === 1 && (await a
 await db.query(`insert into storage.objects (bucket_id, name) select 'media', $1 || g from generate_series(1,120) g`, [`${r1.id}/${A}/`]); check(!!(await up(A, `${r1.id}/${A}/z.jpg`)), 'daily file limit');
 for (let i = 0; i < 4; i++) await as(A, `select public.room_create('x')`); check(/too_many/.test(await no(A, `select public.room_create('x')`)), 'six rooms at most');
 await as(A, 'select public.room_leave($1)', [r1.id]); check((await as(B, 'select id from public.pairs')).length === 0 && (await as(C, 'select body from public.messages')).length === 1, 'leaving closes one room only');
-for (const q of ['select * from public.wallets', 'select * from public.payments', `select public.gems_add('x',1,'p',1,1000)`, `select public.gems_buy(1,'a',1)`]) check(/permission denied/.test(await no(A, q)), 'players cannot: ' + q.slice(0, 32));
-const q = async (s, p) => (await db.query(s, p)).rows[0]; check((await q(`select public.gems_add('c1',7,'s',50,60) v`)).v && !(await q(`select public.gems_add('c1',7,'s',50,60) v`)).v, 'a repeated payment counts once');
-check((await q(`select public.gems_buy(7,'hat:x',45) v`)).v.gems === 15 && (await q(`select public.gems_buy(7,'hat:x',45) v`)).v.gems === 15 && (await q(`select public.gems_buy(7,'hat:y',45) v`)).v.error === 'no_gems', 'buying: once, and never into minus');
+const join = async (u, c) => (await as(u, `select public.room_join($1,'d') j`, [c]))[0].j, wrong = i => 'ZZZZ' + String(i).padStart(2, '0');
+for (let i = 0; i < 12; i++) var last = await join(D, wrong(0)); check(last.error === 'not_found', 'the same wrong code again and again is no guessing'); for (let i = 1; i < 8; i++) await join(D, wrong(i)); check((await join(D, wrong(9))).error === 'rate_limit', 'eight different wrong codes: a pause');
+const E = id('e'), F = id('f'), p1 = (await as(E, `select * from public.room_create('x')`))[0], p2 = (await as(E, `select * from public.room_create('x')`))[0], p3 = (await as(F, `select * from public.room_create('x')`))[0]; await join(E, p3.code); check((await join(F, p1.code)).b === F && (await join(C, p2.code)).b === C, 'open invitations survive joining another room');
+await db.exec(f('v7.sql')); check((await as(E, 'select id from public.pairs')).length === 3, 'installing again keeps every room');
 console.log(fails.length ? fails.length + ' FAILED' : 'ALL PASSED'); process.exit(fails.length ? 1 : 0);
