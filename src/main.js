@@ -1,25 +1,25 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=24';
-import { Pet } from './pet.js?v=24';
-import { Sound } from './audio.js?v=24';
-import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=24';
-import { runGame } from './games.js?v=24';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=24';
-import { NET_CONFIG } from './config.js?v=24';
-import { Chat } from './chat.js?v=24';
-import { Brain } from './brain.js?v=24';
-import { Hub } from './hub.js?v=24';
-import { Decor } from './decor.js?v=24';
-import { Us } from './us.js?v=24';
-import { sticker } from './art.js?v=24';
-import { Dress } from './dress.js?v=24';
-import { House } from './house.js?v=24';
-import { Rooms } from './rooms.js?v=24';
-import { Pay } from './pay.js?v=24';
-import { Duels } from './duels.js?v=24';
-import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=24';
-import { okPic } from './face.js?v=24';
-import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=24';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=25';
+import { Pet } from './pet.js?v=25';
+import { Sound } from './audio.js?v=25';
+import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=25';
+import { runGame } from './games.js?v=25';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=25';
+import { NET_CONFIG } from './config.js?v=25';
+import { Chat } from './chat.js?v=25';
+import { Brain } from './brain.js?v=25';
+import { Hub } from './hub.js?v=25';
+import { Decor } from './decor.js?v=25';
+import { Us } from './us.js?v=25';
+import { sticker } from './art.js?v=25';
+import { Dress } from './dress.js?v=25';
+import { House } from './house.js?v=25';
+import { Rooms } from './rooms.js?v=25';
+import { Pay } from './pay.js?v=25';
+import { Duels } from './duels.js?v=25';
+import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=25';
+import { okPic } from './face.js?v=25';
+import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=25';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -1010,7 +1010,7 @@ function setupNet() {
     closed: () => { backBtn(!!hub && !hub.open && !onbOpen); refreshHud(); house?.render(); if (hub?.open) hub.render(); },
     changed: () => { house?.render(); const top = $('#sheet').classList.contains('on') && $('#card .dutop'); if (top) { top.innerHTML = duels.tiles(); duels.bind(top); } },
     // the bot tells a partner who is away; the bot itself checks that the two share this home
-    nudge: (g, id, k) => { const room = net?.pair?.id; if (!room || !ME || !NET_CONFIG.auth) return; fetch(NET_CONFIG.auth + '/turn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData: tg.initData, room, g, k }) }).catch(() => { /* the row is on the server anyway */ }); },
+    nudge: (g, id, k) => { const room = net?.pair?.id; if (!room) return; if (net.turn) return void net.turn(g, k).catch(() => { /* the row is on the server anyway */ }); if (!ME || !NET_CONFIG.auth) return; fetch(NET_CONFIG.auth + '/turn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData: tg.initData, room, g, k }) }).catch(() => { /* the row is on the server anyway */ }); },
   });
   pay.load(); if (!net) return; duels.listen();
   net.want = S.pairId || null; net.on('rooms', rows => { rooms.sync(rows); net.want = S.pairId || null; rooms.poll(net); });

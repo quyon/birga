@@ -1,6 +1,9 @@
-// Supabase project for the partner chat. The anon key is a public, browser-safe key;
+// BIRGA's own server (server/, on Railway): homes, chat, the live channel, files.
+const API = 'https://birga-production.up.railway.app';
+// Supabase was the server until 27 December 2026. Browsers without Telegram show their old pass there once. With api: '' the app goes back to it. The anon key is a public, browser-safe key;
 // all access is limited by Row Level Security in supabase/schema.sql.
 export const NET_CONFIG = {
+  api: API,
   url: 'https://ugffacnrnonivsppwlrq.supabase.co',
   key: 'sb_publishable_PTly-YCmY6hbz-DBCZoyKA_-ZKJGs9i',
   // Telegram direct link of the Mini App (BotFather -> /newapp), e.g. 'https://t.me/birga_bot/app'.

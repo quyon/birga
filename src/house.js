@@ -1,14 +1,14 @@
 // BIRGA — the shared home: four full-screen rooms and a garden.
 // home: walk around, play · kitchen: feeding at the table · bath: rub with soap · bed: tuck in · garden: three pots
-import { personSvg } from './face.js?v=24';
-import { Pet, ACTION_NAMES, mix } from './pet.js?v=24';
-import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=24';
-import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=24';
-import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=24';
-import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=24';
-import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=24';
-import { flame } from './us.js?v=24';
-import { Talk } from './talk.js?v=24';
+import { personSvg } from './face.js?v=25';
+import { Pet, ACTION_NAMES, mix } from './pet.js?v=25';
+import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=25';
+import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=25';
+import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=25';
+import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=25';
+import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=25';
+import { flame } from './us.js?v=25';
+import { Talk } from './talk.js?v=25';
 
 const NS = 'http://www.w3.org/2000/svg', FX = n => `assets/fx/${n}.webp`, INK = '#5b3420';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -188,7 +188,7 @@ export class House {
   }
 
   // ---- care ----
-  async run(f) { if (this.busy || this.S.sleeping || !this.pet) return; this.busy = true; const tk = this.token; this.pet.goal = null; try { await f(tk); } catch (e) { if (e !== 'left') throw e; } finally { if (this.token === tk) { this.busy = false; if (this.pet) this.pet.wait = 1.5; this.render(); } } }
+  async run(f) { if ((this.busy && !this.guest) || this.S.sleeping || !this.pet) return; if (this.busy) this.token = {}; /* the partner's meal was being shown: the player's own hand goes first */ this.guest = false; this.busy = true; const tk = this.token; this.pet.goal = null; try { await f(tk); } catch (e) { if (e !== 'left') throw e; } finally { if (this.token === tk) { this.busy = false; if (this.pet) this.pet.wait = 1.5; this.render(); } } }
   // waiting stops for good when the player leaves the room, so a half-finished scene never runs on in another one
   wait(ms) { const tk = this.token; return new Promise((r, j) => setTimeout(() => this.token === tk ? r() : j('left'), ms)); }
   walk(x, y, speed = 120) { const p = this.pet, tk = this.token; return new Promise((r, j) => { p.goal = { x, y, speed, done: r }; setTimeout(() => this.token === tk ? r() : j('left'), 5000); }); }
@@ -288,7 +288,7 @@ export class House {
   remote(a, text) {
     if (!this.open || !this.pet) return; if (text) this.note(text);
     if (a.k === 'sleep') { if (this.room === 'bed') this.toBed(); else this.hidePet(true); this.night(); } else if (a.k === 'wake') { this.fromBed(); this.night(); }
-    else if (!this.S.sleeping && !this.busy) { const p = this.pet; p.goal = null; this.held = null; if (a.k === 'feed' && FOOD[a.f]) this.run(async () => { await this.fly(foodImg(a.f), null, p); p.play('chew'); await this.wait(1200); p.play('reactYum'); this.emit('heart', p.x, this.headY(), 6); }); else { p.play('celebrate'); this.emit(a.k === 'wash' ? 'bubble' : 'heart', p.x, this.headY(), 8); } }
+    else if (!this.S.sleeping && !this.busy) { const p = this.pet; p.goal = null; this.held = null; if (a.k === 'feed' && FOOD[a.f]) this.run(async () => { await this.fly(foodImg(a.f), null, p); p.play('chew'); await this.wait(1200); p.play('reactYum'); this.emit('heart', p.x, this.headY(), 6); }), this.guest = true; else { p.play('celebrate'); this.emit(a.k === 'wash' ? 'bubble' : 'heart', p.x, this.headY(), 8); } }
     this.render();
   }
   note(html) { this.el.querySelector('.hnote')?.remove(); const d = document.createElement('div'); d.className = 'hnote'; d.innerHTML = `<svg viewBox="-190 -500 380 380"></svg><p>${html}</p>`; this.el.appendChild(d); this.face(d.querySelector('svg'), this.c.hub().pt.av); setTimeout(() => d.remove(), 3800); }

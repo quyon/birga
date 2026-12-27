@@ -2,8 +2,8 @@
 // Backend: Supabase (Postgres + Row Level Security + Realtime). Anonymous sign-in,
 // so nobody needs a password; only the two paired players can read their rows.
 // A local transport (BroadcastChannel + localStorage) is used for testing with ?net=local.
-import { NET_CONFIG } from './config.js?v=24';
-import { ANIMALS } from './data.js?v=24';
+import { NET_CONFIG } from './config.js?v=25';
+import { ANIMALS } from './data.js?v=25';
 
 // ---------- shared pet model ----------
 // The pair row holds the pet as it was at pet_at; needs then decay at fixed rates, so every client
@@ -209,6 +209,87 @@ class SupabaseNet extends Emitter {
   partnerPresence() { const s = this.ch?.presenceState() || {}; for (const [k, v] of Object.entries(s)) if (k !== this.uid && v?.length) return v[v.length - 1]; return null; }
 }
 
+// ---------- our own server (server/) ----------
+// Questions go over plain HTTP; a web socket only tells what is new, so everything still works, a little later, where sockets are blocked.
+class HomeNet extends Emitter {
+  constructor(cfg) { super(); this.cfg = cfg; this.pair = null; this.uid = null; this.ready = false; this.key = 'birga.home.' + (cfg.tg ? cfg.tg.id : 'guest'); try { this.pass = JSON.parse(localStorage.getItem(this.key)); } catch { this.pass = null; } }
+  keep(p) { this.pass = p; this.uid = p.uid; try { localStorage.setItem(this.key, JSON.stringify(p)); } catch { /* storage unavailable */ } return p; }
+  async ask(m, o = {}, tries = 3) { // one question; a lost connection is tried again, a refusal is not
+    for (let i = 0; ; i++) {
+      let r, j; try { r = await fetch(this.cfg.api + '/api', { method: 'POST', body: JSON.stringify({ m, ...(this.pass ? { token: this.pass.token } : {}), ...o }), signal: AbortSignal.timeout?.(m === 'login' ? 25000 : 12000) }); j = await r.json(); } catch { r = null; }
+      if (r && r.status < 500 && r.status !== 429 && j) { if (!j.error) return j; if (r.status === 401 && m !== 'login') { await this.login(); if (i < tries - 1) continue; } throw new Error(j.error); }
+      if (i >= tries - 1) throw new Error(r?.status === 429 ? 'rate_limit' : 'net'); await new Promise(f => setTimeout(f, 700 * 2 ** i));
+    }
+  }
+  login() { return (this.logging ||= this.enter().finally(() => { this.logging = null; })); }
+  async enter() {
+    if (this.cfg.tg) { const old = this.cfg.mine?.(); let p; try { p = await this.ask('login', { initData: this.cfg.tg.initData, ...(old ? { adopt: old } : {}) }, 4); } catch (e) { throw new Error(e.message === 'auth' ? 'e_reopen' : 'e_net'); } if (old) this.cfg.given?.(); return this.keep(p); }
+    let p = this.pass ? await this.ask('login') : null; if (!p?.uid) { const sb = await this.before(); p = sb ? await this.ask('login', { sb }) : null; if (p?.uid) try { localStorage.setItem('birga.auth.old', localStorage.getItem('birga.auth')); localStorage.removeItem('birga.auth'); } catch { /* ignore */ } } return p?.uid ? this.keep(p) : null;
+  }
+  async before() { // a browser that played before our own server: its old pass is renewed once and shown there
+    let a; try { a = JSON.parse(localStorage.getItem('birga.auth')); } catch { return null; } if (!a?.refresh_token) return null; if (a.expires_at * 1000 > Date.now() + 120e3) return a.access_token;
+    const r = await fetch(this.cfg.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: this.cfg.key, 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: a.refresh_token }) }); if (r.status >= 500) throw new Error('e_net'); const n = await r.json(); if (!n.access_token) return null; localStorage.setItem('birga.auth', JSON.stringify(n)); return n.access_token;
+  }
+  async init() {
+    if (!this.uid) await this.login(); this.ready = true; if (this.uid) await this.loadPair(); else this.setPair(null); if (this.set) return true; this.set = true;
+    const back = () => { if (document.hidden) return; if (this.pair && !this.live()) { this.wait = 0; this.dial(); } this.sync(); }; document.addEventListener('visibilitychange', back); addEventListener('online', back);
+    let next = 0, gap = 8000; // without the live channel the server is asked now and then, more and more rarely: 8 s … 40 s
+    setInterval(() => { const live = this.live(); if (live) gap = 8000; if (document.hidden || !this.pair) return; if (!live) this.dial(); if ((this.pair.b && live) || Date.now() < next) return; next = Date.now() + (live ? 20000 : gap); gap = Math.min(40000, gap * 1.4); this.sync(); }, 4000);
+    setInterval(() => { const w = this.ws; if (w?.readyState !== 1 || document.hidden) return; if (this.heard < Date.now() - 45000) return w.close(); w.send('{"ping":1}'); }, 20000); return true;
+  }
+  // ---- the live channel
+  live() { return !!this.on && this.ws?.readyState === 1; }
+  dial() {
+    if (!this.pair || !this.pass || this.ws?.readyState === 0 || this.ws?.readyState === 1 || Date.now() < (this.next || 0)) return; this.wait = Math.min(30000, (this.wait || 500) * 2); this.next = Date.now() + this.wait; let w; try { w = new WebSocket(this.cfg.api.replace(/^http/, 'ws') + '/ws'); } catch { return; } this.ws = w; this.on = false;
+    const slow = setTimeout(() => { if (w.readyState === 0) w.close(); }, 12000), say = o => w.readyState === 1 && w.send(JSON.stringify(o)); this.say = say; w.onopen = () => { clearTimeout(slow); this.heard = Date.now(); say({ token: this.pass.token }); this.sub(); };
+    w.onclose = () => { clearTimeout(slow); if (this.ws !== w) return; const was = this.on; this.on = this.caught = false; this.partner = null; if (was) { this.emit('online', false); this.emit('presence', null); this.next = 0; setTimeout(() => this.dial(), 400 + Math.random() * 1500); } }; w.onerror = () => {};
+    w.onmessage = e => {
+      this.heard = Date.now(); let o; try { o = JSON.parse(e.data); } catch { return; } if (o.t === 'auth') return void this.login().catch(() => {});
+      if (o.t === 'sub') { if (o.id !== this.pair?.id) return; this.on = true; this.caught = false; this.wait = 0; this.partner = o.s; if (this.status) say({ track: this.status }); this.emit('online', true); this.emit('presence', o.s); return void this.sync(); } if (o.t === 'nosub') return void (o.id === this.pair?.id && this.sync()); if (!this.pair || !this.on) return;
+      if (o.t === 'msg' && o.row.pair_id === this.pair.id) { this.note(o.row); this.emit(lane(o.row), o.row); } else if (o.t === 'pres') { this.partner = o.s; this.emit('presence', o.s); } else if (o.t === 'bc') this.emit(o.e, o.p);
+      else if (o.t === 'pet') { this.pair = { ...this.pair, pet: o.pet, pet_at: o.pet_at }; if (o.pet?.by !== this.uid) this.emit('pet', o.pet, o.pet_at); } else if (o.t === 'pair' && o.row.id === this.pair.id) { const was = this.pair; this.pair = o.row; if (!was.b && o.row.b) { this.emit('pair', o.row); this.sync(); } } else if (o.t === 'left') { this.setPair(null); this.emit('left'); }
+    };
+  }
+  sub() { this.on = this.caught = false; this.partner = null; if (this.ws?.readyState === 1) this.say({ sub: this.pair?.id || null, status: this.status || null }); else this.dial(); }
+  broadcast(bc, p) { if (this.live()) this.say({ bc, p }); }
+  track(status) { this.status = status; if (this.live()) this.say({ track: status }); }
+  partnerPresence() { return this.live() ? this.partner || null : null; }
+  // ---- homes
+  err(e) { return e?.message || String(e); }
+  rows() { return this.ask('rooms'); }
+  async loadPair() { this.all = await this.rows(); this.emit('rooms', this.all); this.verified = true; this.setPair(this.all.find(p => p.id === this.want) || null); return this.pair; }
+  setPair(p) { const changed = (p?.id || null) !== (this.pair?.id || null); this.pair = p; if (changed) { this.box = null; this.sub(); } this.emit('pair', p); }
+  take(p) { this.want = p?.id || null; this.verified = true; this.all = [...(this.all || []).filter(x => x.id !== p?.id), ...(p ? [p] : [])]; this.setPair(p); return p; }
+  async signIn(name) { if (!this.uid) { const p = await this.ask('login', { guest: 1, name }); if (!p?.uid) throw new Error('net'); this.keep(p); } }
+  async createPair(name) { await this.signIn(name); return this.take(await this.ask('room_create', { name })); }
+  async joinPair(code, name) { await this.signIn(name); const p = await this.ask('room_join', { code, name }), mine = this.pair; if (mine && !mine.b && mine.id !== p.id) await this.ask('room_leave', { room: mine.id }).catch(() => {}); return this.take(p); }
+  async leavePair() { const p = this.pair; if (!p) return; await this.ask('room_leave', { room: p.id }); this.all = (this.all || []).filter(x => x.id !== p.id); this.want = null; this.setPair(null); }
+  async applyPet(delta, set, init) { const p = await this.ask('room_pet', { room: this.pair?.id, delta: delta || {}, set: set || {}, init: init || null }); if (this.pair?.id === p.id) this.pair = p; return p; }
+  async unreadIn(room, since) { return (await this.ask('unread', { room, since: since || 0 }, 1)).n; }
+  // ---- rows: the board is read once, then only what is new
+  fill() { const id = this.pair?.id; if (!id) return Promise.resolve(null); if (this.box?.id === id) return this.box.p; const box = this.box = { id, w: [], ids: new Set(), last: 0 }; box.p = this.ask('board', { room: id }).then(r => { const had = box.w; box.w = r.rows; for (const m of box.w) box.ids.add(m.id); box.last = Math.max(box.last, r.last); for (const m of had) if (!box.w.some(x => x.id === m.id)) box.w.push(m); return box; }); box.p.catch(() => { if (this.box === box) this.box = null; }); return box.p; }
+  note(m) { const b = this.box; if (!b || m.pair_id !== b.id || b.ids.has(m.id)) return; b.ids.add(m.id); if (this.caught && this.live()) b.last = Math.max(b.last, m.id); /* only when nothing before it can be missing */ if (lane(m) === 'widget') { b.w.push(m); if (b.w.length > 420) b.w.splice(0, b.w.length - 400); } }
+  async later() {
+    const b = await this.fill(); if (!b || this.box !== b) return; if (!b.told) { b.told = true; try { this.emit('history', await this.history()); } catch (e) { b.told = false; throw e; } this.emit('widgets', b.w.slice()); }
+    const add = []; const w = this.live() ? this.ws : null; for (let i = 0; i < 8; i++) { const L = await this.ask('later', { room: b.id, after: b.last }); if (this.box !== b) return; add.push(...L.filter(m => !b.ids.has(m.id))); if (L.length) b.last = Math.max(b.last, L.at(-1).id); if (L.length < 500) { if (w && w === this.ws) this.caught = true; break; } }
+    for (const m of add) this.note(m); const of = k => add.filter(m => lane(m) === k); if (of('message').length) this.emit('history', of('message')); if (of('widget').length) this.emit('widgets', b.w.slice()); for (const m of of('duel')) this.emit('duel', m);
+  }
+  async sync() {
+    if (!this.uid || this.syncing) return; this.syncing = true; try {
+      const had = this.pair; if (!had) return; const all = await this.rows(); if (this.pair?.id !== had.id) return; this.all = all; const p = all.find(x => x.id === had.id); if (!p || p.b !== had.b) { this.setPair(p || null); if (had.b && !p) this.emit('left'); if (!p?.b) return; }
+      this.pair = p; if (!p.b) return; if (p.pet && p.pet.by !== this.uid) this.emit('pet', p.pet, p.pet_at); await this.later(); this.emit('synced');
+    } catch { /* still offline: the next try will do */ } finally { this.syncing = false; }
+  }
+  async history() { return this.pair ? this.ask('history', { room: this.pair.id }) : []; }
+  async widgets() { return this.pair?.b ? (await this.fill()).w.slice() : []; }
+  async duel(g) { return this.pair?.b ? this.ask('duel', { room: this.pair.id, g }) : []; }
+  async send(kind, body) { if (!this.pair?.b) return; const row = await this.ask('send', { room: this.pair.id, kind, body: String(body).slice(0, 500), x: Math.random().toString(36).slice(2) }); if (!this.live() && row.pair_id === this.pair?.id && !this.box?.ids.has(row.id)) { this.note(row); this.emit(lane(row), row); } }
+  turn(g, k) { return this.ask('turn', { room: this.pair?.id, g, k }, 1); }
+  // ---- files
+  async upload(blob, ext) { let r, j; try { r = await fetch(`${this.cfg.api}/up?room=${this.pair.id}&ext=${ext}`, { method: 'POST', headers: { 'x-token': this.pass.token }, body: blob }); j = await r.json(); } catch { throw new Error('net'); } if (!j.path) throw new Error(j.error === 'later' ? 'media' : j.error || 'media'); return j.path; }
+  async mediaUrl(path) { const c = (this.links ||= new Map()), h = c.get(path); if (h && h.till > Date.now() + 60000) return h.url; const r = await this.ask('link', { path }), url = this.cfg.api + r.url; c.set(path, { url, till: r.till }); return url; }
+}
+
 // ---------- Local transport (two tabs of the same browser; for testing) ----------
 class LocalNet extends Emitter {
   constructor() { super(); this.bc = new BroadcastChannel('birga-net'); this.pair = null; this.ready = false; this.others = {}; }
@@ -254,6 +335,7 @@ class LocalNet extends Emitter {
 export function createNet(who = {}) {
   const q = new URLSearchParams(location.search);
   if (q.get('net') === 'local') return new LocalNet();
+  if (NET_CONFIG.api) return new HomeNet({ ...NET_CONFIG, ...who });
   if (NET_CONFIG.url && NET_CONFIG.key) return new SupabaseNet({ ...NET_CONFIG, ...who, ...(location.hostname === 'localhost' && q.get('auth') ? { auth: q.get('auth') } : {}) }); // ?auth= only for tests
   return null;
 }
