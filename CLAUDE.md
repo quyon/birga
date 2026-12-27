@@ -99,7 +99,7 @@ Rasmlar: Microsoft Fluent Emoji (MIT); yangisi uchun npm `@lobehub/fluent-emoji-
 
 ## v7: private rooms, media, talking pet, garden, diamonds
 - **Rooms** (`src/rooms.js`): `S.rooms.list`; `ROOM_KEYS` live in the current state and are swapped with `room.snap`, then the page reloads. Coins, fridge, owned items are the player's. One room = one `pairs` row (`S.pairId`, `net.want`). Nothing about a room may ever appear in another (rooms7.mjs checks it).
-- **Server**: `supabase/v7.sql` after `schema.sql` (test: `node tools/sql7test.mjs`; NOT installed on the live project as of 27 Dec 2026: `rpc/room_create` answers PGRST202). Without it the client falls back to the old functions: one room, no media (`net.old`).
+- **Server**: `supabase/v7.sql` after `schema.sql` (test: `node tools/sql7test.mjs`; installed on the live project on 27 Dec 2026; live test `node tools/realjoin.mjs`). Without it the client falls back to the old functions: one room, no media (`net.old`).
 - **Media** (`src/media.js`): private bucket `media`, path `<room>/<sender>/<file>`, 15 MB, 120 files a day. Photos are redrawn at 1280 px (drops location data).
 - **Talk** (`src/talk.js`): on-device patterns, no AI service; `brain()` is pure (`node tools/talktest.mjs`). The self-harm intent must stay first.
 - **Garden** (`src/garden.js`): nine beds, shared through hidden `{"w":"gp"}` rows, newest wins.
