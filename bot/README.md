@@ -5,6 +5,7 @@ Node 20+, hech qanday paket kerak emas. Ma’lumot bitta JSON faylda (volume ich
 - `src/game.js` sof qoidalar: `ROLES`, `SINCE` (rol nechta odamdan qo‘shiladi), `cast(n)` tarkib, `RULES` (`bossAfkEndsGame`), `dawn()` tun hisobi, `sleepers()` AFK, `verdict()` g‘alaba.
 - `src/lang/uz.js, ru.js, en.js` hamma matnlar, kalitlari bir xil bo‘lishi shart (sinov tekshiradi). `src/texts.js` ularni yig‘adi. Egasining buyruqlari `src/owner.js`da, faqat o‘zbekcha.
 - `src/bot.js` bosqichlar, huquq, jimlik, pauza, tugmalar · `src/shop.js` do‘kon va qoidalar menyusi · `src/wallet.js` olmos, buyumlar, Stars · `src/catalog.js` narxlar va mukofot.
+- Shaxsiy chatda pastda doim «/» menyusi (`setChatMenuButton: commands`), ilovani ochish tugmasi tepada mahkamlangan (`top()`).
 - Vaqtlar: `TIMES` (`bot.js`). Sahnalar: `media/*.mp4`, `tools/media.html` + `node bot/tools/film.mjs` (keyin `MEDIA_V` ni oshiring).
 
 ## Qat’iy qoidalar

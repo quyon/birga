@@ -35,11 +35,16 @@ export class Bot {
     this.me = (await this.tg.call('getMe', {}, 30)) || this.me; if (this.me.error) throw new Error('BOT_TOKEN: ' + this.me.error); await this.tg.call('deleteWebhook', {});
     const own = ['birga', 'shop', 'rules', 'men', 'til', 'chiqaman', 'support', 'terms', 'paysupport'], grp = ['tort', 'boshla', 'uzaytir', 'toxta', 'chiqaman', 'keyingi', 'top', 'men', 'qoida', 'sozla', 'birga'];
     for (const [l, code] of [['uz'], ['ru', 'ru']]) { const L = tr(l), x = code ? { language_code: code } : {}; for (const [type, list] of [['all_private_chats', own], ['all_group_chats', grp]]) await this.tg.call('setMyCommands', { commands: list.map(k => ({ command: k, description: L.CMD[k] })), scope: { type }, ...x }); await this.tg.call('setMyDescription', { description: L.about, ...x }); await this.tg.call('setMyShortDescription', { short_description: L.short, ...x }); }
-    await this.latest();
+    await this.tg.call('setChatMenuButton', { menu_button: { type: 'commands' } }); await this.latest(); // the "/" list is always at hand; the app's button is pinned at the top of the chat, see top()
     for (const [k, g] of Object.entries(this.d.games)) { if (g.v !== G.V) { delete this.d.games[k]; this.send(+k, this.cl(k).updated); } else { g.until = Math.max(g.until, this.now() + 12000); if (g.hold) g.hold.until = Math.max(g.hold.until, this.now() + 30000); g.void = 1; } } this.store.touch(); return this.me;
   }
   // the version goes into the link, so Telegram never opens a stored old page
-  async latest() { let v = ''; try { v = /main\.js\?v=(\d+)/.exec(await (await fetch(this.app + '?t=' + this.now(), { signal: AbortSignal.timeout(8000) })).text())?.[1] || ''; } catch { /* the site is away: keep the old link */ } if (this.ver !== undefined && (!v || v === this.ver)) return; this.ver = v; this.home = this.app + (v ? '?b=' + v : ''); await this.tg.call('setChatMenuButton', { menu_button: { type: 'web_app', text: 'BIRGA', web_app: { url: this.home } } }); }
+  async latest() { let v = ''; try { v = /main\.js\?v=(\d+)/.exec(await (await fetch(this.app + '?t=' + this.now(), { signal: AbortSignal.timeout(8000) })).text())?.[1] || ''; } catch { /* the site is away: keep the old link */ } if (this.ver !== undefined && (!v || v === this.ver)) return; this.ver = v; this.home = this.app + (v ? '?b=' + v : ''); }
+  // one message with the app's button, pinned once in the private chat; later only its link is renewed. Somebody who unpins it is left alone.
+  async top(id, L) {
+    const u = this.user(id), v = this.ver || '', kb = [[this.web(L)]]; if (u.pin && u.pin.v === v && u.pin.l === L.lang) return; if (u.pin && !/not found|can't be edited/.test((await this.tg.edit(id, u.pin.m, L.open, kb))?.error || '')) { Object.assign(u.pin, { v, l: L.lang }); return this.store.touch(); }
+    const m = await this.tg.send(id, L.open, kb); if (!m?.message_id) return; u.pin = { m: m.message_id, v, l: L.lang }; this.store.touch(); await this.tg.chat(id, 'pinChatMessage', { chat_id: id, message_id: m.message_id, disable_notification: true });
+  }
   async admin(chat, user, fresh) { const k = chat + ':' + user, c = this.admins.get(k); if (!fresh && c && c.t > this.now()) return c.v; const m = await this.tg.call('getChatMember', { chat_id: chat, user_id: user }, 1), v = ['creator', 'administrator'].includes(m?.status); this.admins.set(k, { v, t: this.now() + 60000 }); if (this.admins.size > 20000) this.admins.clear(); return v; }
   // an ordinary group needs an admin, a supergroup an admin who may delete messages; nothing else is ever asked for
   may(id, m) { return m.status === 'creator' || (m.status === 'administrator' && (!String(id).startsWith('-100') || !!m.can_delete_messages)); }
@@ -97,9 +102,9 @@ export class Bot {
       const pair = /^pair_([0-9a-f]{6})$/i.exec(arg)?.[1]; if (pair) return say(L.invited, [[this.web(L, 'pair=' + pair.toUpperCase())]]); if (arg === 'birga') return say(L.open, [[this.web(L)]]); if (arg === 'rules') return this.rules(id); if (arg === 'shop') return this.shop(id);
       const gid = /^join_(\w+)$/.exec(arg)?.[1]; if (gid) { const q = Object.values(this.d.games).find(q => q.id === gid); if (!q || q.phase !== 'lobby') return say(L.noGame, [add]); const r = await this.enter(q, who, L); return r.k === 'joined' ? null : r.k === 'already' ? this.card(q, id) : say(r.text, this.back(q, L)); }
       if (arg === 'g') { const q = this.of(id), p = q?.players.find(p => p.id === id); if (p?.role && !p.dead) { if (q.phase === 'night' && q.can.includes(id) && p.act === undefined) return this.ask(q, p); return this.role(q, p); } }
-      return this.anim(id, 'hello', L.hello, [[this.web(L)], add, [{ text: L.B.shop, callback_data: 'sn|home' }, { text: L.B.rules, callback_data: 'mn|home' }], [{ text: L.B.lang, callback_data: 'l' }]]);
+      await this.top(id, L); return this.anim(id, 'hello', L.hello, [[this.web(L)], add, [{ text: L.B.shop, callback_data: 'sn|home' }, { text: L.B.rules, callback_data: 'mn|home' }], [{ text: L.B.lang, callback_data: 'l' }]]);
     }
-    if (cmd === 'birga') return say(L.open, [[this.web(L)]]); if (['qoida', 'rules', 'help'].includes(cmd)) return this.rules(id); if (['shop', 'dokon'].includes(cmd)) return this.shop(id); if (cmd === 'til') return say(L.pickLang, langKb); if (cmd === 'terms') return say(L.terms);
+    if (cmd === 'birga') { await this.top(id, L); return say(L.open, [[this.web(L)]]); } if (['qoida', 'rules', 'help'].includes(cmd)) return this.rules(id); if (['shop', 'dokon'].includes(cmd)) return this.shop(id); if (cmd === 'til') return say(L.pickLang, langKb); if (cmd === 'terms') return say(L.terms);
     if (cmd === 'support' || cmd === 'paysupport') { this.user(id).help = 1; this.store.touch(); return say(L.support); } if (cmd === 'men') { const u = this.d.users[id], b = this.wallet.of(id).gems; return say(u?.games ? L.men(u, b) : L.menNone, [[{ text: L.B.shop, callback_data: 'sn|home' }]]); }
     if (cmd === 'chiqaman') { const q = this.of(id); return q ? this.leave(q, who) : say(L.noGame); } if (['tort', 'top', 'keyingi', 'sozla', 'boshla', 'uzaytir', 'toxta'].includes(cmd)) return say(L.groupOnly, [add]);
   }
@@ -161,7 +166,7 @@ export class Bot {
   async pressOwn(q, a, L, pop, mid) {
     const id = q.from.id, P = L.P, [k, x, y, z] = a; this.user(id, q.from.first_name).dm = true;
     if (k === 'mn') { pop(); return this.rules(id, x, y); } if (k === 'm') { pop(); return this.rules(id, x, y, mid); } if (k === 'sn') { pop(); return this.shop(id, x); }
-    if (k === 'l') { pop(); if (!x) return this.send(id, L.pickLang, langKb); this.user(id).lang = ['uz', 'ru', 'en'].includes(x) ? x : 'uz'; this.store.touch(); return this.edit(id, mid, this.ul(id).langSet); }
+    if (k === 'l') { pop(); if (!x) return this.send(id, L.pickLang, langKb); this.user(id).lang = ['uz', 'ru', 'en'].includes(x) ? x : 'uz'; this.store.touch(); await this.top(id, this.ul(id)); return this.edit(id, mid, this.ul(id).langSet); }
     if (k === 's') { const r = shopPress(L, this.wallet, id, a, this.home); if (r.pop) return pop(r.pop, true); pop(); if (r.invoice) return this.tg.chat(id, 'sendInvoice', r.invoice); await this.edit(id, mid, ...r.page); const g = x === 'ok' && this.of(id); return g?.phase === 'lobby' ? this.card(g, id) : null; }
     const g = Object.values(this.d.games).find(g => g.id === k), me = g?.players.find(p => p.id === id); if (!g || !me) return pop(P.old, true);
     if (x === 'it') { if (g.phase !== 'lobby') return pop(P.frozen, true); const r = this.wallet.pick(id, g.id, GOODS[y] ? y : null); pop(P[r], r !== 'picked'); return this.card(g, id, mid); } if (g.hold) return pop(P.paused, true);
