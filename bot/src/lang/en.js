@@ -27,7 +27,7 @@ export default h => ({
   B: {
     join: '➕ Join', quit: '➖ Leave', go: '▶️ Start', more: '⏱ +30 seconds', myrole: '🎭 My role', bot: '🌙 Go to the bot', skip: (a, b) => `🗳 Vote now ${a}/${b}`, none: '🤐 Abstain', rest: '😴 Skip', gather: '🌰 Collect clues', pass: '🙏 Nobody', yes: '👍 Yes', no: '👎 No',
     again: '🔁 Play again', next: '🔔 Call me next time', add: '➕ Add to a group', rules: '📖 Rules', start: '🎂 Start a game', app: '🐾 Open my pet', own: '🐾 Get your own pet', back: '↩️ Back to the group', check: '✅ Check permissions',
-    shop: '🛍 Shop', goods: '🎂 Game items', wear: '👕 Outfits', bag: '🎒 Inventory', gems: '💎 Buy diamonds', log: '🧾 History', ok: '✅ Confirm', cancel: '✖️ Cancel', noitem: 'No item', lang: '🌐 Language',
+    shop: '🛍 Shop', goods: '🎂 Game items', wear: '👕 Outfits', bag: '🎒 Inventory', gems: '💎 Buy diamonds', log: '🧾 History', ok: '✅ Confirm', cancel: '✖️ Cancel', noitem: 'No item', lang: '🌐 Language', men: '👤 My results', help: '💬 Help',
     roles: '🎭 Roles', all: 'All roles', comp: '👥 This line-up', items: '🧻 Items', afk: '😴 AFK', goback: '⬅️ Back', anon: on => `🗳 Anonymous voting: ${on ? 'On' : 'Off'}`, onlyadmin: on => `🛡 Who opens games: ${on ? 'admins only' : 'everyone'}`, tez: 'Fast', oddiy: 'Normal', sekin: 'Slow',
   },
   P: {
@@ -80,6 +80,7 @@ export default h => ({
   prize: '💎 +1 diamond for every winner', noprize: '💎 Diamonds are given in games of 6 or more.', streak: (p, k) => `🔥 ${h.n(p)}: ${k} wins in a row!`,
   men: (u, gems) => `👤 <b>${h.esc(u.name)}</b>\n🎖 ${['Novice', 'Curious', 'Observer', 'Chief Detective', 'Cake Legend'][h.place(u.wins)]}\n\n🎮 Games: ${u.games}\n🏆 Wins: ${u.wins}${u.games ? ` (${Math.round(u.wins / u.games * 100)}%)` : ''}\n🦝 Wins as a thief: ${u.sly}\n🔥 Best streak: ${u.best}${gems === undefined ? '' : `\n💎 Diamonds: ${h.num(gems)}`}`, menNone: 'You have not played yet. Write /tort in a group!',
   top: L => `🏆 <b>Table of the week</b>\n\n${L.map((u, i) => `${['🥇', '🥈', '🥉'][i] || `${i + 1}.`} <b>${h.esc(u.name)}</b> – ${s1(u.w, 'win')}, ${s1(u.g, 'game')}`).join('\n')}`, topNone: 'No games this week yet. Be the first: /tort',
+  keys: '👇 The buttons below are always at hand.',
   groupOnly: '🎂 “Who Ate the Cake?” is played in groups. Add me to a group as an admin and write /tort there.',
   next: '🔔 I will call you once when a new game opens in this group.', nextOff: '🔕 I won’t call you.', pickLang: '🌐 Which language shall we use?', langSet: '✅ I speak English now.',
   settings: c => `⚙️ <b>Group settings</b>\n\n🗳 Anonymous voting: <b>${c.anon ? 'On' : 'Off'}</b>\n${c.anon ? 'Nobody sees who voted for whom.' : 'The group sees who voted for whom.'} Confirmation votes are always anonymous.\n\n⏱ Speed: <b>${{ tez: 'Fast', oddiy: 'Normal', sekin: 'Slow' }[c.tempo]}</b>\n🛡 Who opens games: <b>${c.admin ? 'admins only' : 'everyone'}</b>\n🧹 Permission to delete messages: <b>${c.del ? 'yes ✅' : 'no ⚠️'}</b>`,

@@ -26,7 +26,7 @@ export default h => ({
   B: {
     join: '➕ Qo‘shilaman', quit: '➖ Chiqaman', go: '▶️ Boshlash', more: '⏱ +30 soniya', myrole: '🎭 Rolimni ko‘rish', bot: '🌙 Botga o‘tish', skip: (a, b) => `🗳 Ovozga o‘tamiz ${a}/${b}`, none: '🤐 Betarafman', rest: '😴 O‘tkazish', gather: '🌰 Dalil yig‘ish', pass: '🙏 Hech kimni', yes: '👍 Ha', no: '👎 Yo‘q',
     again: '🔁 Yana o‘ynaymiz', next: '🔔 Keyingisiga chaqir', add: '➕ Guruhga qo‘shish', rules: '📖 Qoidalar', start: '🎂 O‘yinni boshlash', app: '🐾 Jonivorimni ochish', own: '🐾 O‘z jonivoringizni oching', back: '↩️ Guruhga qaytish', check: '✅ Huquqlarni tekshirish',
-    shop: '🛍 Do‘kon', goods: '🎂 O‘yin buyumlari', wear: '👕 Kiyimlar', bag: '🎒 Inventar', gems: '💎 Olmos olish', log: '🧾 Tarix', ok: '✅ Tasdiqlash', cancel: '✖️ Bekor qilish', noitem: 'Buyumsiz', lang: '🌐 Til',
+    shop: '🛍 Do‘kon', goods: '🎂 O‘yin buyumlari', wear: '👕 Kiyimlar', bag: '🎒 Inventar', gems: '💎 Olmos olish', log: '🧾 Tarix', ok: '✅ Tasdiqlash', cancel: '✖️ Bekor qilish', noitem: 'Buyumsiz', lang: '🌐 Til', men: '👤 Natijalarim', help: '💬 Yordam',
     roles: '🎭 Rollar', all: 'Barcha rollar', comp: '👥 Shu tarkib', items: '🧻 Buyumlar', afk: '😴 AFK', goback: '⬅️ Orqaga', anon: on => `🗳 Anonim ovoz berish: ${on ? 'Yoqilgan' : 'O‘chirilgan'}`, onlyadmin: on => `🛡 O‘yinni ochadi: ${on ? 'faqat admin' : 'hamma'}`, tez: 'Tez', oddiy: 'Oddiy', sekin: 'Sekin',
   },
   P: { // popups
@@ -79,6 +79,7 @@ export default h => ({
   prize: '💎 Har bir g‘olibga +1 olmos', noprize: '💎 Olmos 6 kishilik o‘yindan boshlab beriladi.', streak: (p, k) => `🔥 ${h.n(p)} ketma-ket ${k} marta yutdi!`,
   men: (u, gems) => `👤 <b>${h.esc(u.name)}</b>\n🎖 ${['Shogird', 'Sinchkov', 'Kuzatuvchi', 'Bosh izquvar', 'Tort afsonasi'][h.place(u.wins)]}\n\n🎮 O‘yinlar: ${u.games}\n🏆 G‘alabalar: ${u.wins}${u.games ? ` (${Math.round(u.wins / u.games * 100)}%)` : ''}\n🦝 O‘g‘ri bo‘lib yutgani: ${u.sly}\n🔥 Eng uzun seriya: ${u.best}${gems === undefined ? '' : `\n💎 Olmos: ${h.num(gems)}`}`, menNone: 'Siz hali o‘ynamagansiz. Guruhda /tort deb yozing!',
   top: L => `🏆 <b>Hafta jadvali</b>\n\n${L.map((u, i) => `${['🥇', '🥈', '🥉'][i] || `${i + 1}.`} <b>${h.esc(u.name)}</b> – ${u.w} g‘alaba, ${u.g} o‘yin`).join('\n')}`, topNone: 'Bu hafta hali o‘yin bo‘lmadi. Birinchi bo‘ling: /tort',
+  keys: '👇 Tugmalar pastda, doim qo‘l ostida.',
   groupOnly: '🎂 «Kim tort yedi?» guruhda o‘ynaladi. Meni guruhingizga admin qilib qo‘shing va u yerda /tort deb yozing.',
   next: '🔔 Bu guruhda yangi o‘yin ochilganda sizni bir marta chaqiraman.', nextOff: '🔕 Endi chaqirmayman.', pickLang: '🌐 Qaysi tilda gaplashamiz?', langSet: '✅ Endi o‘zbekcha gaplashaman.',
   settings: c => `⚙️ <b>Guruh sozlamalari</b>\n\n🗳 Anonim ovoz berish: <b>${c.anon ? 'Yoqilgan' : 'O‘chirilgan'}</b>\n${c.anon ? 'Kim kimga ovoz bergani hech kimga ko‘rinmaydi.' : 'Kim kimga ovoz bergani guruhda ko‘rinadi.'} Hukmni tasdiqlash har doim anonim.\n\n⏱ Tezlik: <b>${{ tez: 'Tez', oddiy: 'Oddiy', sekin: 'Sekin' }[c.tempo]}</b>\n🛡 O‘yinni ochadi: <b>${c.admin ? 'faqat admin' : 'hamma'}</b>\n🧹 Xabarlarni o‘chirish huquqi: <b>${c.del ? 'bor ✅' : 'yo‘q ⚠️'}</b>`,
