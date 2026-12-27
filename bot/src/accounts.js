@@ -21,11 +21,21 @@ export class Accounts {
   async partner(s, room) { const r = await fetch(`${this.url}/rest/v1/pairs?select=a,b&id=eq.${room}`, { headers: { apikey: this.key, authorization: 'Bearer ' + s.at }, signal: AbortSignal.timeout(9000) }); if (!r.ok) throw new Error('rest ' + r.status); const p = (await r.json())[0]; return !p?.b ? null : p.a === s.uid ? p.b : p.b === s.uid ? p.a : null; }
   owner(uid) { const k = Object.keys(this.d).find(k => this.d[k].uid === uid); return k ? +k : 0; }
   keep(id, s) { this.d[id] = { uid: s.uid, k: this.seal({ id, rt: s.rt }), at: s.at, exp: s.exp }; this.store.touch(); /* not at once: thousands of people renew their pass every hour, and if we stop before the write, the app brings the sealed key back (bk) */ return this.d[id]; }
+  // The move to our own server (server/): it is shown everybody's one-hour pass once and copies their homes with it. Runs again now and then, for rows that old versions of the app still wrote.
+  async move(ask, names = {}, gap = 400) {
+    const n = { people: 0, homes: 0, rows: 0, files: 0, left: 0, dead: 0, failed: 0 }; for (const id of Object.keys(this.d).map(Number)) {
+      try {
+        const [c, s] = await this.locked(id, () => this.open(id, {})); if (c !== 200) { n.failed++; continue; } if (!s.uid) { n.dead++; continue; } // its key no longer works
+        const r = await ask({ tg: id, uid: s.uid, at: s.at, name: names[id]?.name, un: names[id]?.un }); if (r?.off) return null; if (!r || r.error) { n.failed++; continue; } n.people++; for (const k of ['homes', 'rows', 'files', 'left']) n[k] += r[k] || 0;
+      } catch (e) { n.failed++; } if (gap) await new Promise(r => setTimeout(r, gap));
+    } return n;
+  }
+  locked(id, f) { const p = (this.lock.get(id) || Promise.resolve()).then(f).catch(e => { console.error('session', e.message); return [503, { error: 'later' }]; }); this.lock.set(id, p); p.finally(() => { if (this.lock.get(id) === p) this.lock.delete(id); }); return p; }
   // b = { initData, adopt?: a key the app itself made, bk?: the sealed key it was given last time }
   session(b) {
     const id = whoIs(b?.initData, this.token, this.now()); if (!id) return Promise.resolve([401, { error: 'auth' }]);
     const t = this.now(), h = (this.hits.get(id) || []).filter(x => x > t - 60e3); h.push(t); this.hits.set(id, h); if (this.hits.size > 20000) this.hits.clear(); if (h.length > 30) return Promise.resolve([429, { error: 'rate_limit' }]);
-    const p = (this.lock.get(id) || Promise.resolve()).then(() => this.open(id, b)).catch(e => { console.error('session', e.message); return [503, { error: 'later' }]; }); this.lock.set(id, p); p.finally(() => { if (this.lock.get(id) === p) this.lock.delete(id); }); return p;
+    return this.locked(id, () => this.open(id, b));
   }
   async open(id, b) {
     let a = this.d[id]; const old = b.bk && this.unseal(b.bk), out = a => [200, { uid: a.uid, at: a.at, exp: a.exp, bk: a.k }];
