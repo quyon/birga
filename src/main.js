@@ -1,25 +1,25 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=25';
-import { Pet } from './pet.js?v=25';
-import { Sound } from './audio.js?v=25';
-import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=25';
-import { runGame } from './games.js?v=25';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=25';
-import { NET_CONFIG } from './config.js?v=25';
-import { Chat } from './chat.js?v=25';
-import { Brain } from './brain.js?v=25';
-import { Hub } from './hub.js?v=25';
-import { Decor } from './decor.js?v=25';
-import { Us } from './us.js?v=25';
-import { sticker } from './art.js?v=25';
-import { Dress } from './dress.js?v=25';
-import { House } from './house.js?v=25';
-import { Rooms } from './rooms.js?v=25';
-import { Pay } from './pay.js?v=25';
-import { Duels } from './duels.js?v=25';
-import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=25';
-import { okPic } from './face.js?v=25';
-import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=25';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=26';
+import { Pet } from './pet.js?v=26';
+import { Sound } from './audio.js?v=26';
+import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=26';
+import { runGame } from './games.js?v=26';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=26';
+import { NET_CONFIG } from './config.js?v=26';
+import { Chat } from './chat.js?v=26';
+import { Brain } from './brain.js?v=26';
+import { Hub } from './hub.js?v=26';
+import { Decor } from './decor.js?v=26';
+import { Us } from './us.js?v=26';
+import { sticker } from './art.js?v=26';
+import { Dress } from './dress.js?v=26';
+import { House } from './house.js?v=26';
+import { Rooms } from './rooms.js?v=26';
+import { Pay } from './pay.js?v=26';
+import { Duels } from './duels.js?v=26';
+import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=26';
+import { okPic } from './face.js?v=26';
+import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=26';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -958,7 +958,7 @@ function onboarding(change) {
       const name = el.querySelector('input').value.trim().slice(0, 16) || a.name;
       const changed = S.animal !== a.id; S.animal = a.id; S.petName = name; S.mood = 'happy';
       if (changed) S.outfit = { hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...(a.outfit || {}) };
-      save(); el.remove(); const start = () => { makePet(a.id); hud.style.display = ''; buildHud(); if (QS.get('view') === 'pet') goHub(true); else goPet(); sound.play('yay');
+      save(); el.remove(); const start = () => { makePet(a.id); hud.style.display = ''; buildHud(); if (QS.get('view') === 'pet') goHub(true); else goPet(); sound.play('yay'); net?.mark?.('pet');
       sharedSet({ animal: S.animal, petName: S.petName, outfit: S.outfit }); setTimeout(maybeInvite, 600); };
       if (changed && !change) hatch(a, name, start); else start();
     };
@@ -1019,7 +1019,7 @@ function setupNet() {
   net.on('widget', m => beds([m])); net.on('widgets', beds); setInterval(() => { if (!document.hidden && net.ready && net.uid) rooms.poll(net); }, 60000);
   net.on('pair', p => { if (p?.id + '|' + p?.b !== hub._pid) { hub._pid = p?.id + '|' + p?.b; hub.onPair(); } });
   net.on('widget', m => hub.onRow(m)); net.on('widgets', rows => hub.onRows(rows));
-  const link = () => net.init().then(() => { netError = ''; trackPresence(); if (chat.open) chat.render(); maybeInvite(); tellMe(); fromBot(); })
+  const link = () => net.init().then(() => { netError = ''; trackPresence(); if (chat.open) chat.render(); maybeInvite(); tellMe(); fromBot(); if (S.animal && !onbOpen) net.mark?.('pet'); })
     .catch(e => { console.warn('net init failed', e); netError = t(e.message === 'e_reopen' ? 'e_reopen' : 'e_net'); if (chat.open) chat.render(); if (e.message !== 'e_reopen') setTimeout(link, 12000); });
   net.on('pair', p => { if (p?.b) setTimeout(tellMe, 1200); }); link();
 }

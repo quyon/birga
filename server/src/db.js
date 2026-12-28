@@ -2,6 +2,8 @@
 import { DatabaseSync } from 'node:sqlite'; import { randomBytes, randomUUID } from 'node:crypto'; import { mkdirSync, readdirSync, rmSync, statfsSync } from 'node:fs'; import { join } from 'node:path'; import { merge } from './pet.js';
 export const KINDS = ['text', 'sticker', 'love', 'act', 'voice', 'photo', 'video'], FIRST = 10_000_000; // rows brought from the old server keep their numbers, which are smaller
 export const LIMIT = { rooms: 6, open: 5, minute: 30, day: 6000, files: 120, bytes: 60 * 1048576, file: 15 * 1048576, free: 40 * 1048576 };
+export const STEP = { pet: 1, share: 2, code: 4, with: 8, back: 16, old: 32, known: 64 }; // chose a pet, sent the invitation, has a code, the partner came, came back on another day, had the time to come back, the pet step was already being counted
+const dayOf = t => Math.floor((t + 5 * 3600e3) / 864e5); // days of Tashkent, as in the bot
 const iso = t => new Date(t).toISOString(), bad = m => { const e = new Error(m); e.plain = true; return e; }, str = (v, n) => String(v ?? '').trim().slice(0, n);
 export class Db {
   constructor(dir, now = Date.now) {
@@ -14,8 +16,9 @@ export class Db {
       create index if not exists messages_pair on messages(pair_id, id); create index if not exists messages_sender on messages(sender, created_at);
       create table if not exists tries (uid text, ip text, code text, at integer not null); create index if not exists tries_uid on tries(uid, at); create index if not exists tries_ip on tries(ip, at);
       create table if not exists files (path text primary key, pair_id text not null, sender text not null, size integer not null, at integer not null); create index if not exists files_pair on files(pair_id); create index if not exists files_sender on files(sender, at);
-      create table if not exists gone (id text primary key, at integer); create table if not exists meta (k text primary key, v text);`);
+      create table if not exists gone (id text primary key, at integer); create table if not exists visits (uid text, day integer, primary key (uid, day)) without rowid; create table if not exists marks (uid text, k text, at integer, primary key (uid, k)) without rowid; create table if not exists meta (k text primary key, v text);`);
     if (!this.one('select 1 x from sqlite_sequence where name = ?', 'messages')) d.exec(`insert into sqlite_sequence (name, seq) values ('messages', ${FIRST})`);
+    this.run('insert or ignore into meta values (?, ?)', 'steps', String(this.now()));
     this.secret = this.one('select v from meta where k = ?', 'secret')?.v; if (!this.secret) { this.secret = randomBytes(32).toString('hex'); this.run('insert into meta values (?, ?)', 'secret', this.secret); }
   }
   s(q) { let x = this.st.get(q); if (!x) this.st.set(q, x = this.d.prepare(q)); return x; }
@@ -26,6 +29,13 @@ export class Db {
   user(uid) { return this.one('select * from users where uid = ?', uid); } byTg(tg) { return this.one('select * from users where tg = ?', tg); }
   addUser({ uid = randomUUID(), tg = null, name = '', un = '' } = {}) { this.run('insert into users (uid, tg, name, un, created, seen) values (?, ?, ?, ?, ?, ?)', uid, tg, str(name, 64), str(un, 40), iso(this.now()), this.now()); return this.user(uid); }
   seen(uid, name, un) { this.run('update users set seen = ?, name = coalesce(nullif(?, \'\'), name), un = ? where uid = ?', this.now(), str(name, 64), str(un, 40), uid); }
+  // ---- how far people get: only counts of steps for the owner, never what is in a home ----
+  visit(uid) { this.run('insert or ignore into visits values (?, ?)', uid, dayOf(this.now())); }
+  mark(uid, k) { if (!['pet', 'share'].includes(k)) throw bad('bad'); this.run('insert or ignore into marks values (?, ?, ?)', uid, k, this.now()); return { ok: true }; }
+  steps() { // [Telegram id, sum of STEP, 1 when the account came from the old server]
+    const today = dayOf(this.now()), since = +this.one('select v from meta where k = ?', 'steps').v, ever = new Map(); for (const [k, q] of [['pet', "select uid from marks where k = 'pet'"], ['share', "select uid from marks where k = 'share'"], ['code', 'select a uid from pairs'], ['with', 'select a uid from pairs where b is not null union select b from pairs where b is not null'], ['back', 'select uid from visits group by uid having count(*) > 1']]) for (const { uid } of this.all(q)) ever.set(uid, (ever.get(uid) || 0) | STEP[k]);
+    return this.all('select uid, tg, created, seen, moved from users where tg is not null').map(u => { const d = dayOf(Date.parse(u.created)); let b = ever.get(u.uid) || 0; if (dayOf(u.seen || 0) > d) b |= STEP.back; if (d < today) b |= STEP.old; if (Date.parse(u.created) >= since) b |= STEP.known; if (b & STEP.with) b |= STEP.code; if (b & (STEP.code | STEP.share)) b |= STEP.pet | STEP.code; return [u.tg, b, u.moved ? 1 : 0]; });
+  }
   // ---- homes ----
   pair(r) { if (!r) return null; const { live, ...p } = r; void live; return { ...p, pet: r.pet ? JSON.parse(r.pet) : null }; }
   room(uid, id) { return typeof id === 'string' ? this.one('select * from pairs where id = ? and (a = ? or b = ?)', id, uid, uid) : undefined; }

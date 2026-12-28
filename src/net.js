@@ -2,8 +2,8 @@
 // Backend: Supabase (Postgres + Row Level Security + Realtime). Anonymous sign-in,
 // so nobody needs a password; only the two paired players can read their rows.
 // A local transport (BroadcastChannel + localStorage) is used for testing with ?net=local.
-import { NET_CONFIG } from './config.js?v=25';
-import { ANIMALS } from './data.js?v=25';
+import { NET_CONFIG } from './config.js?v=26';
+import { ANIMALS } from './data.js?v=26';
 
 // ---------- shared pet model ----------
 // The pair row holds the pet as it was at pet_at; needs then decay at fixed rates, so every client
@@ -285,6 +285,7 @@ class HomeNet extends Emitter {
   async duel(g) { return this.pair?.b ? this.ask('duel', { room: this.pair.id, g }) : []; }
   async send(kind, body) { if (!this.pair?.b) return; const row = await this.ask('send', { room: this.pair.id, kind, body: String(body).slice(0, 500), x: Math.random().toString(36).slice(2) }); if (!this.live() && row.pair_id === this.pair?.id && !this.box?.ids.has(row.id)) { this.note(row); this.emit(lane(row), row); } }
   turn(g, k) { return this.ask('turn', { room: this.pair?.id, g, k }, 1); }
+  mark(k) { const key = `birga.mark.${this.uid}.${k}`; try { if (!this.uid || localStorage.getItem(key)) return; } catch { return; } this.ask('mark', { k }, 1).then(() => localStorage.setItem(key, '1')).catch(() => {}); } // how far people get: told once
   // ---- files
   async upload(blob, ext) { let r, j; try { r = await fetch(`${this.cfg.api}/up?room=${this.pair.id}&ext=${ext}`, { method: 'POST', headers: { 'x-token': this.pass.token }, body: blob }); j = await r.json(); } catch { throw new Error('net'); } if (!j.path) throw new Error(j.error === 'later' ? 'media' : j.error || 'media'); return j.path; }
   async mediaUrl(path) { const c = (this.links ||= new Map()), h = c.get(path); if (h && h.till > Date.now() + 60000) return h.url; const r = await this.ask('link', { path }), url = this.cfg.api + r.url; c.set(path, { url, till: r.till }); return url; }

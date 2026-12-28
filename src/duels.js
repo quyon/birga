@@ -1,11 +1,11 @@
 // BIRGA — games for two: chess, sea battle, the big jigsaw. This file keeps the games of one home in step between two phones and
 // draws the frame around them; the rules are in duel.js, the boards in chessui.js, seaui.js and jigui.js.
 // Playing together and playing by turns are the same thing: a move is a row on the server, whoever is away finds it later.
-import { KINDS, SIZES, opening, fold, awaits, pieces, pack, unpack } from './duel.js?v=25';
-import { person } from './face.js?v=25';
-import { chessView, CHESS_PIC } from './chessui.js?v=25';
-import { seaView, SEA_PIC } from './seaui.js?v=25';
-import { jigView, jigPick, JIG_PIC } from './jigui.js?v=25';
+import { KINDS, SIZES, opening, fold, awaits, pieces, pack, unpack } from './duel.js?v=26';
+import { person } from './face.js?v=26';
+import { chessView, CHESS_PIC } from './chessui.js?v=26';
+import { seaView, SEA_PIC } from './seaui.js?v=26';
+import { jigView, jigPick, JIG_PIC } from './jigui.js?v=26';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rid = (n = 10) => { const a = crypto.getRandomValues(new Uint8Array(n)); return [...a].map(x => '0123456789abcdefghijklmnopqrstuvwxyz'[x % 36]).join(''); };
 const VIEW = { chess: chessView, sea: seaView, jig: jigView }, PIC = { chess: CHESS_PIC, sea: SEA_PIC, jig: JIG_PIC }, TINT = { chess: ['#f3b36b', '#d9803a'], sea: ['#6cc6f2', '#2f8fd0'], jig: ['#c3a4f5', '#8d68dd'] };
