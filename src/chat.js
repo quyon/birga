@@ -1,5 +1,5 @@
 // BIRGA — partner chat UI: pairing by code, messages, stickers, love taps, typing, presence.
-import { Recorder, canRecord, shrink, probe, parse, extOf, mmss, MAX_FILE, MAX_VOICE } from './media.js?v=26';
+import { Recorder, canRecord, shrink, probe, parse, extOf, mmss, MAX_FILE, MAX_VOICE } from './media.js?v=27';
 const FX = n => `assets/fx/${n}.webp`;
 export const STICKERS = ['e1f970', 'e1f602', 'e1f60d', 'e1f97a', 'e1f618', 'e1f622', 'e1f62d', 'e1f621', 'e1f634', 'e1f914', 'e1f44b', 'e1f44d'];
 const LOVE = { hug: 'hugface', kiss: 'kiss', heart: 'heart' };
@@ -75,7 +75,7 @@ export class Chat {
     if (!p || invited) {
       this.el.innerHTML = `${this.headHtml(this.t('chat'))}<div class="pairbox"><img src="${FX('love')}" alt=""><h3>${this.t('pairTitle')}</h3><p>${this.t(invited ? 'inviteHint' : 'pairDesc')}</p>
         <label>${this.t('yourName')}</label><input class="name" id="pname" maxlength="24" value="${esc(this.me())}">
-        <button class="btn" id="mkcode">${icon('plus', 'style="width:22px;height:22px;color:#fff"')} ${this.t('makeCode')}</button>
+        ${invited ? '' : `<button class="btn green" id="callhim">💌 ${this.t('invB')}</button>`}<button class="btn ${invited ? '' : 'gray'}" id="mkcode">${this.t('makeCode')}</button>
         <div class="or">${this.t('or')}</div>
         <input class="name code" id="jcode" maxlength="6" placeholder="${this.t('enterCode')}" value="${esc(this.c.startCode || '')}">
         <button class="btn green" id="join">${this.t('joinCode')}</button><p class="err" id="perr"></p></div>`;
@@ -85,15 +85,14 @@ export class Chat {
       const once = f => async e => { const b = e.currentTarget; if (b.disabled) return; b.disabled = true; try { await f(); } catch (er) { this.err(er); } finally { b.disabled = false; } };
       this.el.querySelector('#mkcode').onclick = once(async () => { this.c.setMyName(name()); if (!this.net.pair) await this.net.createPair(name()); this.c.dropInvite(); this.render(); this.c.sound.play('gift'); });
       this.el.querySelector('#join').onclick = once(async () => { const code = this.el.querySelector('#jcode').value.trim(); if (code.length < 4) throw new Error('not_found'); this.c.setMyName(name()); await this.net.joinPair(code, name()); this.c.sound.play('yay'); this.c.haptic('success'); });
-      if (invited) this.el.querySelector('#join').classList.add('pulse');
+      if (invited) this.el.querySelector('#join').classList.add('pulse'); this.el.querySelector('#callhim')?.addEventListener('click', e => { this.c.setMyName(name()); this.c.call(e.currentTarget); });
       return;
     }
     if (!p.b) {
-      const share = `https://t.me/share/url?url=${encodeURIComponent(this.c.shareUrl(p.code))}&text=${encodeURIComponent(this.t('shareText').replace('{code}', p.code))}`;
       this.el.innerHTML = `${this.headHtml(this.t('chat'))}<div class="pairbox"><img src="${FX('mail')}" alt=""><h3>${this.t('codeReady')}</h3><div class="bigcode">${esc(p.code)}</div><p>${this.t('codeDesc')}</p>
         <button class="btn" id="share">${this.t('share')}</button><button class="btn gray" id="copy">${this.t('copy')}</button><button class="btn gray" id="cancel">${this.t('cancel')}</button><p class="wait">${this.t('waiting')}</p></div>`;
       this.bindHead();
-      this.el.querySelector('#share').onclick = () => { this.net.mark?.('share'); try { if (this.c.tg?.openTelegramLink) this.c.tg.openTelegramLink(share); else window.open(share, '_blank'); } catch { /* ignore */ } };
+      this.el.querySelector('#share').onclick = e => this.c.call(e.currentTarget);
       this.el.querySelector('#copy').onclick = async () => { this.net.mark?.('share'); try { await navigator.clipboard.writeText(p.code); this.c.toast(this.t('copied')); } catch { this.c.toast(p.code); } };
       this.el.querySelector('#cancel').onclick = async () => { try { await this.net.leavePair(); } catch (e) { this.err(e); } };
       return;

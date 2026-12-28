@@ -17,6 +17,7 @@ export class Db {
       create table if not exists tries (uid text, ip text, code text, at integer not null); create index if not exists tries_uid on tries(uid, at); create index if not exists tries_ip on tries(ip, at);
       create table if not exists files (path text primary key, pair_id text not null, sender text not null, size integer not null, at integer not null); create index if not exists files_pair on files(pair_id); create index if not exists files_sender on files(sender, at);
       create table if not exists gone (id text primary key, at integer); create table if not exists visits (uid text, day integer, primary key (uid, day)) without rowid; create table if not exists marks (uid text, k text, at integer, primary key (uid, k)) without rowid; create table if not exists meta (k text primary key, v text);`);
+    if (!this.all('pragma table_info(pairs)').some(c => c.name === 'card')) d.exec('alter table pairs add column card text'); // the inviter's pet, shown on the invitation and given to the home when the partner comes
     if (!this.one('select 1 x from sqlite_sequence where name = ?', 'messages')) d.exec(`insert into sqlite_sequence (name, seq) values ('messages', ${FIRST})`);
     this.run('insert or ignore into meta values (?, ?)', 'steps', String(this.now()));
     this.secret = this.one('select v from meta where k = ?', 'secret')?.v; if (!this.secret) { this.secret = randomBytes(32).toString('hex'); this.run('insert into meta values (?, ?)', 'secret', this.secret); }
@@ -37,7 +38,7 @@ export class Db {
     return this.all('select uid, tg, created, seen, moved from users where tg is not null').map(u => { const d = dayOf(Date.parse(u.created)); let b = ever.get(u.uid) || 0; if (dayOf(u.seen || 0) > d) b |= STEP.back; if (d < today) b |= STEP.old; if (Date.parse(u.created) >= since) b |= STEP.known; if (b & STEP.with) b |= STEP.code; if (b & (STEP.code | STEP.share)) b |= STEP.pet | STEP.code; return [u.tg, b, u.moved ? 1 : 0]; });
   }
   // ---- homes ----
-  pair(r) { if (!r) return null; const { live, ...p } = r; void live; return { ...p, pet: r.pet ? JSON.parse(r.pet) : null }; }
+  pair(r) { if (!r) return null; const { live, card, ...p } = r; void live; void card; return { ...p, pet: r.pet ? JSON.parse(r.pet) : null }; }
   room(uid, id) { return typeof id === 'string' ? this.one('select * from pairs where id = ? and (a = ? or b = ?)', id, uid, uid) : undefined; }
   must(uid, id, two) { const p = this.room(uid, id); if (!p || (two && !p.b)) throw bad('not_found'); return p; }
   rooms(uid) { return this.all('select * from pairs where a = ? or b = ? order by created_at desc limit 12', uid, uid).map(p => this.pair(p)); }
@@ -48,13 +49,20 @@ export class Db {
       let code; do code = randomBytes(3).toString('hex').toUpperCase(); while (this.one('select 1 x from pairs where code = ?', code)); const id = randomUUID(); this.run('insert into pairs (id, code, a, a_name, created_at, live) values (?, ?, ?, ?, ?, 1)', id, code, uid, str(name, 24), iso(this.now())); return this.pair(this.room(uid, id));
     });
   }
+  // what an invitation shows before it is accepted: the name and the pet. Wrong codes count as guessing, as in join()
+  peek(uid, code, ip) {
+    const t = this.now(), n = (q, ...a) => this.one(`select count(distinct code) n from tries where ${q}`, ...a).n; code = str(code, 12).toUpperCase(); if ((uid && n('uid = ? and at > ?', uid, t - 9e5) >= 8) || (ip && n('ip = ? and at > ?', ip, t - 36e5) >= 60)) throw bad('rate_limit');
+    const p = this.one('select * from pairs where code = ?', code); if (!p) { this.run('insert into tries values (?, ?, ?, ?)', uid || null, ip || null, code, t); return { error: 'not_found' }; } if (uid && p.a === uid) return { error: 'own_code' }; if (p.b) return { error: p.b === uid ? 'in' : 'full' };
+    const c = p.card ? JSON.parse(p.card) : {}; return { code, name: p.a_name, animal: c.animal || 'cat', petName: c.petName || '' };
+  }
+  card(uid, id, pet) { const p = this.must(uid, id); if (p.a !== uid || p.b) throw bad('not_found'); const s = JSON.stringify(merge(null, iso(this.now()), {}, {}, pet, uid, this.now()).pet); if (s.length > 4000) throw bad('too_big'); this.run('update pairs set card = ? where id = ?', s, id); return { ...this.pair(this.room(uid, id)), card: JSON.parse(s) }; }
   join(uid, code, name, ip) { // only DIFFERENT wrong codes count as guessing
     return this.tx(() => {
       const t = this.now(), n = (q, ...a) => this.one(`select count(distinct code) n from tries where ${q}`, ...a).n; code = str(code, 12).toUpperCase();
       if (n('uid = ? and at > ?', uid, t - 9e5) >= 8 || n('uid = ? and at > ?', uid, t - 864e5) >= 20 || (ip && n('ip = ? and at > ?', ip, t - 36e5) >= 60)) throw bad('rate_limit');
       const p = this.one('select * from pairs where code = ?', code); if (!p || (p.b && uid !== p.a && uid !== p.b)) { this.run('delete from tries where at < ?', t - 864e5); this.run('insert into tries values (?, ?, ?, ?)', uid, ip || null, code, t); return { error: p ? 'full' : 'not_found' }; }
       if (p.a === uid) throw bad('own_code'); if (p.b === uid) return this.pair(p); if (this.count(uid) >= LIMIT.rooms) throw bad('too_many'); if (this.count(p.a) >= LIMIT.rooms) throw bad('full');
-      this.run('update pairs set b = ?, b_name = ?, live = 1 where id = ?', uid, str(name, 24), p.id); return this.pair(this.room(uid, p.id));
+      this.run('update pairs set b = ?, b_name = ?, live = 1 where id = ?', uid, str(name, 24), p.id); if (!p.pet && p.card) { const c = JSON.parse(p.card), r = merge(null, iso(t), {}, {}, { ...c, sleeping: null }, p.a, t); this.run('update pairs set pet = ?, pet_at = ? where id = ?', JSON.stringify(r.pet), r.pet_at, p.id); } return this.pair(this.room(uid, p.id));
     });
   }
   leave(uid, id) { return this.tx(() => { const p = this.room(uid, id); if (!p) return null; this.run('delete from messages where pair_id = ?', id); this.run('delete from files where pair_id = ?', id); this.run('delete from pairs where id = ?', id); this.run('insert or ignore into gone values (?, ?)', id, this.now()); return p; }); }

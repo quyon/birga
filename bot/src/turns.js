@@ -2,9 +2,9 @@
 // that is checked with Supabase under the asker's own pass, so nobody can write to strangers through the bot.
 import { createHmac, timingSafeEqual } from 'node:crypto'; import { cut, esc } from './texts.js';
 const TX = {
-  uz: { new: '🎲 <b>{n}</b> sizni o‘yinga chaqirdi: <b>{g}</b>', turn: '🎲 <b>{n}</b> yurdi. Navbat sizda: <b>{g}</b>', play: '▶️ O‘ynash', off: '🔕 Bunday xabarlar kerak emas', on: '🔔 Yoqish', muted: '🔕 O‘yin navbati haqida endi yozmayman.', back: '🔔 Navbat kelganda yozib turaman.', chess: 'Shaxmat', sea: 'Dengiz jangi', jig: 'Katta pazl' },
-  ru: { new: '🎲 <b>{n}</b> зовёт вас играть: <b>{g}</b>', turn: '🎲 <b>{n}</b> сделал(а) ход. Теперь вы: <b>{g}</b>', play: '▶️ Играть', off: '🔕 Не присылать такое', on: '🔔 Включить', muted: '🔕 Больше не пишу про очередь в играх.', back: '🔔 Буду писать, когда придёт ваш ход.', chess: 'Шахматы', sea: 'Морской бой', jig: 'Большой пазл' },
-  en: { new: '🎲 <b>{n}</b> invites you to play: <b>{g}</b>', turn: '🎲 <b>{n}</b> made a move. Your turn: <b>{g}</b>', play: '▶️ Play', off: '🔕 Don’t send these', on: '🔔 Turn on', muted: '🔕 I won’t write about game turns any more.', back: '🔔 I will write when it is your turn.', chess: 'Chess', sea: 'Sea Battle', jig: 'Big Jigsaw' },
+  uz: { new: '🎲 <b>{n}</b> sizni o‘yinga chaqirdi: <b>{g}</b>', turn: '🎲 <b>{n}</b> yurdi. Navbat sizda: <b>{g}</b>', play: '▶️ O‘ynash', off: '🔕 Bunday xabarlar kerak emas', on: '🔔 Yoqish', muted: '🔕 Endi bunday xabar yozmayman.', back: '🔔 Kerakli paytda yozib turaman.', chess: 'Shaxmat', sea: 'Dengiz jangi', jig: 'Katta pazl' },
+  ru: { new: '🎲 <b>{n}</b> зовёт вас играть: <b>{g}</b>', turn: '🎲 <b>{n}</b> сделал(а) ход. Теперь вы: <b>{g}</b>', play: '▶️ Играть', off: '🔕 Не присылать такое', on: '🔔 Включить', muted: '🔕 Больше не присылаю такие сообщения.', back: '🔔 Буду писать, когда это важно.', chess: 'Шахматы', sea: 'Морской бой', jig: 'Большой пазл' },
+  en: { new: '🎲 <b>{n}</b> invites you to play: <b>{g}</b>', turn: '🎲 <b>{n}</b> made a move. Your turn: <b>{g}</b>', play: '▶️ Play', off: '🔕 Don’t send these', on: '🔔 Turn on', muted: '🔕 I won’t send these any more.', back: '🔔 I will write when it matters.', chess: 'Chess', sea: 'Sea Battle', jig: 'Big Jigsaw' },
 };
 const REST = 600e3, DAY = 10; // one message in ten minutes about one game, ten a day
 // The app's own server (server/) and this bot know each other by a key made from the bot's token; it is never sent to a phone.

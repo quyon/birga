@@ -1,14 +1,14 @@
 // BIRGA — the shared home: four full-screen rooms and a garden.
 // home: walk around, play · kitchen: feeding at the table · bath: rub with soap · bed: tuck in · garden: three pots
-import { personSvg } from './face.js?v=26';
-import { Pet, ACTION_NAMES, mix } from './pet.js?v=26';
-import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=26';
-import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=26';
-import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=26';
-import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=26';
-import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=26';
-import { flame } from './us.js?v=26';
-import { Talk } from './talk.js?v=26';
+import { personSvg } from './face.js?v=27';
+import { Pet, ACTION_NAMES, mix } from './pet.js?v=27';
+import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=27';
+import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=27';
+import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=27';
+import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=27';
+import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=27';
+import { flame } from './us.js?v=27';
+import { Talk } from './talk.js?v=27';
 
 const NS = 'http://www.w3.org/2000/svg', FX = n => `assets/fx/${n}.webp`, INK = '#5b3420';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -164,6 +164,7 @@ export class House {
       <div class="hnav"><div class="bar">${NAV.map(([k, ic]) => `<button data-r="${k}" class="${k === r ? 'on' : ''}" aria-label="${t(k)}">${sticker(ic)}<b>${t(k)}</b>${alert(k)}</button>`).join('')}</div><button data-r="garden" class="gd ${r === 'garden' ? 'on' : ''}" aria-label="${t('garden')}">${sticker('garden')}<b>${t('garden')}</b>${S.plots.some(p => p.kind && (p.needsWater || p.stage >= 6)) && r !== 'garden' ? '<em class="dot"></em>' : ''}</button></div>`;
     if (away && r !== 'garden') html += `<div class="hask"><p>${esc(t('gone').replace('{n}', S.petName || ''))}</p><button data-r="bed">${t('goSee')}</button></div>`;
     else if (r === 'home') html += `<div class="hplay">${PLAY.map(([k, im]) => `<button data-p="${k}" aria-label="${t(k)}"><img src="${FX(im)}" alt=""><b>${t(k)}</b></button>`).join('')}</div>`;
+    if (!close && !P && r !== 'garden' && !away) html += this.c.first?.()?.pill() || '';
     if (r === 'home' && P) html += `<div class="hcare">${t('today')}: ${t('me')} <b>${care.me}</b> · ${esc(this.c.partnerName())} <b>${care.pt}</b></div>`;
     if (r === 'bed') html += `<div class="hask one"><button data-b="${S.sleeping ? 'wake' : 'sleep'}">${t(S.sleeping ? 'wake' : 'sleep')}</button></div>`;
     const need = !S.sleeping && { wash: (S.bladder || 0) > 40 ? 'lift_wc' : S.needs.hygiene < 70 ? 'lift_tub' : '', dine: S.needs.hunger < 85 ? 'lift_table' : '' }[r]; if (need) html += `<div class="hlift">${HANDI}<b>${t(need)}</b></div>`;
@@ -173,7 +174,7 @@ export class House {
     this.ui.innerHTML = html; const sh = this.ui.querySelector('.fshelf'); if (sh) sh.scrollTop = sc;
     this.ui.querySelectorAll('[data-face]').forEach(s => this.face(s, S.animal));
     const on = (q, f) => this.ui.querySelectorAll(q).forEach(b => b.onclick = () => { this.c.sound.unlock?.(); this.c.sound.play('click'); this.c.haptic('light'); this.down = false; f(b); });
-    on('[data-r]', b => this.go(b.dataset.r)); on('[data-x]', b => this.menu(b.dataset.x)); on('[data-f]', b => this.run(() => this.feed(b.dataset.f, b))); on('[data-p]', b => b.dataset.p === 'talk' ? this.startTalk() : this.run(() => this.fun(b.dataset.p)));
+    on('[data-r]', b => this.go(b.dataset.r)); on('[data-j]', b => { const j = b.dataset.j; if (j === 'call') return this.c.first().call(b); if (j === 'game') return this.c.menu('games'); if (S.sleeping) this.c.wake(); this.go(j === 'feed' ? 'kitchen' : 'bath'); }); on('[data-x]', b => this.menu(b.dataset.x)); on('[data-f]', b => this.run(() => this.feed(b.dataset.f, b))); on('[data-p]', b => b.dataset.p === 'talk' ? this.startTalk() : this.run(() => this.fun(b.dataset.p)));
     on('[data-b]', () => this.bedTap()); on('[data-w]', () => { S.plots.forEach((p, i) => { if (i < S.beds && p.kind && p.needsWater) { this.c.water(i); this.splash(i); } }); this.pet?.play('happyTap'); this.gardenDirty(); });
     const soap = this.ui.querySelector('.hsoap'); if (soap) this.soapDrag(soap);
     if (this.signSig !== this.sigOfSign()) this.sign(); this.panelSig = this.uiSig();

@@ -1,9 +1,9 @@
 // BIRGA — "Biz" screen: the shared board of live widgets for two people.
 // Every widget is an event {w:kind, i:id, ...} saved locally and, once paired, sent as an 'act' message,
 // so both phones rebuild the same board from the same events. See reduce().
-import { person } from './face.js?v=26';
-import { Pet } from './pet.js?v=26';
-import { ANIMALS, MOODS, WARDROBE } from './data.js?v=26';
+import { person } from './face.js?v=27';
+import { Pet } from './pet.js?v=27';
+import { ANIMALS, MOODS, WARDROBE } from './data.js?v=27';
 
 const FX = n => `assets/fx/${n}.webp`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -209,7 +209,7 @@ export class Hub {
   pot(i) { const p = this.c.S.plots[i]; if (!p.kind || p.stage >= 6 || !p.needsWater) this.c.garden.tap(i); else this.c.garden.water(i); this.render(); }
   act(h) {
     const t = k => this.t(k), sheet = this.c.sheet, close = this.c.closeSheet;
-    if (h === 'invite') return this.c.goChat();
+    if (h === 'invite') return this.c.invite();
     if (h === 'settings') return this.c.settings();
     if (h === 'poke') { if (Date.now() - (this.lastPoke || 0) < 3000) return; this.lastPoke = Date.now(); this.send1({ w: 'poke' }); this.pets[1]?.play('happyTap'); return this.c.toast(`<img src="${FX('e1f44b')}" alt="" style="width:26px;height:26px;vertical-align:middle"> ${t('pokeSent')}`); }
     if (h === 'status') {

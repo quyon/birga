@@ -1,25 +1,26 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=26';
-import { Pet } from './pet.js?v=26';
-import { Sound } from './audio.js?v=26';
-import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=26';
-import { runGame } from './games.js?v=26';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=26';
-import { NET_CONFIG } from './config.js?v=26';
-import { Chat } from './chat.js?v=26';
-import { Brain } from './brain.js?v=26';
-import { Hub } from './hub.js?v=26';
-import { Decor } from './decor.js?v=26';
-import { Us } from './us.js?v=26';
-import { sticker } from './art.js?v=26';
-import { Dress } from './dress.js?v=26';
-import { House } from './house.js?v=26';
-import { Rooms } from './rooms.js?v=26';
-import { Pay } from './pay.js?v=26';
-import { Duels } from './duels.js?v=26';
-import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=26';
-import { okPic } from './face.js?v=26';
-import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=26';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=27';
+import { Pet } from './pet.js?v=27';
+import { Sound } from './audio.js?v=27';
+import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=27';
+import { runGame } from './games.js?v=27';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=27';
+import { NET_CONFIG } from './config.js?v=27';
+import { Chat } from './chat.js?v=27';
+import { Brain } from './brain.js?v=27';
+import { Hub } from './hub.js?v=27';
+import { Decor } from './decor.js?v=27';
+import { Us } from './us.js?v=27';
+import { First } from './first.js?v=27';
+import { sticker } from './art.js?v=27';
+import { Dress } from './dress.js?v=27';
+import { House } from './house.js?v=27';
+import { Rooms } from './rooms.js?v=27';
+import { Pay } from './pay.js?v=27';
+import { Duels } from './duels.js?v=27';
+import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=27';
+import { okPic } from './face.js?v=27';
+import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=27';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -133,7 +134,7 @@ function applyElapsed(now = Date.now()) {
 const app = $('#app'), hud = $('#hud'), stage = $('#stage');
 const sound = new Sound(); sound.sfx = S.settings.sound; sound.music = S.settings.music;
 let onbOpen = false, brain = null, falling = null;
-let net = null, chat = null, hub = null, house = null, rooms = null, pay = null, netError = '', unreadN = 0, startCode = null, us = null, duels = null;
+let net = null, chat = null, hub = null, house = null, rooms = null, pay = null, netError = '', unreadN = 0, startCode = null, first = null, us = null, duels = null;
 // shared pet state: server snapshot + local deltas not yet confirmed
 const shared = { on: false, pet: null, at: 0, skew: 0, pending: {}, inflight: null, set: null, init: null, timer: 0, initTimer: 0 };
 let scene, pet, room = 'home', foods = [], dragging = null, tool = null, showerOn = false, hintTimer, bubbleTimer, idleT = 0, lastTap = [], musicOn = false, tvOn = false, previewFurn = null, cursor = null;
@@ -166,12 +167,12 @@ async function boot() {
   buildHud(); bindInput(); setupNet();
   brain = new Brain({ pet: () => pet, S: () => S, room: () => room, canAct, say, ballIdle: () => !!scene.ball && Math.abs(scene.ball.vx) < 1 && scene.ball.vy === 0, playBall: () => kickBall(true) });
   let seen = false; try { seen = !!sessionStorage.getItem('birga.seen'); sessionStorage.setItem('birga.seen', '1'); } catch { /* private window */ } window.splash?.done((seen || navigator.webdriver) && !QS.has('splash')); // the whole scene once a visit, not after every change of room
-  if (!S.animal) onboarding(); else { if (QS.get('view') === 'pet') greet(); else goPet(); if (S.sleeping) goRoom('bed', true); }
+  if (!S.animal && startCode && net?.peek) first.accept(startCode, ok => (ok ? enterHome() : onboarding())); else if (!S.animal) onboarding(); else { if (QS.get('view') === 'pet') greet(); else goPet(); if (S.sleeping) goRoom('bed', true); }
   let last = performance.now();
   const loop = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; frame(dt); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   setInterval(() => { applyElapsed(); updateMeters(); updateNeeds(); growPlots(); if (hub?.open && !hub.busyDom?.()) hub.render(); save(); if (scene.stale() && canAct()) { scene.setRoom(room, S.furn, S.plots); afterBuild(); } }, 10000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (CLOUD && !restarting) cloudSave(); } else { applyElapsed(); updateMeters(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (net?.pair && !net.pair.b && S.animal) net.card?.(petSnapshot()); if (CLOUD && !restarting) cloudSave(); } else { applyElapsed(); updateMeters(); } });
 }
 // warm the image cache so rooms appear complete
 function preload() {
@@ -393,7 +394,7 @@ function houseMenu(x) {
   if (x === 'wear') openWardrobe();
   if (x === 'furn') { room = 'home'; openFurniture(); }
   if (x === 'photo') takePhoto();
-  if (x === 'invite') chat?.show();
+  if (x === 'invite') first?.offer();
 }
 function setAsleep(on) { // bedtime and waking from the house: same effects as in the old bedroom
   if (on === !!S.sleeping) return;
@@ -837,7 +838,7 @@ function openFridge() {
 let decor = null;
 function openFurniture() {
   if (!house?.open) return;
-  decor ||= new Decor({ get S() { return S; }, app, icon, sound, toast, haptic, save, sticker, t: k => house.t(k), get pay() { return pay; }, preview: F => house.setFurn(F), view: (r, on) => house.decor(r, on), bought: n => addXp(3 * Math.min(5, n)),
+  decor ||= new Decor({ get S() { return S; }, app, icon, sound, toast, haptic, save, sticker, t: k => house.t(k), get first() { return first; }, get pay() { return pay; }, preview: F => house.setFurn(F), view: (r, on) => house.decor(r, on), bought: n => addXp(3 * Math.min(5, n)),
     place: (F, ch) => { S.furn = F; house.setFurn(null); save(); for (const r in ch) furnSend(r); } });
   decor.show(room);
 }
@@ -851,7 +852,7 @@ function furnRow(m) {
 
 let dress = null;
 function openWardrobe() {
-  dress ||= new Dress({ get S() { return S; }, app, icon, sound, toast, haptic, save, get pay() { return pay; }, wear: o => { S.outfit = o; pet.setOutfit(o, WARDROBE.find(w => w.slot === 'shirt').items); save(); sharedSet({ outfit: S.outfit }); refreshHud(); house?.render(); } });
+  dress ||= new Dress({ get S() { return S; }, app, icon, sound, toast, haptic, save, get first() { return first; }, get pay() { return pay; }, wear: o => { S.outfit = o; pet.setOutfit(o, WARDROBE.find(w => w.slot === 'shirt').items); save(); sharedSet({ outfit: S.outfit }); refreshHud(); house?.render(); } });
   dress.show();
 }
 
@@ -876,7 +877,7 @@ function startPuzzle(id) {
   closeSheet(); sound.play('tab'); try { tg?.BackButton.show(); } catch { /* no back button */ } const tell = v => { if (net?.pair?.b) net.send('act', JSON.stringify({ w: 'gs', g: id, v, i: Math.random().toString(36).slice(2, 9) })).catch(() => {}); }; let played = 0;
   puzzle = runPuzzle(id, app, { sound, haptic, lang: S.lang, level: S.lv[id] || 1, best: S.best[id] || 0, face: headPic(S.animal || 'cat'), pet: id === 'merge' ? petPic(S.animal || 'cat', '-245 -470 490 490', p => p.setOutfit(S.outfit, WARDROBE.find(w => w.slot === 'shirt').items)) : null, faces: id === 'merge' ? petFaces() : null, foods: id === 'tile' ? TILE_FOODS.map(f => { const i = new Image(); i.src = foodImg(f); return i; }) : null,
     coins: () => S.coins, pay: n => { S.coins -= n; save(); }, earn: n => { S.coins += n; save(); }, mute: v => { if (v === undefined) return !S.settings.sound; S.settings.sound = sound.sfx = !v; save(); },
-    onLevel: lv => { S.lv[id] = lv + 1; played++; addXp(6); need('happy', 5); tell(lv + 1); }, onRecord: v => { played++; addXp(6); need('happy', 5); if (v > (S.best[id] || 0)) { S.best[id] = v; tell(v); } save(); },
+    onLevel: lv => { S.lv[id] = lv + 1; played++; first?.did('game'); addXp(6); need('happy', 5); tell(lv + 1); }, onRecord: v => { played++; first?.did('game'); addXp(6); need('happy', 5); if (v > (S.best[id] || 0)) { S.best[id] = v; tell(v); } save(); },
     onEnd: total => { puzzle = null; if (played) need('energy', -4); if (total) toast(`<span class="coin"></span> +${total}`); refreshHud(); house?.render(); openGames(); } });
 }
 let puzzle = null;
@@ -889,7 +890,7 @@ async function startGame(id) {
   runGame(id, app, { thumbs: ids.map(foodImg), sound, pet, lang: S.lang, onEnd: score => {
     const mult = { catch: 2, bubble: 1, memory: 2 }[id]; const coins = Math.max(2, score * mult);
     const best = score > (S.best[id] || 0); if (best) { S.best[id] = score; if (net?.pair?.b) net.send('act', JSON.stringify({ w: 'gs', g: id, v: score, i: Math.random().toString(36).slice(2, 9) })).catch(() => {}); }
-    need('happy', 12); need('energy', -6); addXp(8);
+    need('happy', 12); need('energy', -6); addXp(8); first?.did('game');
     const card = sheet(t('g_' + id), `<div class="result"><div>${t('score')}</div><div class="big">${score}</div>${best ? `<div class="own" style="font-weight:900">${t('best')}!</div>` : ''}<div class="price" style="justify-content:center;font-size:22px;margin:10px 0"><span class="coin" style="width:28px;height:28px"></span>+${coins}</div></div><div class="cta"><button class="btn gray" id="gclose">${t('close')}</button><button class="btn" id="gagain">${t('again')}</button></div>`);
     card.querySelector('#gclose').onclick = closeSheet; card.querySelector('#gagain').onclick = () => startGame(id);
     addCoins(coins); pet.play(score > 5 ? 'celebrate' : 'happyTap'); save();
@@ -938,6 +939,7 @@ function openSeeds(i) {
 }
 
 // ---------- onboarding ----------
+function enterHome() { onbOpen = false; makePet(S.animal); hud.style.display = ''; buildHud(); if (QS.get('view') === 'pet') goHub(true); else goPet(); sound.play('yay'); }
 function onboarding(change) {
   let idx = Math.max(0, ANIMALS.findIndex(a => a.id === (S.animal || 'cat')));
   hud.style.display = 'none';
@@ -958,8 +960,8 @@ function onboarding(change) {
       const name = el.querySelector('input').value.trim().slice(0, 16) || a.name;
       const changed = S.animal !== a.id; S.animal = a.id; S.petName = name; S.mood = 'happy';
       if (changed) S.outfit = { hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...(a.outfit || {}) };
-      save(); el.remove(); const start = () => { makePet(a.id); hud.style.display = ''; buildHud(); if (QS.get('view') === 'pet') goHub(true); else goPet(); sound.play('yay'); net?.mark?.('pet');
-      sharedSet({ animal: S.animal, petName: S.petName, outfit: S.outfit }); setTimeout(maybeInvite, 600); };
+      save(); el.remove(); const start = () => { enterHome(); net?.mark?.('pet');
+      sharedSet({ animal: S.animal, petName: S.petName, outfit: S.outfit }); if (startCode) setTimeout(maybeInvite, 600); else if (!change) setTimeout(() => first.ask(), 1800); };
       if (changed && !change) hatch(a, name, start); else start();
     };
   };
@@ -974,7 +976,7 @@ function setupNet() {
   pay = new Pay({ get S() { return S; }, tg, sheet, toast, sound, changed: () => { house?.render(); const g = $('#gemc'); if (g) g.innerHTML = GEM + pay.gems; if (dress?.open) { dress.list(); dress.foot(); } if (decor?.open) decor.draw(); } });
   hub = new Hub({
     app, tg, icon, sound, toast, haptic, save, t, myName, sheet, closeSheet, goPet, lines: LINES, net: () => net,
-    partnerName: () => chat?.partnerName() || '', unread: () => unreadN, goChat: () => chat?.show(), settings: openSettings,
+    partnerName: () => chat?.partnerName() || '', unread: () => unreadN, goChat: () => chat?.show(), invite: () => first?.offer(), settings: openSettings,
     who, names: openNames, goHub, garden: { def: k => PLANTS.find(p => p.id === k), ms: GROW_MS, tap: plotTap, water: waterPot },
     setMood: m => { S.mood = m; pet.mood = m; save(); refreshHud(); trackPresence(); sound.play('pop'); }, reward: () => { addXp(3); sound.play('happy'); },
     get S() { return S; },
@@ -983,18 +985,20 @@ function setupNet() {
     net = createNet(ME ? { tg: { id: ME.id, initData: tg.initData }, mine: () => { try { return localStorage.getItem(OLD.claim) ? JSON.parse(localStorage.getItem(OLD.auth))?.refresh_token : ''; } catch { return ''; } }, given: () => { try { localStorage.setItem(OLD.auth + '.old', localStorage.getItem(OLD.auth)); localStorage.removeItem(OLD.claim); localStorage.removeItem(OLD.auth); } catch { /* ignore */ } } } : {});
   } catch (e) { console.warn('net', e); net = null; }
   chat = new Chat({
-    app, net, tg, icon, sound, toast, haptic, save, t, myName, setMyName, nick: () => us?.d.nm, shareUrl, refreshBadge,
+    app, net, tg, icon, sound, toast, haptic, save, t, myName, setMyName, nick: () => us?.d.nm, shareUrl, call: b => first.call(b), refreshBadge,
     onPairChanged, onPartnerPet, onLove, onActivity, onIncoming, afterSend, actText,
     onHide: () => { backBtn(!!hub && !hub.open && !onbOpen); if (hub?.open) hub.render(); house?.render(); },
     get S() { return S; }, get startCode() { return startCode; }, dropInvite: () => clearInvite(), get netError() { return netError; },
   });
   us = new Us({ get S() { return S; }, app, icon, sound, toast, haptic, save, sheet, closeSheet, shirts: WARDROBE.find(w => w.slot === 'shirt').items, pair: () => net?.pair, partner: () => chat?.partnerName() || '', me: myName,
-    send: e => net.send('act', JSON.stringify({ ...e, i: Math.random().toString(36).slice(2, 9) })).catch(() => toast(t('e_net'))), changed: () => house?.render(), invite: () => chat?.show(), pay: n => { addCoins(n); addXp(10); }, love: () => { need('happy', 6); house?.pet?.play('reactLove'); },
+    send: e => net.send('act', JSON.stringify({ ...e, i: Math.random().toString(36).slice(2, 9) })).catch(() => toast(t('e_net'))), changed: () => house?.render(), invite: () => first?.offer(), pay: n => { addCoins(n); addXp(10); }, love: () => { need('happy', 6); house?.pet?.play('reactLove'); },
     free: () => !!house?.open && !dress?.open && !decor?.open && !$('#sheet').classList.contains('on') && !house.busy,
     picture: async svg => { let url = ''; try { url = await scene.photo.call({ svg }, 2); } catch (e) { console.warn('picture', e); } $('.oath')?.remove(); sheet(t('photo'), `<div class="scroll photo">${url ? `<img alt="" src="${url}">` : ''}</div><p class="rsub">${S.lang === 'ru' ? 'Нажмите и удерживайте картинку, чтобы сохранить или отправить' : S.lang === 'en' ? 'Press and hold the picture to save or share it' : 'Saqlash yoki yuborish uchun rasmni bosib turing'}</p>`); } });
+  first = new First({ get S() { return S; }, app, sound, haptic, toast, save, t, tg, myName, setMyName, shareUrl, shirts: WARDROBE.find(w => w.slot === 'shirt').items, net: () => net, snapshot: petSnapshot, partner: () => chat?.partnerName() || '', drop: () => clearInvite(), changed: () => { house?.render(); if (chat?.open && !net?.pair?.b) chat.render(); }, coins: n => { S.coins += n; save(); refreshHud(); house?.render(); },
+    free: () => !!house?.open && !$('#sheet').classList.contains('on') && !chat?.open, netText: e => { const k = 'e_' + e.message; return esc(t(k) === k ? t('e_net') : t(k)); } });
   house = new House({
     app, icon, sound, toast, haptic, save, t, need, line, tvInfo, hub: () => hub, chat: () => chat, pet: () => pet, hour: () => scene.hour(), tg, myName, rooms: () => rooms, gems: () => pay.gems, tell: v => net?.pair?.b && net.send('text', `🐾 ${S.petName}: ${v}`).catch(() => toast(t('e_net'))), plotTap, water: waterPot, gift: gardenGift, growMs, menu: houseMenu, furniture: r => { room = r; openFurniture(); }, sleep: () => setAsleep(true), wake: () => setAsleep(false), act: sendAct,
-    partnerName: () => chat?.partnerName() || '', turns: () => duels?.waiting() || 0, online: () => !!net?.partnerPresence?.(), giftReady: dailyReady, us: () => us, who, names: openNames, poke: () => hub.act('poke'),
+    partnerName: () => chat?.partnerName() || '', turns: () => duels?.waiting() || 0, online: () => !!net?.partnerPresence?.(), giftReady: dailyReady, us: () => us, first: () => first, who, names: openNames, poke: () => hub.act('poke'),
     level: () => { const n = levelOf(S.xp), a = lvlXp(n); return { n, k: (S.xp - a) / (lvlXp(n + 1) - a) }; },
     reward: (xp, coins) => { S.coins += coins; addXp(xp); }, pay: n => { if (S.coins < n) { sound.play('error'); toast(t('notEnough')); return false; } S.coins -= n; save(); refreshHud(); return true; },
     get S() { return S; },
@@ -1006,7 +1010,7 @@ function setupNet() {
     restart: () => { restarting = true; store.set(S); if (CLOUD) cloudSave(); $('#fade').classList.add('on'); setTimeout(() => location.reload(), CLOUD ? 500 : 180); },
   });
   duels = new Duels({
-    app, icon, sound, haptic, toast, save, sheet, closeSheet, who, net: () => net, get S() { return S; }, invite: () => chat?.show(), track: trackPresence, netErr: () => t('e_net'), back: backBtn, pay: (n, xp) => { S.coins += n; addXp(xp); need('happy', 8); save(); refreshHud(); },
+    app, icon, sound, haptic, toast, save, sheet, closeSheet, who, net: () => net, get S() { return S; }, invite: () => first?.offer(), track: trackPresence, netErr: () => t('e_net'), back: backBtn, pay: (n, xp) => { S.coins += n; addXp(xp); need('happy', 8); save(); refreshHud(); },
     closed: () => { backBtn(!!hub && !hub.open && !onbOpen); refreshHud(); house?.render(); if (hub?.open) hub.render(); },
     changed: () => { house?.render(); const top = $('#sheet').classList.contains('on') && $('#card .dutop'); if (top) { top.innerHTML = duels.tiles(); duels.bind(top); } },
     // the bot tells a partner who is away; the bot itself checks that the two share this home
@@ -1019,7 +1023,7 @@ function setupNet() {
   net.on('widget', m => beds([m])); net.on('widgets', beds); setInterval(() => { if (!document.hidden && net.ready && net.uid) rooms.poll(net); }, 60000);
   net.on('pair', p => { if (p?.id + '|' + p?.b !== hub._pid) { hub._pid = p?.id + '|' + p?.b; hub.onPair(); } });
   net.on('widget', m => hub.onRow(m)); net.on('widgets', rows => hub.onRows(rows));
-  const link = () => net.init().then(() => { netError = ''; trackPresence(); if (chat.open) chat.render(); maybeInvite(); tellMe(); fromBot(); if (S.animal && !onbOpen) net.mark?.('pet'); })
+  const link = () => net.init().then(() => { netError = ''; trackPresence(); if (chat.open) chat.render(); maybeInvite(); tellMe(); fromBot(); if (QS.has('call') && !net.pair?.b && S.animal && !onbOpen) { QS.delete('call'); setTimeout(() => first.offer(), 1200); } if (S.animal && !onbOpen) net.mark?.('pet'); })
     .catch(e => { console.warn('net init failed', e); netError = t(e.message === 'e_reopen' ? 'e_reopen' : 'e_net'); if (chat.open) chat.render(); if (e.message !== 'e_reopen') setTimeout(link, 12000); });
   net.on('pair', p => { if (p?.b) setTimeout(tellMe, 1200); }); link();
 }
@@ -1076,6 +1080,8 @@ function maybeInvite() {
   if (!startCode || !net?.ready || onbOpen || !chat) return;
   if (net.all?.some(p => p.code === startCode) || S.skipInv === startCode) { clearInvite(); return; } // already in that room
   if (net.pair?.b) { const c = startCode; startCode = null; if (rooms.invited(c)) $('#sheet')._close = () => { S.skipInv = c; save(); clearInvite(); }; return; }
+  if (document.querySelector('.fcard.acc')) return; document.querySelector('.fcard')?.remove();
+  if (net.peek) { const c = startCode, was = S.animal, go = S.autoJoin === c; delete S.autoJoin; return void first.accept(c, ok => { if (!ok) return; if (S.animal !== was || !house?.open) enterHome(); else house?.render(); }, go); }
   chat.show();
 }
 function refreshBadge(n) {
@@ -1117,12 +1123,12 @@ async function flushPet() {
   }
 }
 function sharedSet(o) { if (!shared.on) return; shared.set = { ...(shared.set || {}), ...o }; schedulePush(true); }
-function sendAct(k, extra) { if (!net?.ready || !net.pair?.b) return; net.send('act', JSON.stringify({ k, ...extra })).catch(e => console.warn('act', e.message)); }
+function sendAct(k, extra) { if (k === 'feed' || k === 'wash') first?.did(k); if (!net?.ready || !net.pair?.b) return; net.send('act', JSON.stringify({ k, ...extra })).catch(e => console.warn('act', e.message)); }
 // take the pair row's pet as the truth, keep our unconfirmed changes on top
 function adoptPet(p, at) {
   if (!p?.needs || !shared.on) return;
   if (shared.pet && (p.v || 0) < (shared.pet.v || 0)) return; // older than what we have
-  const first = !shared.pet;
+  const fresh1 = !shared.pet;
   shared.pet = p; shared.at = Date.parse(at) || Date.now();
   const f = { ...p, ...(shared.set || {}) };
   const animalChanged = f.animal && f.animal !== S.animal;
@@ -1141,7 +1147,7 @@ function adoptPet(p, at) {
     if (S.sleeping) { if (room === 'bed') layInBed(); else { pet.visible = false; } }
     else { scene.setBlanket(false); pet.stop('sleep'); placePet(room); pet.play('yawn'); }
   }
-  if (first) toast(esc(t('sharedPet')), 2600);
+  if (fresh1 && !document.querySelector('.fcard') && !window.BIRGA.first?.fresh) toast(esc(t('sharedPet')), 2600);
   refreshHud(); updateMeters(); renderTools();
 }
 function onPairChanged(p) {
@@ -1150,7 +1156,7 @@ function onPairChanged(p) {
   if (p?.b) {
     if (startCode && p.code === startCode) clearInvite();
     if (!shared.on) Object.assign(shared, { on: true, pet: null, pending: {}, inflight: null, set: null, init: null });
-    if (p.pet?.needs) adoptPet(p.pet, p.pet_at);
+    first?.paired(p); if (p.pet?.needs) adoptPet(p.pet, p.pet_at);
     else if (!shared.pet) {
       // the inviter's pet becomes the shared one; the joiner starts it only if the inviter stays away
       const start = () => { if (shared.on && !shared.pet && !shared.init) { shared.init = petSnapshot(); schedulePush(true); } };
@@ -1236,5 +1242,5 @@ function frame(dt) {
   positionOverlays();
 }
 
-window.BIRGA = { get puzzle() { return puzzle; }, get pet() { return pet; }, get scene() { return scene; }, get S() { return S; }, get net() { return net; }, get chat() { return chat; }, get shared() { return shared; }, get startCode() { return startCode; }, get brain() { return brain; }, get hub() { return hub; }, get house() { return house; }, get rooms() { return rooms; }, get pay() { return pay; }, get duels() { return duels; }, save, goHub, goPet, get falling() { return falling; }, need, flushPet, goRoom, startSleep, wakeUp };
+window.BIRGA = { get puzzle() { return puzzle; }, get pet() { return pet; }, get scene() { return scene; }, get S() { return S; }, get net() { return net; }, get chat() { return chat; }, get shared() { return shared; }, get startCode() { return startCode; }, get brain() { return brain; }, get hub() { return hub; }, get house() { return house; }, get rooms() { return rooms; }, get first() { return first; }, get pay() { return pay; }, get duels() { return duels; }, save, goHub, goPet, get falling() { return falling; }, need, flushPet, goRoom, startSleep, wakeUp };
 boot().catch(e => { console.error(e); const l = $('#loading'); if (l) l.querySelector('p').textContent = 'Xatolik: ' + e.message; });

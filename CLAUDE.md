@@ -185,3 +185,11 @@ One wallet for the app, the clothes, the group game and the bot's shop: `bot/src
 ## v26: how far people get
 - Owner's `/stat` → «Yo‘l»: bot → app → pet → code → partner → back on another day, and the same by source. The server keeps `visits` (days) and `marks` (`pet`, `share`), gives them to the bot as yes/no bits at `/in/steps`; the numbers also go to the log at the start and every six hours (`new people …`). People brought from Supabase and the owner are left out.
 - `/havola NAME` gives `?start=k_NAME`; the first source of a new person stays in `users[id].src` (`+pair` an invitation, `+guruh` the group game).
+
+## v27: calling a partner in one tap
+Why: of the first 13 new people 4 made a code and 1 got a partner. The way was chat → name → code → share, and the friend had to hatch an egg of their own first.
+- `src/first.js` (`First`, state in `S.first`, per person): `ask()` once after the egg, `offer()` from every "invite" button, `call()` makes the home and opens Telegram's share window with a ready picture (`shareMessage`, Telegram 8.0+), older ones get the usual link. Three jobs for somebody alone (`did('feed'|'wash'|'game')`, the pill `.hjob` on top of the house), `paired()` gives both 300 coins once per person.
+- The friend: `accept(code)` shows who calls and which pet (`net.peek`), one tap and they are home, no egg. An invitation opened while the room is full still goes through rooms.js (`S.autoJoin`).
+- Server: `pairs.card` is the inviter's pet; `join()` gives it to the home at once, so the friend does not wait for the inviter's phone. `peek` works without an account and counts wrong codes as guessing. `invite` → bot `/in/invite` → `savePreparedInlineMessage`.
+- Bot `src/invite.js`: the picture (`assets/invite/<pet>.jpg`, made by `node tools/invitepics.mjs`), "your partner came", and ONE reminder in a lifetime (17:00–21:00 Tashkent, a later day, still alone, `users[id].call`).
+- Test: `tools/first.mjs` (bot, server and app together, see its head).

@@ -2,8 +2,8 @@
 // Backend: Supabase (Postgres + Row Level Security + Realtime). Anonymous sign-in,
 // so nobody needs a password; only the two paired players can read their rows.
 // A local transport (BroadcastChannel + localStorage) is used for testing with ?net=local.
-import { NET_CONFIG } from './config.js?v=26';
-import { ANIMALS } from './data.js?v=26';
+import { NET_CONFIG } from './config.js?v=27';
+import { ANIMALS } from './data.js?v=27';
 
 // ---------- shared pet model ----------
 // The pair row holds the pet as it was at pet_at; needs then decay at fixed rates, so every client
@@ -285,6 +285,9 @@ class HomeNet extends Emitter {
   async duel(g) { return this.pair?.b ? this.ask('duel', { room: this.pair.id, g }) : []; }
   async send(kind, body) { if (!this.pair?.b) return; const row = await this.ask('send', { room: this.pair.id, kind, body: String(body).slice(0, 500), x: Math.random().toString(36).slice(2) }); if (!this.live() && row.pair_id === this.pair?.id && !this.box?.ids.has(row.id)) { this.note(row); this.emit(lane(row), row); } }
   turn(g, k) { return this.ask('turn', { room: this.pair?.id, g, k }, 1); }
+  peek(code) { return this.ask('peek', { code }, 2); }
+  card(pet) { return this.pair && !this.pair.b ? this.ask('room_card', { room: this.pair.id, pet }, 1).catch(() => {}) : Promise.resolve(); } // our pet on the invitation; the home gets it when the partner comes
+  async invite(pet, lang) { return this.cfg.tg && this.pair && !this.pair.b ? (await this.ask('invite', { room: this.pair.id, pet, lang }, 1)).id || null : null; }
   mark(k) { const key = `birga.mark.${this.uid}.${k}`; try { if (!this.uid || localStorage.getItem(key)) return; } catch { return; } this.ask('mark', { k }, 1).then(() => localStorage.setItem(key, '1')).catch(() => {}); } // how far people get: told once
   // ---- files
   async upload(blob, ext) { let r, j; try { r = await fetch(`${this.cfg.api}/up?room=${this.pair.id}&ext=${ext}`, { method: 'POST', headers: { 'x-token': this.pass.token }, body: blob }); j = await r.json(); } catch { throw new Error('net'); } if (!j.path) throw new Error(j.error === 'later' ? 'media' : j.error || 'media'); return j.path; }
@@ -314,7 +317,10 @@ class LocalNet extends Emitter {
   async loadPair() { this.all = this.db().pairs.filter(p => p.a === this.uid || p.b === this.uid).reverse(); this.emit('rooms', this.all); this.verified = true; this.pair = this.all.find(p => p.id === this.want) || null; this.emit('pair', this.pair); return this.pair; }
   take(p) { this.want = p.id; this.verified = true; this.pair = p; this.all = [...(this.all || []).filter(x => x.id !== p.id), p]; this.emit('pair', p); return p; }
   async createPair(name) { const d = this.db(), p = { id: String(Date.now()), code: (Math.random().toString(16) + '000000').slice(2, 8).toUpperCase(), a: this.uid, a_name: name, b: null, b_name: null, pet: null, pet_at: null, created_at: new Date().toISOString() }; d.pairs.push(p); this.put(d); return this.take(p); }
-  async joinPair(code, name) { const d = this.db(), p = d.pairs.find(x => x.code === code.trim().toUpperCase()); if (!p) throw new Error('not_found'); if (p.a === this.uid) throw new Error('own_code'); if (p.b && p.b !== this.uid) throw new Error('full'); p.b = this.uid; p.b_name = name; this.put(d); this.bc.postMessage({ t: 'pair', row: p, from: this.uid }); return this.take(p); }
+  async joinPair(code, name) { const d = this.db(), p = d.pairs.find(x => x.code === code.trim().toUpperCase()); if (!p) throw new Error('not_found'); if (p.a === this.uid) throw new Error('own_code'); if (p.b && p.b !== this.uid) throw new Error('full'); p.b = this.uid; p.b_name = name; if (!p.pet && p.card) { const r = mergePet(null, null, {}, {}, { ...p.card, sleeping: null }, p.a, Date.now()); p.pet = r.pet; p.pet_at = r.pet_at; } this.put(d); this.bc.postMessage({ t: 'pair', row: p, from: this.uid }); return this.take(p); }
+  async peek(code) { const p = this.db().pairs.find(x => x.code === String(code).trim().toUpperCase()), e = !p ? 'not_found' : p.a === this.uid ? 'own_code' : p.b ? 'full' : ''; if (e) throw new Error(e); return { code: p.code, name: p.a_name, animal: p.card?.animal || 'cat', petName: p.card?.petName || '' }; }
+  async card(pet) { const d = this.db(), p = d.pairs.find(x => x.id === this.pair?.id && !x.b); if (p) { p.card = pet; this.put(d); } }
+  async invite() { return null; } mark() {}
   async leavePair() { const d = this.db(), id = this.pair?.id; d.pairs = d.pairs.filter(p => p.id !== id); this.put(d); this.pair = null; this.want = null; this.all = (this.all || []).filter(p => p.id !== id); this.bc.postMessage({ t: 'pair', id, from: this.uid }); this.emit('pair', null); }
   async unreadIn(id, since) { return this.db().msgs.filter(m => m.pair_id === id && m.sender !== this.uid && m.kind !== 'act' && Date.parse(m.created_at) > (since || 0)).length; }
   async upload(blob, ext) { const path = `${this.pair.id}/${this.uid}/${Date.now().toString(36)}.${ext}`; await (await caches.open('birga-test-media')).put('/media/' + path, new Response(blob, { headers: { 'content-type': blob.type } })); return path; }

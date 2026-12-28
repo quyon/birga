@@ -1,7 +1,7 @@
 // BIRGA — private rooms. Each room is a home of its own: pet, furniture, garden, partner and chat.
 // Coins, food and the wardrobe belong to the player and go along. Rooms never show in each other.
-import { Pet } from './pet.js?v=26';
-import { ANIMALS } from './data.js?v=26';
+import { Pet } from './pet.js?v=27';
+import { ANIMALS } from './data.js?v=27';
 export const ROOM_KEYS = ['animal', 'petName', 'needs', 'last', 'bladder', 'outfit', 'mood', 'sleeping', 'lampOn', 'xp', 'level', 'furn', 'furnAt', 'us', 'prevFurn', 'plots', 'beds', 'tree', 'hive', 'hub', 'chatSeen', 'myName', 'pairId', 'care', 'fed', 'talk', 'created'];
 export const MAX_ROOMS = 6;
 const KIND = { love: 'hearts', friend: 'smileface', family: 'house', other: 'sparkles' };
@@ -57,6 +57,6 @@ export class Rooms {
   }
   invited(code) { // an invite link opened while this room already has two people
     if (this.S.rooms.list.length >= MAX_ROOMS) { this.c.toast(this.t('full')); return false; } const card = this.c.sheet(this.t('inv'), `<div class="result"><img src="assets/fx/mail.webp" alt="" style="width:90px"><p style="font-weight:800">${this.t('invD')}</p></div><div class="cta"><button class="btn green" id="rj">${this.t('go')}</button></div>`);
-    card.querySelector('#rj').onclick = () => { this.c.keepInvite(code); this.add('', 'other', { pairId: null, solo: 1, animal: 'cat', petName: 'Momiq' }); }; return true;
+    card.querySelector('#rj').onclick = () => { this.c.keepInvite(code); this.add('', 'other', { pairId: null, solo: 1, autoJoin: code, animal: 'cat', petName: 'Momiq' }); }; return true;
   }
 }
