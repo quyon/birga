@@ -1,7 +1,7 @@
 // BIRGA — 2D layered pet rig (SVG). Built like a Duolingo-style puppet:
 // separate eyes, brows, mouth, ears, arms, tail driven by a pose state, so a
 // few reusable pieces combine into many expressions and actions.
-import { HATS, GLASSES, SHIRTS, NECK, BACK, HAND, SKINS } from './wear.js?v=28';
+import { HATS, GLASSES, SHIRTS, NECK, BACK, HAND, SKINS } from './wear.js?v=29';
 const NS = 'http://www.w3.org/2000/svg';
 const FX = n => `assets/fx/${n}.webp`;
 let UID = 0;
@@ -263,6 +263,7 @@ export class Pet {
     this.actions.push({ name, t: 0, dur: opts.dur || def.dur, loop: opts.loop ?? def.loop, opts, fired: new Set() });
     if (def.sound) this.emit('sound', def.sound);
   }
+  tickle() { this.play('tickle', { dur: (TICKLE[this.cfg.id] || TICKLE.cat).dur }); }
   stop(name) { this.actions = this.actions.filter(a => a.name !== name); }
   has(name) { return this.actions.some(a => a.name === name); }
   busy() { return this.actions.some(a => !ACTIONS[a.name].loop); }
@@ -482,4 +483,30 @@ const ACTIONS = {
   mail: { dur: 2.2, sound: 'question', f: (P, k) => { const w = env(k, 0.15, 0.2); P.armR = lerp(P.armR, -150, w); P.armL = lerp(P.armL, 60, w); P.mouth = 'smileOpen'; P.pupil = 1.2; P.y -= bump(k, 0, 0.3) * 20; }, at: [[0.1, 'fx:mail']] },
   water: { dur: 1.2, f: (P, k) => { P.eyeMode = 'happy'; P.mouth = 'smileOpen'; P.y -= bump(k) * 16; } },
 };
+// ---------- tickling: every animal laughs in its own way ----------
+// turn(): rolls the whole body round its belly, always touching the floor
+const turn = (P, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), h = 140 - 68 * Math.sin(a) ** 2 + 92 * ((1 - c) / 2) ** 2; P.rot += deg; P.x -= 140 * Math.sin(a); P.y -= h - 140 * c; };
+const ramp = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
+// f(P, k, t, w, b, q): w fades in and out, b is the beat of its laugh 0..1, q the same as a wave -1..1. beat: seconds between two "ha", measured in the recording
+export const TICKLE = {
+  cat: { dur: 2.5, beat: 0.3, ha: 'hi-hi', f: (P, k, t, w, b, q) => { // falls on its side, curls up and boxes with all four paws
+    turn(P, 78 * (k < 0.14 ? ramp(k / 0.14) : 1 - ramp((k - 0.84) / 0.16)) + q * 5 * w); P.armL = lerp(-14, 84 + Math.sin(t * 21) * 44, w); P.armR = lerp(14, -84 + Math.cos(t * 21) * 44, w); P.footL = Math.max(0, Math.sin(t * 24)) * 34 * w; P.footR = Math.max(0, -Math.sin(t * 24)) * 34 * w; P.tail = Math.sin(t * 15) * 34; P.eyeMode = 'squeeze'; P.headRot -= 12 * w; P.sy *= 1 - 0.06 * w; } },
+  puppy: { dur: 2.5, beat: 0.2, ha: 'ha-ha', f: (P, k, t, w, b) => { // leans back, the hind leg drums by itself, tail like a fan, tongue out
+    P.rot -= 15 * w; P.headRot -= 10 * w + Math.sin(t * 8) * 4; P.headY -= 6 * w; P.footR = Math.abs(Math.sin(t * 27)) * 58 * w; P.armL = lerp(-14, 74, w) + b * 12; P.armR = lerp(14, -74, w) - b * 12; P.tail = Math.sin(t * 30) * 40; P.earL += Math.sin(t * 27) * 16 * w; P.earR -= Math.sin(t * 27) * 16 * w; P.eyeMode = 'happy'; P.mouth = 'tongue'; P.y -= b * 5 * w; } },
+  bunny: { dur: 2.5, beat: 0.13, ha: 'hi-hi', f: (P, k, t, w, b) => { // cannot stand still: three leaps with a twist, ears flying
+    const n = k * 3, j = Math.min(2, Math.floor(n)), u = n - j, h = u > 0.14 && u < 0.86 ? Math.sin((u - 0.14) / 0.72 * Math.PI) : 0, side = j % 2 ? -1 : 1, c = u <= 0.14 ? bump(u, 0, 0.14) : bump(u, 0.86, 1); P.y -= h * 84; P.rot += side * Math.sin(h * Math.PI) * 24; P.headRot -= side * h * 16; P.sy *= 1 - c * 0.17 + h * 0.07; P.sx *= 1 + c * 0.13 - h * 0.04; P.earL -= h * 26 - c * 30; P.earR -= h * 26 - c * 30; P.footL = P.footR = h * 12; P.armL = lerp(-14, 62 + h * 60, w); P.armR = lerp(14, -62 - h * 60, w); P.eyeMode = h > 0.5 ? 'squeeze' : 'happy'; P.x += Math.sin(t * 40) * 1.6 * w; } },
+  chick: { dur: 2.1, beat: 0.19, ha: 'chi-chi', f: (P, k, t, w, b) => { // a ball of fluff: wings whirr, tiny hops, one pirouette
+    const s = ramp((k - 0.3) / 0.36) * Math.PI * 2, c = Math.cos(s); P.armL = lerp(-14, 92 + Math.sin(t * 46) * 46, w); P.armR = lerp(14, -92 - Math.sin(t * 46) * 46, w); P.y -= b * 30 * w + Math.sin(ramp((k - 0.3) / 0.36) * Math.PI) * 46; P.sx *= (1 + 0.1 * w) * (Math.abs(c) < 0.34 ? 0.34 * (c < 0 ? -1 : 1) : c); P.sy *= 1 + 0.05 * w - b * 0.05; P.footL = P.footR = b * 9 * w; P.eyeMode = 'happy'; } },
+  fox: { dur: 2.4, beat: 0.17, ha: 'he-he', f: (P, k, t, w, b, q) => { // snickers bent over, one paw on its belly, slaps and stamps with the other, then winks
+    P.armL = lerp(-14, -52, w); P.armR = lerp(14, -44 - b * 74, w); P.footR = b * 30 * w; P.headY += 9 * w - b * 7 * w; P.headRot += Math.sin(t * 5) * 9 * w; P.rot += Math.sin(t * 5 + 1) * 4 * w; P.sy *= 1 - b * 0.035 * w; P.tail = Math.sin(t * 9) * 42; P.earL += 10 * w; P.earR += 10 * w; if (k > 0.52 && k < 0.74) { P.eyeMode = 'open'; P.eyeL = 0.04; P.eyeR = 0.95; P.browR = 14; P.lookX = 0.7; } else P.eyeMode = k < 0.52 ? 'squeeze' : 'happy'; } },
+  panda: { dur: 2.9, beat: 0.25, ha: 'hu-hu', f: (P, k, t, w, b) => { // rolls head over heels, lands on its bottom and rocks
+    if (k < 0.5) { turn(P, 360 * ramp((k - 0.04) / 0.44)); P.armL = 60 * w; P.armR = -60 * w; P.footL = P.footR = 22 * bump(k, 0.04, 0.48); P.eyeMode = 'squeeze'; P.shadow = 1 - 0.3 * bump(k, 0.04, 0.48); } else { const u = (k - 0.5) / 0.5, e = Math.min(1, u * 9, (1 - u) * 9); P.sit = e > 0.5 ? 1 : 0; P.shadow = 1 - 0.1 * e; P.rot += Math.sin(t * 7) * 9 * e; P.armL = lerp(-14, 76 + Math.sin(t * 12) * 20, e); P.armR = lerp(14, -76 + Math.sin(t * 12) * 20, e); P.sy *= 1 - 0.05 * e - b * 0.03; P.eyeMode = 'happy'; } } },
+  bear: { dur: 2.5, beat: 0.28, ha: 'ho-ho', f: (P, k, t, w, b) => { // sits down, holds its belly and booms till the tears come
+    P.sit = k > 0.05 && k < 0.95 ? 1 : 0; P.armL = lerp(-14, -50, w); P.armR = lerp(14, 50, w); P.headRot += Math.sin(t * 3) * 8 * w; P.headY -= b * 12 * w; P.sx *= 1 + b * 0.075 * w; P.sy *= 1 - 0.04 * w - b * 0.045 * w; P.tears = Math.max(0, Math.min(1, (k - 0.35) * 5, (0.97 - k) * 8)); P.eyeMode = P.tears > 0.3 ? 'squeeze' : 'happy'; } },
+  koala: { dur: 3.3, beat: 0.28, late: 0.27, ha: 'hm-hm', f: (P, k, t, w, b) => { // thinks about it first… then gets it, hugs itself and nearly falls asleep laughing
+    if (k < 0.27) { P.mouth = k < 0.2 ? 'flat' : 'o'; P.eyeMode = 'open'; P.eyeOpen = k < 0.18 ? 0.5 : 1.08; P.lookX = k < 0.18 ? Math.sin(k * 26) * 0.8 : 0; P.blush = 0.55; P.earR += bump(k, 0.16, 0.26) * 30; return; }
+    const u = (k - 0.27) / 0.73, e = Math.min(1, u * 7, (1 - u) * 7); P.armL = lerp(-14, -74, e); P.armR = lerp(14, 74, e); P.rot += Math.sin(t * 4.2) * 11 * e; P.headRot += Math.sin(t * 4.2 - 0.6) * 9 * e; P.y -= b * 9 * e; P.earL += b * 16 * e; P.earR += b * 16 * e; if (u > 0.8) { P.eyeMode = 'sleep'; P.mouth = 'sleep'; P.headY += 10 * bump(u, 0.8, 1); } else P.eyeMode = 'happy'; } },
+};
+// the pet laughs: P.mouth and the blush are common, the rest is its own
+ACTIONS.tickle = { dur: 2.5, f: (P, k, t, pet, a) => { const T = TICKLE[pet.cfg.id] || TICKLE.cat, s = t - (T.late || 0) * a.dur, x = Math.PI * s / T.beat; P.mouth = 'laugh'; P.blush = 1; T.f(P, k, t, env(k, 0.1, 0.1), Math.abs(Math.sin(x)), Math.sin(x)); if (k >= (T.late || 0) && !a.fired.has('ha')) { a.fired.add('ha'); pet.emit('sound', 'tickle'); } } };
 export const ACTION_NAMES = Object.keys(ACTIONS);

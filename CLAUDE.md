@@ -199,3 +199,7 @@ Why: of the first 13 new people 4 made a code and 1 got a partner. The way was c
 - `sound.pet(id)` chooses the voice, `sound.play('happy' …)` cries, `sound.babble(text)` talks with one syllable of the same recording. One cry at a time (`hush`).
 - In the house the pet is heard when something happens to it; what it does out of boredom stays silent (`idling`).
 - The panda coos instead of bleating: real cubs bleat, but the owner heard a goat.
+
+## v29 — tickling
+- A tap on the belly (or the 😂 button, then a feather does it) plays `pet.tickle()`: `TICKLE` in src/pet.js holds one laugh for each animal (movement, length, `beat` = time between two "ha" in the recording, `late` for the koala). A tap on the head is still a pat. More than eight taps in a row: dizzy, "stop, my tummy hurts".
+- Laughs are the `lol` pieces in assets/voice (`VOX.lol`, the first take fits the movement). Changed recordings need a new `?v=` in `Sound.load`.

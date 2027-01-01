@@ -1,19 +1,20 @@
 // BIRGA — the shared home: four full-screen rooms and a garden.
 // home: walk around, play · kitchen: feeding at the table · bath: rub with soap · bed: tuck in · garden: three pots
-import { personSvg } from './face.js?v=28';
-import { Pet, ACTION_NAMES, mix } from './pet.js?v=28';
-import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=28';
-import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=28';
-import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=28';
-import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=28';
-import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=28';
-import { flame } from './us.js?v=28';
-import { Talk } from './talk.js?v=28';
+import { personSvg } from './face.js?v=29';
+import { Pet, ACTION_NAMES, TICKLE, mix } from './pet.js?v=29';
+import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=29';
+import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=29';
+import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=29';
+import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=29';
+import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=29';
+import { flame } from './us.js?v=29';
+import { Talk } from './talk.js?v=29';
 
 const NS = 'http://www.w3.org/2000/svg', FX = n => `assets/fx/${n}.webp`, INK = '#5b3420';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const CRIES = new Set(['meow', 'happy', 'sad', 'love', 'annoyed', 'laugh', 'question', 'cry', 'yum', 'yawn', 'sour', 'spicy', 'ahh', 'yay', 'brr', 'burp']); // what the pet says itself; the rest of the sounds belong to things
+const HA = { ru: { 'hi-hi': 'хи-хи', 'ha-ha': 'ха-ха', 'chi-chi': 'чи-чи', 'he-he': 'хе-хе', 'hu-hu': 'ху-ху', 'ho-ho': 'хо-хо', 'hm-hm': 'хм-хм' }, en: { 'hi-hi': 'hee-hee', 'chi-chi': 'chee-chee', 'he-he': 'heh-heh', 'hu-hu': 'hoo-hoo' } };
+const CRIES = new Set(['meow', 'happy', 'sad', 'love', 'annoyed', 'laugh', 'question', 'cry', 'yum', 'yawn', 'sour', 'spicy', 'ahh', 'yay', 'brr', 'burp', 'tickle']); // what the pet says itself; the rest of the sounds belong to things
 const HABIT = { cat: 'groom', bunny: 'hop', panda: 'stretch', puppy: 'sniff', bear: 'stretch', fox: 'lookAround', koala: 'yawn', chick: 'chirp' };
 // the kitchen and the bathroom are rooms to walk in (dine, wash); the table and the tub open as close-ups (kitchen, bath)
 const FULL = { kitchen: 'dine', bath: 'wash' }, CLOSE = { dine: 'kitchen', wash: 'bath' };
@@ -263,10 +264,22 @@ export class House {
   toBed() { const p = this.pet; p.goal = null; [p.x, p.y, p.s] = BED_AT; p.inBed = true; p.actions = []; this.hidePet(false); p.play('sleep'); this.lamp(); this.night(); }
   fromBed() { const p = this.pet; this.hidePet(false); if (!p.inBed) return; p.inBed = false; p.actions = []; [p.x, p.y, p.s] = PET.bed; p.play('stretch'); p.wait = 3; this.lamp(); this.night(); }
   lamp() { if (this.room !== 'bed') return; const g = this.svg.querySelector('[data-hot="lamp"] circle'); if (g) g.style.display = this.S.sleeping ? 'none' : ''; }
+  ha(p, n = 1) { const T = TICKLE[p.cfg.id]; for (let i = 0; i < n; i++) this.emit('ha', p.x + rnd(-1, 1) * 120 * p.s, this.headY() + rnd(-10, 60) * p.s, 1, { text: T.ha, vy: rnd(-56, -34), life: 1.1 }); }
+  // a feather runs over the belly while the pet laughs
+  async feather(p, ms) {
+    const g = document.createElementNS(NS, 'g'); g.innerHTML = '<g><path d="M0 0 C-14 -20 -17 -52 3 -76 C20 -54 17 -20 0 0Z" fill="#fff" stroke="#4a2c22" stroke-width="3" stroke-linejoin="round"/><path d="M1 12 C0 -14 1 -44 3 -66 M0 -18 l-9 -9 M1 -34 l-10 -10 M1 -24 l10 -10 M2 -42 l9 -9" fill="none" stroke="#ff8fb0" stroke-width="2.6" stroke-linecap="round"/></g>'; this.fx.appendChild(g); const t0 = performance.now(); let k = 0, next = 350;
+    try { while (k < 1) { const t = performance.now() - t0; k = Math.min(1, t / ms); const a = Math.min(1, k * 8, (1 - k) * 8); g.setAttribute('opacity', a.toFixed(2)); g.setAttribute('transform', `translate(${(p.x + Math.sin(t / 105) * 62 * p.s + 16).toFixed(1)} ${(p.y - (96 + Math.sin(t / 210) * 22) * p.s).toFixed(1)}) rotate(${(-132 + Math.sin(t / 105) * 24).toFixed(1)}) scale(${(p.s * 1.5).toFixed(2)})`); if (t > next) { next += 420; this.ha(p); } await this.wait(24); } } finally { g.remove(); }
+  }
+  // a finger on the belly; nobody can be tickled for ever
+  giggle(p) {
+    const now = Date.now(); this.tk = now - (this.tkAt || 0) < 2600 ? (this.tk || 0) + 1 : 1; this.tkAt = now; p.goal = null; if (p.has('dizzy')) return; this.ha(p, 2); this.c.haptic('light');
+    if (this.tk > 8) { this.tk = 0; p.actions = []; p.play('dizzy'); p.wait = 3; this.say(this.c.line('tickleEnd')); this.emit('star', p.x, this.headY(), 6); return; }
+    if (!p.has('tickle')) { p.actions = p.actions.filter(a => a.name === 'holdIt'); p.tickle(); p.wait = TICKLE[p.cfg.id].dur + 1; if (this.tk === 1) this.say(this.c.line('tickle')); }
+  }
   async fun(id) {
     const p = this.pet; this.c.need('happy', 12); this.cared();
     if (id === 'hug') { p.play('hug'); this.emit('heart', p.x, this.headY(), 10); this.c.sound.play('love'); await this.wait(1500); }
-    if (id === 'tickle') { p.play('laugh'); this.c.sound.play('laugh'); this.emit('star', p.x, this.headY(), 5); await this.wait(1500); }
+    if (id === 'tickle') { p.tickle(); this.say(this.c.line('tickle')); await this.feather(p, TICKLE[p.cfg.id].dur * 1000); this.emit('heart', p.x, this.headY(), 6); }
     if (id === 'dance') { this.c.sound.startMusic?.('dance'); p.play('dance'); try { for (let i = 0; i < 8; i++) { this.emit('note', rnd(p.x - 80, p.x + 80), this.headY(), 1); await this.wait(550); } } finally { this.c.sound.stopMusic?.(); p.stop('dance'); } }
     if (id === 'ball') {
       await this.walk(110, 620, 170); p.face = 1; const im = document.createElementNS(NS, 'image'); im.setAttribute('href', FX('ball')); im.setAttribute('width', 34); im.setAttribute('height', 34); this.fx.appendChild(im);
@@ -314,7 +327,7 @@ export class House {
   say(text, ms = 2800) { if (text) this.bubble = { text, until: performance.now() + ms }; }
   emit(kind, x, y, n = 4, o = {}) {
     if (!this.fx) return; for (let i = 0; i < n && this.ps.length < 60; i++) {
-      let e; if (kind === 'bubble') { e = document.createElementNS(NS, 'g'); e.innerHTML = bubble(0, 0, rnd(6, 13), i); } else { const s = (o.size || 26) * rnd(0.8, 1.2); e = document.createElementNS(NS, 'image'); e.setAttribute('href', FX({ heart: 'heart', star: 'star', sparkle: 'sparkles', note: 'note', z: 'zzz', drop: 'drop' }[kind])); for (const [a, v] of [['width', s], ['height', s], ['x', -s / 2], ['y', -s / 2]]) e.setAttribute(a, v); }
+      let e; if (kind === 'bubble') { e = document.createElementNS(NS, 'g'); e.innerHTML = bubble(0, 0, rnd(6, 13), i); } else if (kind === 'ha') { e = document.createElementNS(NS, 'g'); e.innerHTML = `<text text-anchor="middle" font-family="Nunito" font-weight="900" font-size="19" fill="${pick(['#ff7a59', '#ff5f91', '#ffb01f'])}" stroke="#fff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" transform="rotate(${rnd(-14, 14).toFixed(0)})">${HA[this.S.lang]?.[o.text] || o.text}!</text>`; } else { const s = (o.size || 26) * rnd(0.8, 1.2); e = document.createElementNS(NS, 'image'); e.setAttribute('href', FX({ heart: 'heart', star: 'star', sparkle: 'sparkles', note: 'note', z: 'zzz', drop: 'drop' }[kind])); for (const [a, v] of [['width', s], ['height', s], ['x', -s / 2], ['y', -s / 2]]) e.setAttribute(a, v); }
       this.fx.appendChild(e); const w = 110 * (this.pet?.s || 0.3) * 1.1; this.ps.push({ e, x: x + rnd(-w, w) * (n > 1), y: y + rnd(-16, 16), vx: rnd(-14, 14) * (n > 1), vy: o.vy ?? rnd(-62, -26), t: 0, life: (o.life || 1.4) * rnd(0.8, 1.2) });
     }
   }
@@ -323,7 +336,7 @@ export class House {
     if (h === 'tv') return this.toggleTv(); if (h === 'mirror') return this.c.menu('wear'); if (h === 'bed') return this.bedTap(); if (h === 'wc') return this.run(() => this.potty()); if (h === 'tub' || h === 'table') return this.run(async () => { await (h === 'tub' ? this.walk(166, 640) : this.walk(126, 620)); this.go(h === 'tub' ? 'bath' : 'kitchen'); }); if (h === 'lamp') return this.c.sound.play('click');
     if (h === 'toy') { this.emit('heart', 36, 440, 3); return this.c.sound.play('pop'); } if (h === 'sign') return this.c.hub().paired() ? this.c.menu('rooms') : this.c.menu('invite');
     if (h.startsWith('bed') && h.length > 3) return this.bed(+h.slice(3)); if (h === 'tree' || h === 'hive') { if (this.c.gift(h)) { this.emit('sparkle', h === 'tree' ? -84 : 460, h === 'tree' ? 400 : 480, 9); this.build(); this.render(); } return; } if (h === 'pond') { this.emit('bubble', 466, 640, 7); return this.c.sound.play('splash'); }
-    const p = this.pet; if (h !== 'pet' || !p || this.busy) return; if (p.inBed) return this.bedTap(); p.goal = null; p.wait = 2; p.play(pick(['happyTap', 'laugh', 'wave', 'jump'])); this.c.sound.play('happy'); this.emit('heart', p.x, this.headY(), 3);
+    const p = this.pet; if (h !== 'pet' || !p || this.busy) return; if (p.inBed) return this.bedTap(); if (this.toScene(e.clientX, e.clientY).y > p.y - 168 * p.s || p.has('tickle')) this.giggle(p); else { p.goal = null; p.wait = 2; p.play(pick(['happyTap', 'wave', 'jump'])); this.c.sound.play('happy'); this.emit('heart', p.x, this.headY(), 3); }
     if (Date.now() - (this.lastPat || 0) > 1500) { this.lastPat = Date.now(); this.c.need('happy', 2); }
   }
 
