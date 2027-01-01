@@ -203,3 +203,8 @@ Why: of the first 13 new people 4 made a code and 1 got a partner. The way was c
 ## v29 — tickling
 - A tap on the belly (or the 😂 button, then a feather does it) plays `pet.tickle()`: `TICKLE` in src/pet.js holds one laugh for each animal (movement, length, `beat` = time between two "ha" in the recording, `late` for the koala). A tap on the head is still a pat. More than eight taps in a row: dizzy, "stop, my tummy hurts".
 - Laughs are the `lol` pieces in assets/voice (`VOX.lol`, the first take fits the movement). Changed recordings need a new `?v=` in `Sound.load`.
+
+## Bot: the first minute (2 January 2027)
+- `/start`, «▶️ O‘ynash» under the field and words like "play" / "qanaqa o‘yin bor" / "как играть" (`wantsPlay` in bot/src/bot.js) all lead to the same two buttons (`ways`): with a friend (the app) and in a group (`pl|g`: three steps, `L.how`).
+- Free words in the private chat always get an answer (once a minute); before, they were dropped unless «Yordam» was pressed. Anything about trouble or money still goes to the owners.
+- The one reminder of a lifetime (`Invites.remind`) now also goes to people of the last week who opened nothing (`egg`), never if the app's server is away.

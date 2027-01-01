@@ -5,11 +5,14 @@ const TEMPO = { tez: 0.7, oddiy: 1, sekin: 1.6 }, PLAIN = ['lobby', 'more', 'qui
 const week = t => Math.floor((t + 5 * 3600e3 - 4 * 864e5) / (7 * 864e5)); // Tashkent time, weeks start on Monday
 const rows = (a, k = 2) => a.reduce((r, x, i) => (i % k ? r[r.length - 1].push(x) : r.push([x]), r), []), gone = e => /chat not found|not enough rights to send|have no rights to send|kicked|CHAT_WRITE_FORBIDDEN|bot was blocked|deactivated/i.test(e || '');
 const SERVICE = /^(new_chat_|left_chat_|delete_chat_photo|(super)?group_chat_created|channel_chat|message_auto_delete|migrate_|pinned_message|forum_topic|general_forum|video_chat_|proximity_|boost_added|chat_background|giveaway|write_access|users_shared|chat_shared|connected_website|successful_payment|refunded_payment|paid_message_price|direct_message_price|checklist_tasks|gift|unique_gift|suggested_post|chat_owner)/;
-const KEYS = new Map(Object.values(LANG).flatMap(({ B }) => [[B.shop, 'shop'], [B.rules, 'rules'], [B.men, 'men'], [B.lang, 'til'], [B.help, 'support']]).concat([[STAT, 'stat']])); // the buttons under the field write their own words, in any language
+// "play", "qanaqa o'yin bor", "как играть": the bot answers by itself; anything about trouble or money goes to a person
+const GAME = /(^|[^a-zа-яё])(play|game|start|o['`‘’ʻʼ]?y(i|u)n|uyin|uyna|o['`‘’ʻʼ]?yna|игр|поигра|boshla|начать|ўйин|ўйна|уйин|уйна|ойин|ойна)/i, TROUBLE = /ishlama|ochilma|kirma|xato|muammo|pul|to['`‘’ʻʼ]?lov|stars|olmos|yo['`‘’ʻʼ]?qol|qayt|не работ|не откр|ошиб|пробл|деньг|оплат|алмаз|пропал|верн|bug|error|problem|pay|money|diamond|refund|doesn|not work|can['’]?t/i, ASK = /^\S+$|^(play|game|start)\b|qanaqa|qanday|qaysi|nima|бор|қандай|қанақа|кандай|нима|qayer|bor|как|какие|какая|что|где|how|what|which|where|istay|moqchi|xohla|хочу|want|давай|kel|kerak|ber(ing)?\b/i;
+export const wantsPlay = s => s.length <= 60 && GAME.test(s) && !TROUBLE.test(s) && ASK.test(s);
+const KEYS = new Map(Object.values(LANG).flatMap(({ B }) => [[B.play, 'play'], [B.shop, 'shop'], [B.rules, 'rules'], [B.men, 'men'], [B.lang, 'til'], [B.help, 'support']]).concat([[STAT, 'stat']])); // the buttons under the field write their own words, in any language
 const service = m => Object.keys(m).some(k => SERVICE.test(k));
 
 export class Bot {
-  constructor(tg, store, { times = TIMES, rnd = Math.random, now = Date.now, app = 'https://quyon.github.io/birga/', wallet, owners = [] } = {}) { Object.assign(this, { tg, store, app, home: app, times, rnd, now, wallet, owners: new Set(owners), me: { username: '' }, busy: new Set(), admins: new Map(), load: new Map(), trash: new Map() }); }
+  constructor(tg, store, { times = TIMES, rnd = Math.random, now = Date.now, app = 'https://quyon.github.io/birga/', wallet, owners = [] } = {}) { Object.assign(this, { tg, store, app, home: app, times, rnd, now, wallet, owners: new Set(owners), me: { username: '' }, busy: new Set(), admins: new Map(), load: new Map(), trash: new Map(), hint: new Map() }); }
   get d() { return this.store.d; }
   // ---- sending ----
   count(id) { return (this.load.get(id) || []).filter(t => t > this.now() - 60e3); }
@@ -39,7 +42,7 @@ export class Bot {
   of(id) { return Object.values(this.d.games).find(g => g.players.some(p => p.id === id && p.dead !== 'left')); }
   async start() { // after a restart every running game goes on from where it was
     this.me = (await this.tg.call('getMe', {}, 30)) || this.me; if (this.me.error) throw new Error('BOT_TOKEN: ' + this.me.error); await this.tg.call('deleteWebhook', {});
-    const own = ['birga', 'shop', 'rules', 'men', 'til', 'chiqaman', 'support', 'terms', 'privacy', 'paysupport'], grp = ['tort', 'boshla', 'uzaytir', 'toxta', 'chiqaman', 'keyingi', 'top', 'men', 'qoida', 'sozla', 'birga'];
+    const own = ['play', 'birga', 'shop', 'rules', 'men', 'til', 'chiqaman', 'support', 'terms', 'privacy', 'paysupport'], grp = ['tort', 'boshla', 'uzaytir', 'toxta', 'chiqaman', 'keyingi', 'top', 'men', 'qoida', 'sozla', 'birga'];
     for (const [l, code] of [['uz'], ['ru', 'ru']]) { const L = tr(l), x = code ? { language_code: code } : {}; for (const [type, list] of [['all_private_chats', own], ['all_group_chats', grp]]) await this.tg.call('setMyCommands', { commands: list.map(k => ({ command: k, description: L.CMD[k] })), scope: { type }, ...x }); await this.tg.call('setMyDescription', { description: L.about, ...x }); await this.tg.call('setMyShortDescription', { short_description: L.short, ...x }); }
     if (!this.d.since) { this.d.since = this.now(); for (const [id, a] of Object.entries(this.d.acc || {})) { const u = this.user(+id); u.t ||= a.exp - 3600e3; u.app ||= u.t; } } // people from before the counting: their app pass tells about when they were here
     await this.latest(); for (const [id, u] of Object.entries(this.d.users)) if (u.pin) { this.tg.call('unpinChatMessage', { chat_id: +id, message_id: u.pin.m }, 1); delete u.pin; } // a day-old idea: the app's button is in its old place again
@@ -48,7 +51,7 @@ export class Bot {
   // the version goes into the link, so Telegram never opens a stored old page
   async latest() { let v = ''; try { v = /main\.js\?v=(\d+)/.exec(await (await fetch(this.app + '?t=' + this.now(), { signal: AbortSignal.timeout(8000) })).text())?.[1] || ''; } catch { /* the site is away: keep the old link */ } if (this.ver !== undefined && (!v || v === this.ver)) return; this.ver = v; this.home = this.app + (v ? '?b=' + v : ''); await this.tg.call('setChatMenuButton', { menu_button: { type: 'web_app', text: 'BIRGA', web_app: { url: this.home } } }); }
   // the row of buttons under the message field: always there, sent again after /start or a change of language
-  async keys(id, force) { const u = this.user(id), L = this.ul(id), own = this.owners.has(id), mark = L.lang + (own ? '+' : ''); if (!force && u.kb === mark) return; const b = L.B, m = await this.tg.send(id, L.keys, null, { reply_markup: { keyboard: [[b.shop, b.rules, b.men], [b.lang, b.help], ...(own ? [[STAT]] : [])].map(r => r.map(text => ({ text }))), resize_keyboard: true, is_persistent: true } }); if (m?.message_id) { u.kb = mark; this.store.touch(); } }
+  async keys(id, force) { const u = this.user(id), L = this.ul(id), own = this.owners.has(id), mark = 'p' + L.lang + (own ? '+' : ''); if (!force && u.kb === mark) return; const b = L.B, m = await this.tg.send(id, L.keys, null, { reply_markup: { keyboard: [[b.play], [b.shop, b.rules, b.men], [b.lang, b.help], ...(own ? [[STAT]] : [])].map(r => r.map(text => ({ text }))), resize_keyboard: true, is_persistent: true } }); if (m?.message_id) { u.kb = mark; this.store.touch(); } }
   async admin(chat, user, fresh) { const k = chat + ':' + user, c = this.admins.get(k); if (!fresh && c && c.t > this.now()) return c.v; const m = await this.tg.call('getChatMember', { chat_id: chat, user_id: user }, 1), v = ['creator', 'administrator'].includes(m?.status); this.admins.set(k, { v, t: this.now() + 60000 }); if (this.admins.size > 20000) this.admins.clear(); return v; }
   // an ordinary group needs an admin, a supergroup an admin who may delete messages; nothing else is ever asked for
   may(id, m) { return m.status === 'creator' || (m.status === 'administrator' && (!String(id).startsWith('-100') || !!m.can_delete_messages)); }
@@ -101,6 +104,8 @@ export class Bot {
     const cmd = x[1].toLowerCase(), arg = text.split(/\s+/)[1] || '', called = own || !!x[2]; return own ? this.inPrivate(m, L, cmd, arg, say) : this.inGroup(m, g, c, L, cmd, arg, say, anon, called);
   }
   web(L, q = '') { return { text: L.B.app, web_app: { url: this.home + (q && this.home.includes('?') ? '&' + q : q && '?' + q) } }; }
+  // the two ways to play; the second one opens the three steps
+  ways(L) { return [[{ ...this.web(L), text: L.B.two }], [{ text: L.B.grp, callback_data: 'pl|g' }]]; }
   async inPrivate(m, L, cmd, arg, say) {
     const who = m.from, id = who.id, add = [{ text: L.B.add, url: this.addLink() }]; if (OWNER.includes(cmd)) { if (!this.owners.has(id)) return; await this.keys(id); const t = await owner(this, cmd, text(m)); return Array.isArray(t) ? say(...t) : say(t); }
     if (cmd === 'start') {
@@ -108,9 +113,9 @@ export class Bot {
       const pair = /^pair_([0-9a-f]{6})$/i.exec(arg)?.[1]; if (pair) { const code = pair.toUpperCase(), h = await this.invites?.hello(id, code), w = this.web(L, 'pair=' + code); return say(h ? h[0] : L.invited, [[h ? { ...w, text: h[1] } : w]]); } if (arg === 'birga') return say(L.open, [[this.web(L)]]); if (arg === 'rules') return this.rules(id); if (arg === 'shop') return this.shop(id);
       const gid = /^join_(\w+)$/.exec(arg)?.[1]; if (gid) { const q = Object.values(this.d.games).find(q => q.id === gid); if (!q || q.phase !== 'lobby') return say(L.noGame, [add]); const r = await this.enter(q, who, L); return r.k === 'joined' ? null : r.k === 'already' ? this.card(q, id) : say(r.text, this.back(q, L)); }
       if (arg === 'g') { const q = this.of(id), p = q?.players.find(p => p.id === id); if (p?.role && !p.dead) { if (q.phase === 'night' && q.can.includes(id) && p.act === undefined) return this.ask(q, p); return this.role(q, p); } }
-      await this.keys(id, true); return this.anim(id, 'hello', L.hello, [[this.web(L)], add, [{ text: L.B.shop, callback_data: 'sn|home' }, { text: L.B.rules, callback_data: 'mn|home' }], [{ text: L.B.lang, callback_data: 'l' }]]);
+      await this.keys(id, true); return this.anim(id, 'hello', L.hello, this.ways(L));
     }
-    await this.keys(id); if (cmd === 'birga') return say(L.open, [[this.web(L)]]); if (['qoida', 'rules', 'help'].includes(cmd)) return this.rules(id); if (['shop', 'dokon'].includes(cmd)) return this.shop(id); if (cmd === 'til') return say(L.pickLang, langKb); if (cmd === 'terms') return say(L.terms); if (cmd === 'privacy') return say(L.privacy[0], [[{ text: L.privacy[1], url: this.app + 'privacy.html?l=' + (this.user(id).lang || 'uz') }]]);
+    await this.keys(id); if (cmd === 'play') return say(L.who, this.ways(L)); if (cmd === 'birga') return say(L.open, [[this.web(L)]]); if (['qoida', 'rules', 'help'].includes(cmd)) return this.rules(id); if (['shop', 'dokon'].includes(cmd)) return this.shop(id); if (cmd === 'til') return say(L.pickLang, langKb); if (cmd === 'terms') return say(L.terms); if (cmd === 'privacy') return say(L.privacy[0], [[{ text: L.privacy[1], url: this.app + 'privacy.html?l=' + (this.user(id).lang || 'uz') }]]);
     if (cmd === 'support' || cmd === 'paysupport') { this.user(id).help = 1; this.store.touch(); return say(L.support); } if (cmd === 'men') { const u = this.d.users[id], b = this.wallet.of(id).gems; return say(u?.games ? L.men(u, b) : L.menNone, [[{ text: L.B.shop, callback_data: 'sn|home' }]]); }
     if (cmd === 'chiqaman') { const q = this.of(id); return q ? this.leave(q, who) : say(L.noGame); } if (['tort', 'top', 'keyingi', 'sozla', 'boshla', 'uzaytir', 'toxta'].includes(cmd)) return say(L.groupOnly, [add]);
   }
@@ -130,9 +135,11 @@ export class Bot {
   // free words in the private chat: a question to support, thieves at night, last words of the poisoned
   async whisper(m) {
     const id = m.from.id, u = this.user(id), g = this.of(id), p = g?.players.find(p => p.id === id), s = (m.text || '').trim(); if (!s) return;
+    const guide = () => this.keys(id).then(() => this.send(id, this.ul(id).who, this.ways(this.ul(id)))); if (!p && wantsPlay(s)) return guide(); // asked for help, but only wants to play: the next words still go to support
     if (u.help) { u.help = 0; this.store.touch(); for (const o of this.owners) this.tg.send(o, `💬 <b>${esc(u.name)}</b> · <code>${id}</code>\n\n${esc(cut(s, 3000))}\n\nJavob: <code>/javob ${id} matn</code>`); return this.dm(m.from, L => L.asked); }
     if (p?.dead === 'killed' && !p.last) { const ok = p.out === g.round && ['dawn', 'day'].includes(g.phase) && !g.hold; p.last = 1; this.store.touch(); if (ok) await this.send(g.chat, this.cl(g.chat).last(p, s)); return this.dm(p, L => (ok ? L.lastSent : L.lastLate)); }
     if (g?.phase === 'night' && p && !p.dead && G.isThief(p)) for (const q of g.players) if (q !== p && !q.dead && G.isThief(q)) this.dm(q, L => L.whisper(p, s));
+    if (!p && !this.owners.has(id) && (this.hint.get(id) || 0) < this.now() - 60e3) { if (this.hint.size > 5000) this.hint.clear(); this.hint.set(id, this.now()); return guide(); } // never leave somebody without an answer
   }
   queue(c, who) { const i = c.next.findIndex(p => p.id === who.id); this.store.touch(); if (i >= 0) { c.next.splice(i, 1); return false; } c.next.push({ id: who.id, name: cut(who.first_name || '?', 24) }); return true; }
   async move(a, b) { // an ordinary group became a supergroup: messages are numbered anew, so the borders go by the clock
@@ -173,6 +180,7 @@ export class Bot {
     const id = q.from.id, P = L.P, [k, x, y, z] = a; this.user(id, q.from.first_name).dm = true;
     if (k === 'mn') { pop(); return this.rules(id, x, y); } if (k === 'm') { pop(); return this.rules(id, x, y, mid); } if (k === 'sn') { pop(); return this.shop(id, x); }
     if (k === 'o') { if (!this.owners.has(id)) return pop(P.old, true); pop(); return this.edit(id, mid, ...await stat(this, x, y)); }
+    if (k === 'pl') { pop(); return this.send(id, L.how, [[{ text: L.B.add, url: this.addLink() }], [{ text: L.B.rules, callback_data: 'mn|home' }]]); }
     if (k === 'nt') { pop(); return this.turns?.press(id, mid, x === '1'); }
     if (k === 'l') { pop(); if (!x) return this.send(id, L.pickLang, langKb); this.user(id).lang = ['uz', 'ru', 'en'].includes(x) ? x : 'uz'; this.store.touch(); await this.edit(id, mid, this.ul(id).langSet); return this.keys(id, true); }
     if (k === 's') { const r = shopPress(L, this.wallet, id, a, this.home); if (r.pop) return pop(r.pop, true); pop(); if (r.invoice) return this.tg.chat(id, 'sendInvoice', r.invoice); await this.edit(id, mid, ...r.page); const g = x === 'ok' && this.of(id); return g?.phase === 'lobby' ? this.card(g, id) : null; }
