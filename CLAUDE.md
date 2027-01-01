@@ -193,3 +193,9 @@ Why: of the first 13 new people 4 made a code and 1 got a partner. The way was c
 - Server: `pairs.card` is the inviter's pet; `join()` gives it to the home at once, so the friend does not wait for the inviter's phone. `peek` works without an account and counts wrong codes as guessing. `invite` → bot `/in/invite` → `savePreparedInlineMessage`.
 - Bot `src/invite.js`: the picture (`assets/invite/<pet>.jpg`, made by `node tools/invitepics.mjs`), "your partner came", and ONE reminder in a lifetime (17:00–21:00 Tashkent, a later day, still alone, `users[id].call`).
 - Test: `tools/first.mjs` (bot, server and app together, see its head).
+
+## v28 — every animal has its own voice
+- `assets/voice/<animal>.mp3`: 3-5 happy cries and one sad one (the fox also laughs), made with ElevenLabs sound effects (our own account, commercial licence). `VOX` in src/audio.js says where each piece is; `CRY` says how a feeling is played (recording, speed, glide, how many). Only the voice of one's own animal is loaded.
+- `sound.pet(id)` chooses the voice, `sound.play('happy' …)` cries, `sound.babble(text)` talks with one syllable of the same recording. One cry at a time (`hush`).
+- In the house the pet is heard when something happens to it; what it does out of boredom stays silent (`idling`).
+- The panda coos instead of bleating: real cubs bleat, but the owner heard a goat.

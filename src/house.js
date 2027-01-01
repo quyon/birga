@@ -1,18 +1,19 @@
 // BIRGA — the shared home: four full-screen rooms and a garden.
 // home: walk around, play · kitchen: feeding at the table · bath: rub with soap · bed: tuck in · garden: three pots
-import { personSvg } from './face.js?v=27';
-import { Pet, ACTION_NAMES, mix } from './pet.js?v=27';
-import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=27';
-import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=27';
-import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=27';
-import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=27';
-import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=27';
-import { flame } from './us.js?v=27';
-import { Talk } from './talk.js?v=27';
+import { personSvg } from './face.js?v=28';
+import { Pet, ACTION_NAMES, mix } from './pet.js?v=28';
+import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=28';
+import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=28';
+import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=28';
+import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=28';
+import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=28';
+import { flame } from './us.js?v=28';
+import { Talk } from './talk.js?v=28';
 
 const NS = 'http://www.w3.org/2000/svg', FX = n => `assets/fx/${n}.webp`, INK = '#5b3420';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const CRIES = new Set(['meow', 'happy', 'sad', 'love', 'annoyed', 'laugh', 'question', 'cry', 'yum', 'yawn', 'sour', 'spicy', 'ahh', 'yay', 'brr', 'burp']); // what the pet says itself; the rest of the sounds belong to things
 const HABIT = { cat: 'groom', bunny: 'hop', panda: 'stretch', puppy: 'sniff', bear: 'stretch', fox: 'lookAround', koala: 'yawn', chick: 'chirp' };
 // the kitchen and the bathroom are rooms to walk in (dine, wash); the table and the tub open as close-ups (kitchen, bath)
 const FULL = { kitchen: 'dine', bath: 'wash' }, CLOSE = { dine: 'kitchen', wash: 'bath' };
@@ -96,7 +97,7 @@ export class House {
     if (r === 'home') { this.tv = new TvRender(this.svg.querySelector('.htv'), this.c.tvInfo); this.setTv(this.tvOn); this.sign(); }
     this.hidePet(false); this.pet?.destroy(); const S = this.S, p = new Pet(ANIMALS.find(a => a.id === S.animal) || ANIMALS[0], this.layer), P = PET[r]; this.pet = p;
     [p.x, p.y] = old || P; p.s = P[2]; p.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...S.outfit }, WARDROBE.find(w => w.slot === 'shirt').items); p.mood = S.mood; p.root.dataset.hot = 'pet'; p.root.style.cursor = 'pointer'; p.wait = 1.5;
-    p.on('fx', k => { if (['hearts', 'yum'].includes(k)) this.emit('heart', p.x, this.headY(), 5); if (k === 'confetti' || k === 'stars') this.emit('star', p.x, this.headY(), 6); }); p.on('sound', () => {});
+    p.on('fx', k => { if (['hearts', 'yum'].includes(k)) this.emit('heart', p.x, this.headY(), 5); if (k === 'confetti' || k === 'stars') this.emit('star', p.x, this.headY(), 6); }); this.c.sound.pet(p.cfg.id); p.on('sound', n => { if (!this.idling && CRIES.has(n)) this.c.sound.play(n); }); // its own voice, but no noise from what it does out of boredom
     this.outfitRef = this.c.pet()?.outfit; this.sig = this.signature(); if (r === 'kitchen') this.cutlery();
     if (S.sleeping) { if (r === 'bed') this.toBed(); else this.hidePet(true); }
     this.night(); this.fw = 0; this.fit();
@@ -283,7 +284,7 @@ export class House {
       speak: (text, act, calm) => this.speak(text, act, calm), tell: c.tell, win: () => c.menu('talkwin'), go: r => r === 'invite' ? c.menu('invite') : this.go(r), onHide: () => { this.el.classList.remove('talking'); this.pet?.stop('speak'); this.fw = 0; this.fit(); this.render(); } });
     this.el.classList.add('talking'); this.pan = 0; this.pet.goal = null; this.pet.x = 200; this.pet.y = 604; this.pet.face = 1; this.bubble = null; this.talk.show(); this.fw = 0; this.fit();
   }
-  speak(text, act, calm) { const p = this.pet; if (!p) return; clearTimeout(this.sp); const ms = calm ? 1200 : this.c.sound.babble(text, p.cfg.voice || 1) || 1200; p.play('speak'); if (act && ACTION_NAMES.includes(act)) { p.play(act); if (['reactLove', 'hug'].includes(act)) this.emit('heart', p.x, this.headY(), 6); } this.sp = setTimeout(() => p.stop('speak'), Math.max(600, ms)); }
+  speak(text, act, calm) { const p = this.pet; if (!p) return; clearTimeout(this.sp); const ms = calm ? 1200 : this.c.sound.babble(text) || 1200; p.play('speak'); if (act && ACTION_NAMES.includes(act)) { p.play(act); if (['reactLove', 'hug'].includes(act)) this.emit('heart', p.x, this.headY(), 6); } this.sp = setTimeout(() => p.stop('speak'), Math.max(600, ms)); }
 
   // the partner just did something on their phone
   remote(a, text) {
@@ -329,7 +330,7 @@ export class House {
   // ---- life ----
   think(p, dt) {
     if (this.busy || this.held || this.fall || this.talk?.open || p.goal || p.inBed || p.busy() || this.S.sleeping || this.foam.length || (p.wait -= dt) > 0) return; p.wait = rnd(1.5, 4.5); const close = this.room === 'kitchen' || this.room === 'bath';
-    if (!close && Math.random() < 0.55) { const [x0, x1, y0, y1] = AREA[this.room]; p.goal = { x: rnd(x0, x1), y: rnd(y0, y1), speed: rnd(38, 60) }; } else p.play(pick(close ? ['lookAround', 'wave', 'happyTap', 'think'] : [HABIT[p.cfg.id] || 'groom', 'lookAround', 'wave', 'jump']));
+    if (!close && Math.random() < 0.55) { const [x0, x1, y0, y1] = AREA[this.room]; p.goal = { x: rnd(x0, x1), y: rnd(y0, y1), speed: rnd(38, 60) }; } else { this.idling = true; p.play(pick(close ? ['lookAround', 'wave', 'happyTap', 'think'] : [HABIT[p.cfg.id] || 'groom', 'lookAround', 'wave', 'jump'])); this.idling = false; }
   }
   update(dt) {
     if (!this.open || !this.pet) return; const now = performance.now(), S = this.S, main = this.c.pet();

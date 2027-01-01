@@ -1,26 +1,26 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=27';
-import { Pet } from './pet.js?v=27';
-import { Sound } from './audio.js?v=27';
-import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=27';
-import { runGame } from './games.js?v=27';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=27';
-import { NET_CONFIG } from './config.js?v=27';
-import { Chat } from './chat.js?v=27';
-import { Brain } from './brain.js?v=27';
-import { Hub } from './hub.js?v=27';
-import { Decor } from './decor.js?v=27';
-import { Us } from './us.js?v=27';
-import { First } from './first.js?v=27';
-import { sticker } from './art.js?v=27';
-import { Dress } from './dress.js?v=27';
-import { House } from './house.js?v=27';
-import { Rooms } from './rooms.js?v=27';
-import { Pay } from './pay.js?v=27';
-import { Duels } from './duels.js?v=27';
-import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=27';
-import { okPic } from './face.js?v=27';
-import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=27';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=28';
+import { Pet } from './pet.js?v=28';
+import { Sound } from './audio.js?v=28';
+import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=28';
+import { runGame } from './games.js?v=28';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=28';
+import { NET_CONFIG } from './config.js?v=28';
+import { Chat } from './chat.js?v=28';
+import { Brain } from './brain.js?v=28';
+import { Hub } from './hub.js?v=28';
+import { Decor } from './decor.js?v=28';
+import { Us } from './us.js?v=28';
+import { First } from './first.js?v=28';
+import { sticker } from './art.js?v=28';
+import { Dress } from './dress.js?v=28';
+import { House } from './house.js?v=28';
+import { Rooms } from './rooms.js?v=28';
+import { Pay } from './pay.js?v=28';
+import { Duels } from './duels.js?v=28';
+import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=28';
+import { okPic } from './face.js?v=28';
+import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=28';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -184,7 +184,7 @@ function preload() {
 function makePet(animalId) {
   if (pet) pet.destroy();
   const cfg = { ...ANIMALS.find(a => a.id === animalId) };
-  pet = new Pet(cfg, scene.petLayer);
+  pet = new Pet(cfg, scene.petLayer); sound.pet(cfg.id);
   pet.lang = S.lang; pet.mood = S.mood;
   pet.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...S.outfit }, WARDROBE.find(w => w.slot === 'shirt').items);
   placePet(room);
@@ -192,7 +192,7 @@ function makePet(animalId) {
   pet.on('fx', k => petFx(k));
   if (S.sleeping && room === 'bed') layInBed(true);
 }
-function soundFor(n) { sound.voice = pet.cfg.voice; sound.play(n); }
+function soundFor(n) { sound.pet(pet.cfg.id); sound.play(n); }
 function placePet(r) {
   const sp = SPOTS[r]; pet.walk = null; pet.x = sp.x; pet.y = sp.y; pet.s = sp.s; pet.face = 1;
   pet.visible = !(S.sleeping && r !== 'bed');
@@ -965,7 +965,7 @@ function onboarding(change) {
       if (changed && !change) hatch(a, name, start); else start();
     };
   };
-  const previewPet = a => { if (pet) pet.destroy(); pet = new Pet(a, scene.petLayer); pet.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...(a.outfit || {}) }, WARDROBE.find(w => w.slot === 'shirt').items); placePet('home'); { const low = app.clientHeight < 660; pet.y = low ? 455 : 560; pet.s = low ? 0.52 : 0.66; } pet.on('sound', n => soundFor(n)); pet.on('fx', k => petFx(k)); pet.play('wave'); };
+  const previewPet = a => { if (pet) pet.destroy(); sound.pet(a.id); pet = new Pet(a, scene.petLayer); pet.setOutfit({ hat: 'none', glasses: 'none', shirt: 'none', neck: 'none', back: 'none', ...(a.outfit || {}) }, WARDROBE.find(w => w.slot === 'shirt').items); placePet('home'); { const low = app.clientHeight < 660; pet.y = low ? 455 : 560; pet.s = low ? 0.52 : 0.66; } pet.on('sound', n => soundFor(n)); pet.on('fx', k => petFx(k)); pet.play('wave'); };
   previewPet(ANIMALS[idx]);
   render();
 }

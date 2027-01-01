@@ -1,6 +1,6 @@
 // BIRGA — diamonds. Bought with Telegram Stars; the balance and the bought items live on the server.
 // The bot's server (bot/src/wallet.js) checks who is asking by Telegram's signed initData.
-import { NET_CONFIG } from './config.js?v=27';
+import { NET_CONFIG } from './config.js?v=28';
 export const PACKS = [{ id: 's', gems: 60, stars: 50 }, { id: 'm', gems: 160, stars: 125 }, { id: 'xl', gems: 1000, stars: 650, tag: 'best' }]; // shown until the server's own list (bot/src/catalog.js) arrives
 const TX = {
   uz: { title: 'Olmoslar', sub: 'Olmosga kiyim, xona uslubi va guruh o‘yini buyumlarini olasiz. Guruhda yutsangiz, olmos bepul. Shartlar: botda /terms', soon: 'Olmos sotuvi tez orada Telegram ichida ochiladi. Hozircha kiyimni kiydirib ko‘rishingiz mumkin.', tg: 'Olmosni Telegram ichida sotib olasiz.', top: 'Ko‘p olinadi', best: 'Eng foydali', need: 'Yana {n} olmos kerak', ok: '+{n} olmos!', fail: 'To‘lov o‘tmadi', bought: 'Endi bu sizniki!' },

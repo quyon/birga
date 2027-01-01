@@ -1,5 +1,5 @@
 // BIRGA — the chess board. Our own pieces: plain shapes that read at a glance, with small faces.
-import { at, sq } from './duel.js?v=27';
+import { at, sq } from './duel.js?v=28';
 const K = '#4a2c22', base = '<rect x="20" y="80" width="60" height="13" rx="6.5"/>', eyes = (x, y, d = 9) => `<g class="fc"><circle cx="${x - d}" cy="${y}" r="3.4"/><circle cx="${x + d}" cy="${y}" r="3.4"/><path d="M${x - 4.5} ${y + 5.5} q4.5 4.5 9 0"/></g>`;
 const SHAPE = {
   p: `<path d="M31 81 Q34 62 41 53 H59 Q66 62 69 81z"/>${base}<circle cx="50" cy="38" r="19"/>${eyes(50, 37, 7.5)}`,

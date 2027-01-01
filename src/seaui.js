@@ -1,5 +1,5 @@
 // BIRGA — sea battle: placing the ships, aiming, shells, and a replay of what the partner did while you were away.
-import { FLEET, deck, around, fits, scatter, hide } from './duel.js?v=27';
+import { FLEET, deck, around, fits, scatter, hide } from './duel.js?v=28';
 const K = '#3f2a3a', COL = { 4: ['#ff7f9c', '#ffd0db'], 3: ['#ffb23e', '#ffe3b0'], 2: ['#5cc98b', '#c9f1d8'], 1: ['#a88bf2', '#e2d8ff'] };
 // a ship seen from above, bow to the right; drawn along x, turned for the upright ones
 export function ship(n, dead) {

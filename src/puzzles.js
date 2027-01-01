@@ -1,6 +1,6 @@
 // BIRGA — six puzzles on a canvas. The rules live in levels.js; here is only drawing and touch.
 // Around every game: a road of points with coins on the way, three helpers, and the next level starts by itself.
-import * as L from './levels.js?v=27';
+import * as L from './levels.js?v=28';
 const INK = '#5b3420', TAU = Math.PI * 2, C10 = ['#ff7f9f', '#5fb4f5', '#ffc93c', '#6cc98a', '#a98bf0', '#ff9a4c', '#4fd0c4', '#e8505f', '#c98f5e', '#8a93a8', '#f59ad6', '#b6d84c', '#5b78d8', '#d9b8ff'];
 export const PUZZLES = [
   { id: 'lamb', c: ['#b7e5a0', '#7cc46b'], name: { uz: 'Qo‘zichoqlar', ru: 'Овечки', en: 'Lambs' }, tip: { uz: 'Yo‘li ochiq qo‘zichoqni bosing', ru: 'Жмите на овечку, у которой свободен путь', en: 'Tap a lamb with a clear way out' }, tools: ['lift', 'turn', 'mix'] },

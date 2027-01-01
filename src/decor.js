@@ -1,7 +1,7 @@
 // BIRGA — the furniture shop: the real room on top changes at once, everything below can be tried for free.
 // What is owned or paid for stays; the rest goes back on leaving. The home is shared, so the partner sees the change.
-import { FURNITURE, THEMES, furnOptions, furnGem } from './data.js?v=27';
-import { swatchSvg, drawItem } from './scene.js?v=27';
+import { FURNITURE, THEMES, furnOptions, furnGem } from './data.js?v=28';
+import { swatchSvg, drawItem } from './scene.js?v=28';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const GEM = '<img class="gem" alt="" src="assets/fx/gem.webp">', COIN = '<span class="coin"></span>', ROOMS = ['home', 'kitchen', 'bath', 'bed', 'garden'], IC = { home: 'living', kitchen: 'dining', bath: 'bath', bed: 'bed', garden: 'garden' };
 const TX = {
