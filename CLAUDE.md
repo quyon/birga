@@ -209,5 +209,5 @@ Why: of the first 13 new people 4 made a code and 1 got a partner. The way was c
 - Free words in the private chat always get an answer (once a minute); before, they were dropped unless «Yordam» was pressed. Anything about trouble or money still goes to the owners.
 - The one reminder of a lifetime (`Invites.remind`) now also goes to people of the last week who opened nothing (`egg`), never if the app's server is away.
 
-## Who plays with whom (2 January 2027)
-- `/juftlar` (also a tab of `/stat`) shows the owner which two people share a home: names and the date only (`Db.couples`, `/in/couples`). The privacy page says so since 2 January 2027; homes opened before that day stay "has a partner" without the other name (`COUPLES`), because their people were promised "only yes or no".
+## Who has a partner (2 January 2027)
+- `/juftlar` (also a tab of `/stat`) shows the owner who has a partner, yes or no. Who is with whom was built (commit 8dec8cd) and taken out the same day: the privacy page promises "only yes or no" and the owner did not want the page changed. Do not bring it back without that line on the page.
