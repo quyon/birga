@@ -5,7 +5,7 @@ export const LIMIT = { rooms: 6, open: 5, minute: 30, day: 6000, files: 120, byt
 export const STEP = { pet: 1, share: 2, code: 4, with: 8, back: 16, old: 32, known: 64 }; // chose a pet, sent the invitation, has a code, the partner came, came back on another day, had the time to come back, the pet step was already being counted
 const dayOf = t => Math.floor((t + 5 * 3600e3) / 864e5); // days of Tashkent, as in the bot
 const iso = t => new Date(t).toISOString(), bad = m => { const e = new Error(m); e.plain = true; return e; }, str = (v, n) => String(v ?? '').trim().slice(0, n);
-export const COUPLES = Date.parse('2027-01-02T09:50:00Z');
+export const COUPLES = Date.parse('2027-01-02T09:35:00Z');
 export class Db {
   constructor(dir, now = Date.now) {
     this.dir = dir; this.now = now; mkdirSync(dir, { recursive: true }); mkdirSync(join(dir, 'media'), { recursive: true }); const d = this.d = new DatabaseSync(join(dir, 'birga.db')); this.st = new Map();
