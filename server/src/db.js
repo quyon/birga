@@ -5,6 +5,7 @@ export const LIMIT = { rooms: 6, open: 5, minute: 30, day: 6000, files: 120, byt
 export const STEP = { pet: 1, share: 2, code: 4, with: 8, back: 16, old: 32, known: 64 }; // chose a pet, sent the invitation, has a code, the partner came, came back on another day, had the time to come back, the pet step was already being counted
 const dayOf = t => Math.floor((t + 5 * 3600e3) / 864e5); // days of Tashkent, as in the bot
 const iso = t => new Date(t).toISOString(), bad = m => { const e = new Error(m); e.plain = true; return e; }, str = (v, n) => String(v ?? '').trim().slice(0, n);
+export const COUPLES = Date.parse('2027-01-02T09:50:00Z');
 export class Db {
   constructor(dir, now = Date.now) {
     this.dir = dir; this.now = now; mkdirSync(dir, { recursive: true }); mkdirSync(join(dir, 'media'), { recursive: true }); const d = this.d = new DatabaseSync(join(dir, 'birga.db')); this.st = new Map();
@@ -37,6 +38,8 @@ export class Db {
     const today = dayOf(this.now()), since = +this.one('select v from meta where k = ?', 'steps').v, ever = new Map(); for (const [k, q] of [['pet', "select uid from marks where k = 'pet'"], ['share', "select uid from marks where k = 'share'"], ['code', 'select a uid from pairs'], ['with', 'select a uid from pairs where b is not null union select b from pairs where b is not null'], ['back', 'select uid from visits group by uid having count(*) > 1']]) for (const { uid } of this.all(q)) ever.set(uid, (ever.get(uid) || 0) | STEP[k]);
     return this.all('select uid, tg, created, seen, moved from users where tg is not null').map(u => { const d = dayOf(Date.parse(u.created)); let b = ever.get(u.uid) || 0; if (dayOf(u.seen || 0) > d) b |= STEP.back; if (d < today) b |= STEP.old; if (Date.parse(u.created) >= since) b |= STEP.known; if (b & STEP.with) b |= STEP.code; if (b & (STEP.code | STEP.share)) b |= STEP.pet | STEP.code; return [u.tg, b, u.moved ? 1 : 0]; });
   }
+  // who shares a home with whom, for the owner's list: only people, never what is in the home. Homes opened before the privacy page said so (2 January 2027) are left out
+  couples(since = COUPLES) { return this.all('select x.tg a, y.tg b, x.name an, y.name bn, p.created_at t from pairs p join users x on x.uid = p.a join users y on y.uid = p.b where p.b is not null and p.created_at >= ? order by p.created_at desc limit 1000', iso(since)).map(r => [r.a, r.b, r.an || '', r.bn || '', Date.parse(r.t)]); }
   // ---- homes ----
   pair(r) { if (!r) return null; const { live, card, ...p } = r; void live; void card; return { ...p, pet: r.pet ? JSON.parse(r.pet) : null }; }
   room(uid, id) { return typeof id === 'string' ? this.one('select * from pairs where id = ? and (a = ? or b = ?)', id, uid, uid) : undefined; }
