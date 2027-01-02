@@ -17,6 +17,9 @@ export class Tg {
       return { error: j.description || 'error', code: j.error_code, to: j.parameters?.migrate_to_chat_id };
     }
   }
+  async file(method, fields, name, bytes) { // a picture has to be sent as a file, not as a link
+    try { const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.set(k, String(v)); f.set(name, new Blob([bytes], { type: 'image/jpeg' }), name + '.jpg'); const j = await (await fetch(this.url + method, { method: 'POST', body: f, signal: AbortSignal.timeout(30000) })).json(); if (!j.ok) console.error(method, j.error_code, j.description); return j.ok ? j.result : { error: j.description || 'error', code: j.error_code }; } catch (e) { console.error(method, e.name); return { error: e.name }; }
+  }
   // one after another inside a chat, so messages never come out of order
   chat(id, method, body) { const p = (this.q.get(id) || Promise.resolve()).then(() => this.call(method, body)).catch(e => { console.error(method, e.message); return null; }); this.q.set(id, p); p.finally(() => { if (this.q.get(id) === p) this.q.delete(id); }); return p; }
   send(id, text, kb, extra) { return this.chat(id, 'sendMessage', { chat_id: id, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...(kb ? { reply_markup: { inline_keyboard: kb } } : {}), ...extra }); }

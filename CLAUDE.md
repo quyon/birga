@@ -213,3 +213,8 @@ Why: of the first 13 new people 4 made a code and 1 got a partner. The way was c
 - `/juftlar` (also a tab of `/stat`) shows the owner which two people share a home: names and the date only (`Db.couples`, `/in/couples`). The privacy page says "who your partner is" since 2 January 2027; homes opened before `COUPLES` stay "has a partner" without the other name, because their people were promised "only yes or no".
 - The privacy page was rewritten short and warm with Bunyod that day. It says "we do not read" the talk: so never open it, for support either, without changing the page first. Ask him before any change of that page.
 - If the line "sherigingiz kimligi" ever leaves the page, set `COUPLES` far ahead (names off) the same day.
+
+## The Telegram channel @BirgaWorld (2 January 2027)
+- `bot/src/channel.js`: 50 diamonds once in a lifetime for following the channel (`users[id].ch`), from the shop, `?start=sovga` and the announcement. The bot must be an admin of the channel, otherwise Telegram does not say who follows it. Following is never a condition for playing.
+- `/kanal` (owner): preview, then the first post (pinned), the picture and the description, only where they are empty. `/elon` (owner): preview, then the announcement to everybody once (`users[id].el`). Nothing goes out to people or the channel without the owner's press.
+- Pictures: `node tools/channelpics.mjs http://localhost:8765/` → `assets/channel/`.

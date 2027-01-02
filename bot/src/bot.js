@@ -107,10 +107,10 @@ export class Bot {
   // the two ways to play; the second one opens the three steps
   ways(L) { return [[{ ...this.web(L), text: L.B.two }], [{ text: L.B.grp, callback_data: 'pl|g' }]]; }
   async inPrivate(m, L, cmd, arg, say) {
-    const who = m.from, id = who.id, add = [{ text: L.B.add, url: this.addLink() }]; if (OWNER.includes(cmd)) { if (!this.owners.has(id)) return; await this.keys(id); const t = await owner(this, cmd, text(m)); return Array.isArray(t) ? say(...t) : say(t); }
+    const who = m.from, id = who.id, add = [{ text: L.B.add, url: this.addLink() }]; if (OWNER.includes(cmd)) { if (!this.owners.has(id)) return; await this.keys(id); const t = await owner(this, cmd, text(m), id); return Array.isArray(t) ? say(...t) : say(t); }
     if (cmd === 'start') {
-      const from = /^k_([a-z0-9_]{2,24})$/i.exec(arg)?.[1]?.toLowerCase() || (/^pair_/i.test(arg) ? '+pair' : /^(join_|g$|birga$|rules$)/.test(arg) ? '+guruh' : ''), w = this.d.users[id]; if (from && w && w.src === undefined && this.now() - (w.t0 || 0) < 120e3) w.src = from; // where a new person came from, kept once
-      const pair = /^pair_([0-9a-f]{6})$/i.exec(arg)?.[1]; if (pair) { const code = pair.toUpperCase(), h = await this.invites?.hello(id, code), w = this.web(L, 'pair=' + code); return say(h ? h[0] : L.invited, [[h ? { ...w, text: h[1] } : w]]); } if (arg === 'birga') return say(L.open, [[this.web(L)]]); if (arg === 'rules') return this.rules(id); if (arg === 'shop') return this.shop(id);
+      const from = /^k_([a-z0-9_]{2,24})$/i.exec(arg)?.[1]?.toLowerCase() || (/^pair_/i.test(arg) ? '+pair' : arg === 'sovga' ? 'birgaworld' : /^(join_|g$|birga$|rules$)/.test(arg) ? '+guruh' : ''), w = this.d.users[id]; if (from && w && w.src === undefined && this.now() - (w.t0 || 0) < 120e3) w.src = from; // where a new person came from, kept once
+      const pair = /^pair_([0-9a-f]{6})$/i.exec(arg)?.[1]; if (pair) { const code = pair.toUpperCase(), h = await this.invites?.hello(id, code), w = this.web(L, 'pair=' + code); return say(h ? h[0] : L.invited, [[h ? { ...w, text: h[1] } : w]]); } if (arg === 'birga') return say(L.open, [[this.web(L)]]); if (arg === 'rules') return this.rules(id); if (arg === 'sovga' && this.channel) return this.channel.offer(id); if (arg === 'shop') return this.shop(id);
       const gid = /^join_(\w+)$/.exec(arg)?.[1]; if (gid) { const q = Object.values(this.d.games).find(q => q.id === gid); if (!q || q.phase !== 'lobby') return say(L.noGame, [add]); const r = await this.enter(q, who, L); return r.k === 'joined' ? null : r.k === 'already' ? this.card(q, id) : say(r.text, this.back(q, L)); }
       if (arg === 'g') { const q = this.of(id), p = q?.players.find(p => p.id === id); if (p?.role && !p.dead) { if (q.phase === 'night' && q.can.includes(id) && p.act === undefined) return this.ask(q, p); return this.role(q, p); } }
       await this.keys(id, true); return this.anim(id, 'hello', L.hello, this.ways(L));
@@ -131,7 +131,7 @@ export class Bot {
     if (cmd === 'toxta') return this.cancel(g, L.cancelled); if (g.phase !== 'lobby') return say(L.running); if (cmd === 'uzaytir') return this.more(g); return g.players.length < G.MIN ? say(L.toostart) : this.begin(g);
   }
   rules(id, page, arg, mid) { const q = this.of(id), [t, kb] = rulesPage(this.ul(id), page, arg, q?.players.length >= G.MIN ? q.players.length : 8); return mid ? this.edit(id, mid, t, kb) : this.send(id, t, kb); }
-  shop(id, page) { const [t, kb] = shopPage(this.ul(id), this.wallet, id, page, '', this.home); return this.send(id, t, kb); }
+  shop(id, page) { const [t, kb] = shopPage(this.ul(id), this.wallet, id, page, '', this.home); return this.send(id, t, !page || page === 'home' ? [...(this.channel?.button(id) || []), ...kb] : kb); }
   // free words in the private chat: a question to support, thieves at night, last words of the poisoned
   async whisper(m) {
     const id = m.from.id, u = this.user(id), g = this.of(id), p = g?.players.find(p => p.id === id), s = (m.text || '').trim(); if (!s) return;
@@ -181,7 +181,7 @@ export class Bot {
     if (k === 'mn') { pop(); return this.rules(id, x, y); } if (k === 'm') { pop(); return this.rules(id, x, y, mid); } if (k === 'sn') { pop(); return this.shop(id, x); }
     if (k === 'o') { if (!this.owners.has(id)) return pop(P.old, true); pop(); return this.edit(id, mid, ...await stat(this, x, y)); }
     if (k === 'pl') { pop(); return this.send(id, L.how, [[{ text: L.B.add, url: this.addLink() }], [{ text: L.B.rules, callback_data: 'mn|home' }]]); }
-    if (k === 'nt') { pop(); return this.turns?.press(id, mid, x === '1'); }
+    if (k === 'ch') return this.channel?.press(id, mid, x, pop); if (k === 'nt') { pop(); return this.turns?.press(id, mid, x === '1'); }
     if (k === 'l') { pop(); if (!x) return this.send(id, L.pickLang, langKb); this.user(id).lang = ['uz', 'ru', 'en'].includes(x) ? x : 'uz'; this.store.touch(); await this.edit(id, mid, this.ul(id).langSet); return this.keys(id, true); }
     if (k === 's') { const r = shopPress(L, this.wallet, id, a, this.home); if (r.pop) return pop(r.pop, true); pop(); if (r.invoice) return this.tg.chat(id, 'sendInvoice', r.invoice); await this.edit(id, mid, ...r.page); const g = x === 'ok' && this.of(id); return g?.phase === 'lobby' ? this.card(g, id) : null; }
     const g = Object.values(this.d.games).find(g => g.id === k), me = g?.players.find(p => p.id === id); if (!g || !me) return pop(P.old, true);
