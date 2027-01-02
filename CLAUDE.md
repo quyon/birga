@@ -208,3 +208,6 @@ Why: of the first 13 new people 4 made a code and 1 got a partner. The way was c
 - `/start`, «▶️ O‘ynash» under the field and words like "play" / "qanaqa o‘yin bor" / "как играть" (`wantsPlay` in bot/src/bot.js) all lead to the same two buttons (`ways`): with a friend (the app) and in a group (`pl|g`: three steps, `L.how`).
 - Free words in the private chat always get an answer (once a minute); before, they were dropped unless «Yordam» was pressed. Anything about trouble or money still goes to the owners.
 - The one reminder of a lifetime (`Invites.remind`) now also goes to people of the last week who opened nothing (`egg`), never if the app's server is away.
+
+## Who plays with whom (2 January 2027)
+- `/juftlar` (also a tab of `/stat`) shows the owner which two people share a home: names and the date only (`Db.couples`, `/in/couples`). The privacy page says so since 2 January 2027; homes opened before that day stay "has a partner" without the other name (`COUPLES`), because their people were promised "only yes or no".
