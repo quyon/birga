@@ -1,6 +1,6 @@
 // BIRGA — the first day: whom to call, how an invitation is accepted, and three small jobs with a gift for somebody who is still alone.
-import { Pet } from './pet.js?v=29';
-import { ANIMALS } from './data.js?v=29';
+import { Pet } from './pet.js?v=30';
+import { ANIMALS } from './data.js?v=30';
 const TX = {
   uz: { hi: 'Uyga xush kelibsiz!', ask: 'Meni kim bilan boqasiz?', askD: 'Ikki kishi, bitta jonivor. Do‘stingiz yoki sevganingizni chaqiring.', call: 'Sherik chaqirish', later: 'Keyinroq', gift: 'Sherigingiz kelsa, ikkalangizga 300 tanga', wait: 'Sherik kutilmoqda', again: 'Yana chaqirish', sent: 'Taklif ketdi! Kelishi bilan xabar beraman 💌',
     feed: '{n}ni ovqatlantiring', wash: '{n}ni cho‘miltiring', game: 'Bitta o‘yin o‘ynang', did: 'Barakalla!', all: 'Birinchi kun sovg‘asi!', allD: 'Hammasini bajardingiz. {n} juda xursand!', take: 'Olish', came: '{p} keldi!', cameD: 'Endi {n}ni ikkalangiz boqasiz. Sovg‘a: 300 tanga!', go: 'Boshladik',

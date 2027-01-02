@@ -79,7 +79,8 @@ export class Bot {
     const id = m.message_id, t = m.date * 1000; if (g.m0 ? id < g.m0 : t + 999 < g.t0) return { k: 'before' };
     for (const w of g.win || []) if ((w.a ? id > w.a : t + 999 >= w.s) && (w.b ? id < w.b : !w.e || t <= w.e)) return w; return null;
   }
-  quiet(m, g, c) { // the whole chat, whoever writes and whatever it is; only the bot's own cards, service lines and posts of a linked channel stay
+  quiet(m, g, c) { if (m.is_automatic_forward) { c.th = [...(c.th || []), m.message_id].slice(-60); this.store.touch(); } if (m.reply_to_message?.is_automatic_forward || (m.message_thread_id && c.th?.includes(m.message_thread_id))) return; // comments under the posts of a linked channel are not the game's talk
+    // the whole chat, whoever writes and whatever it is; only the bot's own cards, service lines and posts of a linked channel stay
     if (!g || g.phase === 'lobby' || g.hold || !c.del || !m.date || m.from?.id === this.me.id || m.is_automatic_forward || service(m)) return; const w = this.stretch(g, m);
     if (w && !(w.k === 'talk' && !m.sender_chat && g.players.some(p => p.id === m.from?.id && p.dead))) return; // in the discussion everybody writes, except those who are out
     const L = this.trash.get(m.chat.id) || []; L.push(m.message_id); this.trash.set(m.chat.id, L); this.sweeper ||= setTimeout(() => { this.sweeper = null; this.sweep(); }, 120);
@@ -105,7 +106,7 @@ export class Bot {
   }
   web(L, q = '') { return { text: L.B.app, web_app: { url: this.home + (q && this.home.includes('?') ? '&' + q : q && '?' + q) } }; }
   // the two ways to play; the second one opens the three steps
-  ways(L) { return [[{ ...this.web(L), text: L.B.two }], [{ text: L.B.grp, callback_data: 'pl|g' }]]; }
+  ways(L, id) { return [[{ ...this.web(L), text: L.B.two }], [{ text: L.B.grp, callback_data: 'pl|g' }], ...(id && this.channel?.button(id) || [])]; }
   async inPrivate(m, L, cmd, arg, say) {
     const who = m.from, id = who.id, add = [{ text: L.B.add, url: this.addLink() }]; if (OWNER.includes(cmd)) { if (!this.owners.has(id)) return; await this.keys(id); const t = await owner(this, cmd, text(m), id); return Array.isArray(t) ? say(...t) : say(t); }
     if (cmd === 'start') {
@@ -113,9 +114,9 @@ export class Bot {
       const pair = /^pair_([0-9a-f]{6})$/i.exec(arg)?.[1]; if (pair) { const code = pair.toUpperCase(), h = await this.invites?.hello(id, code), w = this.web(L, 'pair=' + code); return say(h ? h[0] : L.invited, [[h ? { ...w, text: h[1] } : w]]); } if (arg === 'birga') return say(L.open, [[this.web(L)]]); if (arg === 'rules') return this.rules(id); if (arg === 'sovga' && this.channel) return this.channel.offer(id); if (arg === 'shop') return this.shop(id);
       const gid = /^join_(\w+)$/.exec(arg)?.[1]; if (gid) { const q = Object.values(this.d.games).find(q => q.id === gid); if (!q || q.phase !== 'lobby') return say(L.noGame, [add]); const r = await this.enter(q, who, L); return r.k === 'joined' ? null : r.k === 'already' ? this.card(q, id) : say(r.text, this.back(q, L)); }
       if (arg === 'g') { const q = this.of(id), p = q?.players.find(p => p.id === id); if (p?.role && !p.dead) { if (q.phase === 'night' && q.can.includes(id) && p.act === undefined) return this.ask(q, p); return this.role(q, p); } }
-      await this.keys(id, true); return this.anim(id, 'hello', L.hello, this.ways(L));
+      await this.keys(id, true); return this.anim(id, 'hello', L.hello + (this.channel?.line(id) || ''), this.ways(L, id));
     }
-    await this.keys(id); if (cmd === 'play') return say(L.who, this.ways(L)); if (cmd === 'birga') return say(L.open, [[this.web(L)]]); if (['qoida', 'rules', 'help'].includes(cmd)) return this.rules(id); if (['shop', 'dokon'].includes(cmd)) return this.shop(id); if (cmd === 'til') return say(L.pickLang, langKb); if (cmd === 'terms') return say(L.terms); if (cmd === 'privacy') return say(L.privacy[0], [[{ text: L.privacy[1], url: this.app + 'privacy.html?l=' + (this.user(id).lang || 'uz') }]]);
+    await this.keys(id); if (cmd === 'play') return say(L.who, this.ways(L, id)); if (cmd === 'birga') return say(L.open, [[this.web(L)]]); if (['qoida', 'rules', 'help'].includes(cmd)) return this.rules(id); if (['shop', 'dokon'].includes(cmd)) return this.shop(id); if (cmd === 'til') return say(L.pickLang, langKb); if (cmd === 'terms') return say(L.terms); if (cmd === 'privacy') return say(L.privacy[0], [[{ text: L.privacy[1], url: this.app + 'privacy.html?l=' + (this.user(id).lang || 'uz') }]]);
     if (cmd === 'support' || cmd === 'paysupport') { this.user(id).help = 1; this.store.touch(); return say(L.support); } if (cmd === 'men') { const u = this.d.users[id], b = this.wallet.of(id).gems; return say(u?.games ? L.men(u, b) : L.menNone, [[{ text: L.B.shop, callback_data: 'sn|home' }]]); }
     if (cmd === 'chiqaman') { const q = this.of(id); return q ? this.leave(q, who) : say(L.noGame); } if (['tort', 'top', 'keyingi', 'sozla', 'boshla', 'uzaytir', 'toxta'].includes(cmd)) return say(L.groupOnly, [add]);
   }
@@ -135,7 +136,7 @@ export class Bot {
   // free words in the private chat: a question to support, thieves at night, last words of the poisoned
   async whisper(m) {
     const id = m.from.id, u = this.user(id), g = this.of(id), p = g?.players.find(p => p.id === id), s = (m.text || '').trim(); if (!s) return;
-    const guide = () => this.keys(id).then(() => this.send(id, this.ul(id).who, this.ways(this.ul(id)))); if (!p && wantsPlay(s)) return guide(); // asked for help, but only wants to play: the next words still go to support
+    const guide = () => this.keys(id).then(() => this.send(id, this.ul(id).who, this.ways(this.ul(id), id))); if (!p && wantsPlay(s)) return guide(); // asked for help, but only wants to play: the next words still go to support
     if (u.help) { u.help = 0; this.store.touch(); for (const o of this.owners) this.tg.send(o, `💬 <b>${esc(u.name)}</b> · <code>${id}</code>\n\n${esc(cut(s, 3000))}\n\nJavob: <code>/javob ${id} matn</code>`); return this.dm(m.from, L => L.asked); }
     if (p?.dead === 'killed' && !p.last) { const ok = p.out === g.round && ['dawn', 'day'].includes(g.phase) && !g.hold; p.last = 1; this.store.touch(); if (ok) await this.send(g.chat, this.cl(g.chat).last(p, s)); return this.dm(p, L => (ok ? L.lastSent : L.lastLate)); }
     if (g?.phase === 'night' && p && !p.dead && G.isThief(p)) for (const q of g.players) if (q !== p && !q.dead && G.isThief(q)) this.dm(q, L => L.whisper(p, s));
@@ -200,7 +201,7 @@ export class Bot {
   }
   async enter(g, who, L) { // the private chat is tried at once: nobody should start a game without getting a role
     const P = L.P, b = this.chat(g.chat).ban[who.id], no = (k, text = P[k]) => ({ k, text }); if (b > this.now()) return no('banned', P.banned(Math.ceil((b - this.now()) / 60000))); if (g.phase !== 'lobby') return no('closed'); const o = this.of(who.id); if (o && o !== g) return no('busy');
-    const r = G.join(g, { id: who.id, name: cut(who.first_name || '?', 24) }); if (r !== 'joined') return no(r); g.dirty = true; this.store.touch(); const m = await this.card(g, who.id); if (m?.code === 403) { if (g.phase === 'lobby') G.quit(g, who.id); return no('nodm'); } return no('joined');
+    const r = G.join(g, { id: who.id, name: cut(who.first_name || '?', 24) }); if (r !== 'joined') return no(r); g.j = this.now(); g.dirty = true; this.store.touch(); const m = await this.card(g, who.id); if (m?.code === 403) { if (g.phase === 'lobby') G.quit(g, who.id); return no('nodm'); } return no('joined');
   }
   card(g, id, mid) { // "you are in", with one protective item to take along
     const L = this.ul(id), bag = this.wallet.bag(id), r = this.wallet.held(id), mine = r?.g === g.id ? r.k : null, have = Object.keys(GOODS).filter(k => bag[k].have > 0), t = L.joined(g) + (have.length ? '\n\n' + L.pickitem : ''), cb = k => [g.id, 'it', k].join('|');
@@ -219,7 +220,7 @@ export class Bot {
   // ---- the message with buttons ----
   view(g) {
     const L = this.cl(g.chat), s = Math.max(1, Math.round((g.until - g.since) / 1000)), b = (text, ...a) => ({ text, callback_data: [g.id, ...a].join('|') }), A = G.alive(g), R = g.round;
-    if (g.phase === 'lobby') return [L.lobby(g, Math.max(5, Math.round((g.until - this.now()) / 5000) * 5), g.call, this.chat(g.chat).anon), [[{ ...b(L.B.join, 'join'), style: 'success' }, b(L.B.quit, 'quit')], [{ ...b(L.B.go, 'go'), style: 'primary' }, b(L.B.more, 'more')], [{ text: L.B.rules, url: this.link('start=rules') }]]];
+    if (g.phase === 'lobby') return [L.lobby(g, Math.max(5, Math.round((g.until - this.now()) / 5000) * 5), g.call, this.chat(g.chat).anon, !this.chat(g.chat).g), [[{ ...b(L.B.join, 'join'), style: 'success' }, b(L.B.quit, 'quit')], [{ ...b(L.B.go, 'go'), style: 'primary' }, b(L.B.more, 'more')], [{ text: L.B.rules, url: this.link('start=rules') }]]];
     if (g.phase === 'day') return [L.talk(g, g.players.map((p, i) => (p.dead ? '' : `${i + 1}. ${n(p)}`)).filter(Boolean).join('\n'), s), [[b(L.B.skip(G.skips(g), G.skipNeed(g)), 'skip'), b(L.B.myrole, 'role')]]];
     if (g.phase === 'vote') { const V = A.filter(p => p.vote !== undefined), who = g.anon ? '' : V.map(p => `${esc(p.name)} → ${p.vote ? esc(g.players.find(q => q.id === p.vote).name) : L.abstained}`).join('\n'); return [L.vote(s, V.length, A.length, g.anon, who), [...rows(A.map(p => b(cut(p.name, 22), 'v', R, g.players.indexOf(p)))), [b(L.B.none, 'v', R, '-')]]]; }
     if (g.phase === 'confirm') { const y = G.tally(g); return [L.confirm(g.players.find(p => p.id === g.accused), y.yes, y.no, s), [[b(L.B.yes, 'c', R, '1'), b(L.B.no, 'c', R, '0')]]]; } return ['', []];
@@ -270,7 +271,7 @@ export class Bot {
     if (g.phase === 'done' || !this.live(g)) return; g.phase = 'done'; const c = this.chat(g.chat), L = this.cl(g.chat), t = this.now(), W = new Set(g.players.filter(p => G.won(p, side)).map(p => p.id)), extra = [g.players.length >= REWARD.from ? L.prize : L.noprize], w = week(t); delete this.d.games[g.chat]; // the end, the pay and the statistics are saved in one write
     if (c.week !== w) { c.week = w; c.top = {}; } c.g = (c.g || 0) + 1; c.t = t; const st = (this.d.stats[g.players.length] ||= { g: 0, m: 0, r: 0 }); st.g++; st.r += g.round; if (side === 'guest') st.m++; else st[side] = (st[side] || 0) + 1;
     for (const p of g.players) { const u = this.user(p.id, p.name), q = (c.top[p.id] ||= { name: p.name, w: 0, g: 0 }), win = W.has(p.id); u.games++; q.name = p.name; q.g++; if (win) { u.wins++; q.w++; u.run++; u.best = Math.max(u.best, u.run); if (G.team(p) === 'thief') u.sly++; if (u.run >= 3) extra.push(L.streak(p, u.run)); } else u.run = 0; }
-    const paid = this.wallet.settle(g, W); this.strip(g); for (const [id, o] of paid) this.dm({ id }, N => [o.gems === undefined ? '' : N.victory(o.gems), o.used ? N.spent(good(N, o.used), o.left) : ''].filter(Boolean).join('\n\n'), N => [[{ text: N.B.shop, callback_data: 'sn|home' }]]);
+    const paid = this.wallet.settle(g, W); this.strip(g); for (const [id, o] of paid) this.dm({ id }, N => [o.gems === undefined ? '' : N.victory(o.gems), o.used ? N.spent(good(N, o.used), o.left) : ''].filter(Boolean).join('\n\n'), N => [[{ text: N.B.shop, callback_data: 'sn|home' }]]); this.channel?.after(g.players.map(p => p.id));
     const list = f => g.players.filter(f).map(p => `${n(p)} – ${esc(L.role(p.role))}`).join('\n'); await this.anim(g.chat, side === 'guest' ? 'win' : 'lose', L.win(side));
     await this.send(g.chat, L.end(list(p => W.has(p.id)), list(p => !W.has(p.id)), t - g.t0, extra.join('\n')), [[{ text: L.B.again, callback_data: '-|open', style: 'success' }], [{ text: L.B.next, callback_data: '-|next' }], [{ text: L.B.own, url: this.link('start=birga') }]]);
   }
@@ -281,7 +282,10 @@ export class Bot {
     if (this.busy.has(g.id)) return; this.busy.add(g.id);
     try {
       const t = this.now(); if (g.hold) return t >= g.hold.until ? await this.cancel(g, this.cl(g.chat).lost) : undefined; const end = t >= g.until, calm = t - g.since >= this.times.quick * 1000, L = this.cl(g.chat);
-      if (g.phase === 'lobby') { if (end || (g.players.length >= G.MAX && !g.wait)) return await (g.players.length >= G.MIN ? this.begin(g) : this.cancel(g, L.few(g.players.length), [[{ text: L.B.start, callback_data: '-|open' }]])); const m = Math.floor((g.until - t) / 20000); if (g.mark !== m) { if (g.mark !== undefined) g.dirty = true; g.mark = m; } }
+      if (g.phase === 'lobby') {
+        const few = g.players.length < G.MIN, cap = (g.born ??= g.since) + this.times.lobby * 2500; if (end && few && g.players.length && t < cap - 5000) { g.until = Math.min(cap, t + this.times.lobby * 750); g.mark = undefined; this.store.touch(); this.strip(g); return await this.paint(g, true); } // a new game nobody knows yet: the list stays open up to five minutes and comes down to the end of the chat again
+        if (!g.one && g.players.length === G.MIN - 1 && t - (g.j || 0) > 8000 && g.until - t > 12000) { g.one = 1; this.store.touch(); await this.send(g.chat, L.one, [[{ text: L.B.join, callback_data: g.id + '|join', style: 'success' }]]); }
+        if (end || (g.players.length >= G.MAX && !g.wait)) return await (g.players.length >= G.MIN ? this.begin(g) : this.cancel(g, L.few(g.players.length), [[{ text: L.B.start, callback_data: '-|open' }]])); const m = Math.floor((g.until - t) / 20000); if (g.mark !== m) { if (g.mark !== undefined) g.dirty = true; g.mark = m; } }
       // these three only wait here when a restart fell between two messages
       if (g.phase === 'deal' && end) return await (g.dealt ? this.toNight(g) : this.roles(g)); if (g.phase === 'dawn' && end) return await this.toTalk(g); if (g.phase === 'close' && end) { const over = G.verdict(g); return await (over ? this.finish(g, over) : this.toNight(g)); }
       if (g.phase === 'night' && (end || (calm && G.nightDone(g)))) return await this.toDay(g);

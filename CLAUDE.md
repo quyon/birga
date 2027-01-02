@@ -219,3 +219,6 @@ Why: of the first 13 new people 4 made a code and 1 got a partner. The way was c
 - `/kanal` (owner): preview, then the first post (pinned), the picture and the description, only where they are empty. `/elon` (owner): preview, then the announcement to everybody once (`users[id].el`). Nothing goes out to people or the channel without the owner's press.
 - `Channel.auto()` does both by itself once, as Bunyod asked on 2 January 2027 (until the 5th, 9:00–22:00, `d.kauto`); the result is in the log as `kanal …`.
 - Pictures: `node tools/channelpics.mjs http://localhost:8765/` → `assets/channel/`.
+- v30: the gift is offered where newcomers are: `/start` (a line and a button, `ways(L, id)`), once after the first group game (`after()`, `users[id].og`), in the evening reminder, and in the app (`.hplus` chip under the diamonds and the diamond sheet → `Pay.present()`, `/shop {a:'gift'}` → `Channel.claim`).
+- `Channel.talk()`: the first post with comments goes out by itself once a group is connected to the channel (`getChat().linked_chat_id`), once (`d.ktalk`). Comments under channel posts are never deleted during a game (`c.th` in bot.js).
+- Lobby: with 1–3 players the list stays open up to five minutes and comes down again twice; at three players one call "one more needed"; the group's first game has a line saying what it is like.

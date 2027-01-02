@@ -2,26 +2,35 @@
 import { esc } from './texts.js';
 export const CHANNEL = 'BirgaWorld', GIFT = 50; const KEY = 'kanal1', IN = ['creator', 'administrator', 'member'], IDLE = 20 * 3600e3;
 const TX = {
-  uz: { ask: '🎁 <b>{g} olmos sovg‘a!</b>\n\nBIRGA’ning Telegram kanali ochildi. Yangiliklar birinchi bo‘lib o‘sha yerda chiqadi.\n\n1. Kanalga obuna bo‘ling\n2. Shu yerga qaytib, «Sovg‘ani olish» ni bosing\n\nJonivoringizga toj yoki shlyapa olishga yetadi 👑', go: '📣 Kanalga o‘tish', get: '🎁 Sovg‘ani olish', shop: '🎁 {g} olmos sovg‘a', first: 'Avval kanalga obuna bo‘ling, keyin shu tugmani yana bosing.', later: 'Hozir tekshirib bo‘lmadi. Birozdan keyin yana bosing.', had: 'Bu sovg‘ani olgansiz. Rahmat!', done: '🎉 <b>{g} olmos sizniki!</b>\n\nBalans: {b} 💎\n\nJonivoringizga biror chiroyli narsa tanlang.' },
-  ru: { ask: '🎁 <b>{g} алмазов в подарок!</b>\n\nУ BIRGA появился канал в Telegram. Новости первыми выходят там.\n\n1. Подпишитесь на канал\n2. Вернитесь сюда и нажмите «Забрать подарок»\n\nХватит на корону или шляпу для питомца 👑', go: '📣 Открыть канал', get: '🎁 Забрать подарок', shop: '🎁 {g} алмазов в подарок', first: 'Сначала подпишитесь на канал, потом нажмите эту кнопку ещё раз.', later: 'Сейчас проверить не вышло. Нажмите чуть позже.', had: 'Вы уже забрали этот подарок. Спасибо!', done: '🎉 <b>{g} алмазов ваши!</b>\n\nБаланс: {b} 💎\n\nВыберите питомцу что-нибудь красивое.' },
-  en: { ask: '🎁 <b>{g} diamonds for you!</b>\n\nBIRGA now has a Telegram channel. News comes out there first.\n\n1. Join the channel\n2. Come back here and press “Get the gift”\n\nEnough for a crown or a hat for your pet 👑', go: '📣 Open the channel', get: '🎁 Get the gift', shop: '🎁 {g} diamonds as a gift', first: 'Join the channel first, then press this button again.', later: 'Could not check just now. Press again a little later.', had: 'You already have this gift. Thank you!', done: '🎉 <b>{g} diamonds are yours!</b>\n\nBalance: {b} 💎\n\nPick something pretty for your pet.' },
+  uz: { ask: '🎁 <b>{g} olmos sovg‘a!</b>\n\nBIRGA’ning Telegram kanali ochildi. Yangiliklar birinchi bo‘lib o‘sha yerda chiqadi.\n\n1. Kanalga obuna bo‘ling\n2. Shu yerga qaytib, «Sovg‘ani olish» ni bosing\n\nJonivoringizga toj yoki shlyapa olishga yetadi 👑', line: '🎁 Kanalimizga obuna bo‘lsangiz, <b>{g} olmos</b> sovg‘a.', go: '📣 Kanalga o‘tish', get: '🎁 Sovg‘ani olish', shop: '🎁 {g} olmos sovg‘a', first: 'Avval kanalga obuna bo‘ling, keyin shu tugmani yana bosing.', later: 'Hozir tekshirib bo‘lmadi. Birozdan keyin yana bosing.', had: 'Bu sovg‘ani olgansiz. Rahmat!', done: '🎉 <b>{g} olmos sizniki!</b>\n\nBalans: {b} 💎\n\nJonivoringizga biror chiroyli narsa tanlang.' },
+  ru: { ask: '🎁 <b>{g} алмазов в подарок!</b>\n\nУ BIRGA появился канал в Telegram. Новости первыми выходят там.\n\n1. Подпишитесь на канал\n2. Вернитесь сюда и нажмите «Забрать подарок»\n\nХватит на корону или шляпу для питомца 👑', line: '🎁 За подписку на наш канал дарим <b>{g} алмазов</b>.', go: '📣 Открыть канал', get: '🎁 Забрать подарок', shop: '🎁 {g} алмазов в подарок', first: 'Сначала подпишитесь на канал, потом нажмите эту кнопку ещё раз.', later: 'Сейчас проверить не вышло. Нажмите чуть позже.', had: 'Вы уже забрали этот подарок. Спасибо!', done: '🎉 <b>{g} алмазов ваши!</b>\n\nБаланс: {b} 💎\n\nВыберите питомцу что-нибудь красивое.' },
+  en: { ask: '🎁 <b>{g} diamonds for you!</b>\n\nBIRGA now has a Telegram channel. News comes out there first.\n\n1. Join the channel\n2. Come back here and press “Get the gift”\n\nEnough for a crown or a hat for your pet 👑', line: '🎁 Join our channel and get <b>{g} diamonds</b>.', go: '📣 Open the channel', get: '🎁 Get the gift', shop: '🎁 {g} diamonds as a gift', first: 'Join the channel first, then press this button again.', later: 'Could not check just now. Press again a little later.', had: 'You already have this gift. Thank you!', done: '🎉 <b>{g} diamonds are yours!</b>\n\nBalance: {b} 💎\n\nPick something pretty for your pet.' },
 };
 // the channel's own words: one channel, mostly read in Uzbek
 const ABOUT = 'Ikki kishi bitta jonivorni birga boqadi 🐾 Do‘stlar guruhida esa «Kim tort yedi?» o‘yini 🎂 BIRGA yangiliklari birinchi bo‘lib shu yerda.\n\nO‘ynash: @BirgaPlaybot';
 const HELLO = '🐾 <b>Birga jamiyatiga xush kelibsiz!</b>\n\nBu yerda hech kim yolg‘iz o‘ynamaydi. BIRGA’da ikki kishi bitta jonivorni birga boqadi: biri ovqat beradi, biri cho‘miltiradi, keyin birga uxlatadi.\n\nDo‘stlar guruhida esa hamma bitta savolga javob qidiradi: <b>kim tort yedi?</b> 🎂\n\n📣 Yangi liboslar, yangi o‘yinlar va yangiliklar birinchi bo‘lib shu kanalda chiqadi.\n\n🎁 Obunachilarga <b>' + GIFT + ' olmos</b> sovg‘a. Pastdagi tugmani bosing, jonivoringizga toj tanlang 👑\n\nBirga jamiyatini birga quramiz 💛';
+// the first post with comments: it goes out by itself when Bunyod connects a group to the channel (his word of 2 January 2027, 18:39)
+const TALK = '💬 <b>Jonivoringizning ismi nima?</b>\n\nIzohda yozing, tanishamiz! Rasmini ham tashlang 📸\n\nYana bitta savol: <b>BIRGA’da sizga nima yoqdi, nima yetishmayapti?</b> Ochiq yozavering, izohlarni o‘qiymiz va shunga qarab ishlaymiz.\n\nHali jonivoringiz yo‘qmi? Tuxum sizni kutyapti 🥚 @BirgaPlaybot';
 const fill = (s, b) => s.replace('{g}', GIFT).replace('{b}', b);
 export class Channel {
-  constructor(bot) { this.bot = bot; bot.channel = this; }
+  constructor(bot) { this.bot = bot; bot.channel = this; if (bot.wallet) { bot.wallet.gift = id => (bot.d.users[id]?.ch ? 0 : GIFT); bot.wallet.claim = id => this.claim(id); } }
   tx(id) { return TX[this.bot.d.users[id]?.lang] || TX.uz; }
   card(id, off) { const T = this.tx(id); return [fill(T.ask), [[{ text: T.go, url: 'https://t.me/' + CHANNEL }], [{ text: T.get, callback_data: 'ch|get' }], ...(off ? [[{ text: this.bot.turns?.tx(id).off || '🔕', callback_data: 'nt|0' }]] : [])]]; }
   button(id) { return this.bot.d.users[id]?.ch ? [] : [[{ text: fill(this.tx(id).shop), callback_data: 'ch|show' }]]; }
+  line(id) { return this.bot.d.users[id]?.ch ? '' : '\n\n' + fill(this.tx(id).line); }
+  // after a game: once in a lifetime, only for somebody who has never heard of the gift
+  after(ids) { for (const id of ids) { const u = this.bot.d.users[id]; if (!u || u.ch || u.el || u.og || !u.dm || u.off || u.nt === 0 || this.bot.owners.has(id)) continue; u.og = this.bot.now(); this.bot.store.touch(); this.bot.send(id, ...this.card(id, true)); } }
   async offer(id) { return this.bot.d.users[id]?.ch ? this.bot.send(id, this.tx(id).had) : this.bot.send(id, ...this.card(id)); }
   async press(id, mid, what, pop) {
     const B = this.bot, T = this.tx(id), u = B.user(id); if (what === 'send') return this.sendAll(id, mid, pop); if (what === 'post') return this.publish(id, mid, pop); if (what === 'no') { pop(); return B.owners.has(id) ? B.edit(id, mid, 'Mayli, hech narsa yuborilmadi.') : null; }
     if (u.ch) return pop(T.had, true); if (what === 'show') { pop(); return this.offer(id); }
-    const m = await B.tg.call('getChatMember', { chat_id: '@' + CHANNEL, user_id: id }, 1); if (!m?.status) return pop(/user not found|participant/i.test(m?.error || '') ? T.first : T.later, true); if (!IN.includes(m.status) && !(m.status === 'restricted' && m.is_member)) return pop(T.first, true);
-    if (u.ch) return pop(T.had, true); u.ch = B.now(); B.wallet.move(id, GIFT, 'gift', 'ch:' + CHANNEL); B.wallet.save(); pop(); // marked and paid in one write, whatever is pressed twice
+    const k = await this.claim(id); if (k !== 'done') return pop(T[k], true); pop();
     return B.edit(id, mid, fill(T.done, B.wallet.of(id).gems), [[{ text: B.ul(id).B.shop, callback_data: 'sn|home' }], [B.web(B.ul(id))]]);
+  }
+  // asked by the button in the bot and by the app: 'done', 'had', 'first' (not following yet) or 'later' (could not check)
+  async claim(id) {
+    const B = this.bot, u = B.user(id); if (u.ch) return 'had'; const m = await B.tg.call('getChatMember', { chat_id: '@' + CHANNEL, user_id: id }, 1); if (!m?.status) return /user not found|participant/i.test(m?.error || '') ? 'first' : 'later'; if (!IN.includes(m.status) && !(m.status === 'restricted' && m.is_member)) return 'first';
+    if (u.ch) return 'had'; u.ch = B.now(); B.wallet.move(id, GIFT, 'gift', 'ch:' + CHANNEL); B.wallet.save(); return 'done'; // marked and paid in one write, whatever is pressed twice
   }
   // ---- /kanal: the picture, the words about it and the first post ----
   hello() { const B = this.bot; return { photo: B.app + 'assets/channel/salom.jpg?v=1', caption: HELLO, parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: `🎁 ${GIFT} olmosni olish`, url: B.link('start=sovga') }], [{ text: '🐾 Jonivor boqish', url: B.link('start=k_birgaworld') }], [{ text: '🎂 Guruhda o‘ynash', url: B.addLink() }]] } }; }
@@ -45,6 +54,13 @@ export class Channel {
     try {
       if (!D.kanal) { const e = await this.post(); if (e) return 'kanal: post chiqmadi, ' + e; } const out = await this.dress(), k = await B.tg.call('getChatMember', { chat_id: '@' + CHANNEL, user_id: own }, 1); if (!IN.includes(k?.status)) return 'kanal: obunani tekshirib bo‘lmadi, e’lon kutadi: ' + (k?.error || k?.status); // the gift would not work: nobody is called
       D.kauto = now; B.store.flush(); const [ok, bad] = await this.spread(); await B.send(own, `📣 <b>Kanal tayyor</b>\n${out.join('\n')}\n\n✅ E’lon yuborildi: <b>${ok}</b> kishi${bad ? `\nYetib bormadi: ${bad}` : ''}`, [[{ text: '📣 Kanalni ko‘rish', url: 'https://t.me/' + CHANNEL }]]); return `kanal tayyor: ${out.map(x => x.slice(0, 1) === '✅' ? '+' : '-').join('')}, e’lon ${ok}, yetmadi ${bad}`;
+    } finally { this.on = false; }
+  }
+  async talk() {
+    const B = this.bot, D = B.d, h = new Date(B.now() + 5 * 3600e3).getUTCHours(), own = [...B.owners][0]; if (D.ktalk || !D.kanal || this.on || h < 9 || h >= 23) return 'rest'; const c = await B.tg.call('getChat', { chat_id: '@' + CHANNEL }, 1), to = c?.linked_chat_id; if (!to) return 'izohlar: guruh hali ulanmagan'; this.on = true;
+    try {
+      const r = await B.tg.call('sendPhoto', { chat_id: '@' + CHANNEL, photo: B.app + 'assets/channel/ism.jpg?v=1', caption: TALK, parse_mode: 'HTML' }, 1); if (!r?.message_id) return 'izohlar: post chiqmadi, ' + (r?.error || 'aloqa'); D.ktalk = r.message_id; B.store.flush(); const m = await B.tg.call('getChatMember', { chat_id: to, user_id: B.me.id }, 1), here = m?.status === 'administrator' || m?.status === 'creator';
+      if (own) await B.send(own, `💬 <b>Izohli post kanalga chiqdi</b>\n\n${here ? '✅ Bot guruhda admin, u yerda /tort ham ishlaydi.' : `⚠️ Bot izohlar guruhida admin emas. @${esc(B.me.username)} ni o‘sha guruhga admin qiling, shunda u yerda «Kim tort yedi?» ham o‘ynaladi.`}`, [[{ text: '📣 Postni ko‘rish', url: `https://t.me/${CHANNEL}/${r.message_id}` }]]); return 'izohlar: post chiqdi' + (here ? '' : ', bot guruhda admin emas');
     } finally { this.on = false; }
   }
   me() { return this.bot.tg.call('getChatMember', { chat_id: '@' + CHANNEL, user_id: this.bot.me.id }, 1); }

@@ -1,14 +1,14 @@
 // BIRGA — the shared home: four full-screen rooms and a garden.
 // home: walk around, play · kitchen: feeding at the table · bath: rub with soap · bed: tuck in · garden: three pots
-import { personSvg } from './face.js?v=29';
-import { Pet, ACTION_NAMES, TICKLE, mix } from './pet.js?v=29';
-import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=29';
-import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=29';
-import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=29';
-import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=29';
-import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=29';
-import { flame } from './us.js?v=29';
-import { Talk } from './talk.js?v=29';
+import { personSvg } from './face.js?v=30';
+import { Pet, ACTION_NAMES, TICKLE, mix } from './pet.js?v=30';
+import { FOOD, foodImg, ANIMALS, WARDROBE, FURNITURE } from './data.js?v=30';
+import { wallPattern, floorPattern, piece, TvRender, TV_CHANNELS } from './scene.js?v=30';
+import { sticker, diningBack, diningFront, bathBack, tubBack, tubFront, bubble, soapSvg, livingWall, rugArt, bedroomWall, wardrobeArt, bedArt } from './art.js?v=30';
+import { kitchenRoom, tableFront, bathRoom, tubSmall, rackArt, puff, plant } from './interior.js?v=30';
+import { BEDS, BED_PRICE, bedArt as gardenBed, gardenScene } from './garden.js?v=30';
+import { flame } from './us.js?v=30';
+import { Talk } from './talk.js?v=30';
 
 const NS = 'http://www.w3.org/2000/svg', FX = n => `assets/fx/${n}.webp`, INK = '#5b3420';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -158,7 +158,7 @@ export class House {
     const S = this.S, t = k => this.t(k), r = this.room, close = r === 'kitchen' || r === 'bath', un = this.c.hub().c.unread(), P = this.c.hub().paired(), care = this.careToday();
     const sc = this.ui.querySelector('.fshelf')?.scrollTop || 0, away = S.sleeping && r !== 'bed';
     const us = this.c.us?.(), U = us ? { n: us.streak().n, todo: us.todo() } : { n: 0 };
-    const chip = `<div class="hl"><button class="hcoin" data-x="coins"><span class="coin"></span><b>${S.coins}</b></button><button class="hcoin hgem" data-x="gems"><img class="gem" src="${FX('gem')}" alt=""><b>${this.c.gems()}</b></button>${close ? '' : `<button class="hus" data-x="us" aria-label="streak">${flame(1, U.n > 0)}<b>${U.n}</b>${U.todo ? '<i></i>' : ''}</button><button class="hgift" data-x="rooms" aria-label="${t('rooms')}">${sticker('rooms')}${this.c.rooms()?.total() ? `<span class="badge">${this.c.rooms().total()}</span>` : ''}</button><button class="hgift ${this.c.giftReady() ? 'hot' : ''}" data-x="gift" aria-label="${t('gift')}">${sticker('gift')}</button>`}</div>`;
+    const chip = `<div class="hl"><button class="hcoin" data-x="coins"><span class="coin"></span><b>${S.coins}</b></button><button class="hcoin hgem" data-x="gems"><img class="gem" src="${FX('gem')}" alt=""><b>${this.c.gems()}</b></button>${close || !this.c.kgift?.() ? '' : `<button class="hplus" data-x="kgift">🎁 +${this.c.kgift()}</button>`}${close ? '' : `<button class="hus" data-x="us" aria-label="streak">${flame(1, U.n > 0)}<b>${U.n}</b>${U.todo ? '<i></i>' : ''}</button><button class="hgift" data-x="rooms" aria-label="${t('rooms')}">${sticker('rooms')}${this.c.rooms()?.total() ? `<span class="badge">${this.c.rooms().total()}</span>` : ''}</button><button class="hgift ${this.c.giftReady() ? 'hot' : ''}" data-x="gift" aria-label="${t('gift')}">${sticker('gift')}</button>`}</div>`;
     const alert = k => { if (S.sleeping) return k === 'bed' ? `<em class="al"><img src="${FX('zzz')}" alt=""></em>` : ''; return k !== r && this.val(k) < 45 ? `<em class="al"><svg data-face viewBox="-190 -500 380 380"></svg><u>!</u></em>` : ''; };
     let html = chip;
     if (close) html += `<button class="hx" data-x="close" aria-label="${t('home')}">${this.c.icon('x')}</button>`;
@@ -183,7 +183,7 @@ export class House {
   }
   splash(i) { const [x, y] = BEDS[i]; this.emit('drop', x, y - 40, 7, { vy: 34, size: 17, life: 0.9 }); }
   bed(i) { const S = this.S, p = S.plots[i], ripe = p.stage >= 6, dry = p.kind && p.needsWater && !ripe; this.c.plotTap(i); if (dry) this.splash(i); if (ripe) { this.emit('sparkle', BEDS[i][0], BEDS[i][1] - 40, 10); this.pet?.play('celebrate'); } this.gardenDirty(); }
-  uiSig() { const S = this.S; return [S.coins, this.c.gems(), this.c.rooms()?.total(), !!S.sleeping, this.c.hub().c.unread(), NAV.map(([k]) => this.val(k) < 45), S.plots.map(p => [p.kind, p.stage, p.needsWater]), this.careToday().pt, S.beds, this.c.us?.()?.streak().n, this.c.us?.()?.todo()].join(); }
+  uiSig() { const S = this.S; return [S.coins, this.c.gems(), this.c.kgift?.(), this.c.rooms()?.total(), !!S.sleeping, this.c.hub().c.unread(), NAV.map(([k]) => this.val(k) < 45), S.plots.map(p => [p.kind, p.stage, p.needsWater]), this.careToday().pt, S.beds, this.c.us?.()?.streak().n, this.c.us?.()?.todo()].join(); }
   menu(x) {
     if (x === 'close') return this.go(FULL[this.room] || 'home'); if (x === 'rail') { this.rail = !this.rail; return this.render(); }
     if (x === 'exit') return this.c.hub().c.goHub(); if (x === 'chat') return this.c.hub().c.goChat();

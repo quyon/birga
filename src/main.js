@@ -1,26 +1,26 @@
 // BIRGA — game logic, state, UI and interactions (2D edition).
-import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=29';
-import { Pet } from './pet.js?v=29';
-import { Sound } from './audio.js?v=29';
-import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=29';
-import { runGame } from './games.js?v=29';
-import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=29';
-import { NET_CONFIG } from './config.js?v=29';
-import { Chat } from './chat.js?v=29';
-import { Brain } from './brain.js?v=29';
-import { Hub } from './hub.js?v=29';
-import { Decor } from './decor.js?v=29';
-import { Us } from './us.js?v=29';
-import { First } from './first.js?v=29';
-import { sticker } from './art.js?v=29';
-import { Dress } from './dress.js?v=29';
-import { House } from './house.js?v=29';
-import { Rooms } from './rooms.js?v=29';
-import { Pay } from './pay.js?v=29';
-import { Duels } from './duels.js?v=29';
-import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=29';
-import { okPic } from './face.js?v=29';
-import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=29';
+import { Scene, ROOMS, SPOTS, TV_CHANNELS, TvRender } from './scene.js?v=30';
+import { Pet } from './pet.js?v=30';
+import { Sound } from './audio.js?v=30';
+import { PUZZLES, ICON, runPuzzle } from './puzzles.js?v=30';
+import { runGame } from './games.js?v=30';
+import { createNet, decayNeeds, NEED_KEYS } from './net.js?v=30';
+import { NET_CONFIG } from './config.js?v=30';
+import { Chat } from './chat.js?v=30';
+import { Brain } from './brain.js?v=30';
+import { Hub } from './hub.js?v=30';
+import { Decor } from './decor.js?v=30';
+import { Us } from './us.js?v=30';
+import { First } from './first.js?v=30';
+import { sticker } from './art.js?v=30';
+import { Dress } from './dress.js?v=30';
+import { House } from './house.js?v=30';
+import { Rooms } from './rooms.js?v=30';
+import { Pay } from './pay.js?v=30';
+import { Duels } from './duels.js?v=30';
+import { BED_PRICE, TREE_MS, HIVE_MS } from './garden.js?v=30';
+import { okPic } from './face.js?v=30';
+import { furnOptions, FOODS, FOOD, FOOD_CATS, foodImg, ANIMALS, MOODS, FURNITURE, DEFAULT_FURN, WALLPAPERS, WALL_COLORS, FLOORS, WARDROBE, THEMES, PLANTS, GROW_MS, T, LINES } from './data.js?v=30';
 
 const $ = (s, r = document) => r.querySelector(s);
 const QS = new URLSearchParams(location.search);
@@ -386,7 +386,7 @@ const line = k => pick(LINES[k]?.[S.lang] || LINES[k]?.uz || ['']);
 function houseMenu(x) {
   if (x === 'us') us.show();
   if (x === 'rooms') rooms.show();
-  if (x === 'gems') pay.show();
+  if (x === 'gems') pay.show(); if (x === 'kgift') pay.present();
   if (x === 'talkwin') { addCoins(10); addXp(4); }
   if (x === 'coins' || x === 'games') openGames();
   if (x === 'shop') openFoodShop();
@@ -973,7 +973,7 @@ function onboarding(change) {
 // ---------- partner link (chat, shared pet) ----------
 // net.init() runs in the background: a slow or broken backend never blocks the game.
 function setupNet() {
-  pay = new Pay({ get S() { return S; }, tg, sheet, toast, sound, changed: () => { house?.render(); const g = $('#gemc'); if (g) g.innerHTML = GEM + pay.gems; if (dress?.open) { dress.list(); dress.foot(); } if (decor?.open) decor.draw(); } });
+  pay = new Pay({ get S() { return S; }, tg, sheet, toast, sound, spend: () => { closeSheet(); openWardrobe(); }, changed: () => { house?.render(); const g = $('#gemc'); if (g) g.innerHTML = GEM + pay.gems; if (dress?.open) { dress.list(); dress.foot(); } if (decor?.open) decor.draw(); } });
   hub = new Hub({
     app, tg, icon, sound, toast, haptic, save, t, myName, sheet, closeSheet, goPet, lines: LINES, net: () => net,
     partnerName: () => chat?.partnerName() || '', unread: () => unreadN, goChat: () => chat?.show(), invite: () => first?.offer(), settings: openSettings,
@@ -997,7 +997,7 @@ function setupNet() {
   first = new First({ get S() { return S; }, app, sound, haptic, toast, save, t, tg, myName, setMyName, shareUrl, shirts: WARDROBE.find(w => w.slot === 'shirt').items, net: () => net, snapshot: petSnapshot, partner: () => chat?.partnerName() || '', drop: () => clearInvite(), changed: () => { house?.render(); if (chat?.open && !net?.pair?.b) chat.render(); }, coins: n => { S.coins += n; save(); refreshHud(); house?.render(); },
     free: () => !!house?.open && !$('#sheet').classList.contains('on') && !chat?.open, netText: e => { const k = 'e_' + e.message; return esc(t(k) === k ? t('e_net') : t(k)); } });
   house = new House({
-    app, icon, sound, toast, haptic, save, t, need, line, tvInfo, hub: () => hub, chat: () => chat, pet: () => pet, hour: () => scene.hour(), tg, myName, rooms: () => rooms, gems: () => pay.gems, tell: v => net?.pair?.b && net.send('text', `🐾 ${S.petName}: ${v}`).catch(() => toast(t('e_net'))), plotTap, water: waterPot, gift: gardenGift, growMs, menu: houseMenu, furniture: r => { room = r; openFurniture(); }, sleep: () => setAsleep(true), wake: () => setAsleep(false), act: sendAct,
+    app, icon, sound, toast, haptic, save, t, need, line, tvInfo, hub: () => hub, chat: () => chat, pet: () => pet, hour: () => scene.hour(), tg, myName, rooms: () => rooms, gems: () => pay.gems, kgift: () => pay.gift, tell: v => net?.pair?.b && net.send('text', `🐾 ${S.petName}: ${v}`).catch(() => toast(t('e_net'))), plotTap, water: waterPot, gift: gardenGift, growMs, menu: houseMenu, furniture: r => { room = r; openFurniture(); }, sleep: () => setAsleep(true), wake: () => setAsleep(false), act: sendAct,
     partnerName: () => chat?.partnerName() || '', turns: () => duels?.waiting() || 0, online: () => !!net?.partnerPresence?.(), giftReady: dailyReady, us: () => us, first: () => first, who, names: openNames, poke: () => hub.act('poke'),
     level: () => { const n = levelOf(S.xp), a = lvlXp(n); return { n, k: (S.xp - a) / (lvlXp(n + 1) - a) }; },
     reward: (xp, coins) => { S.coins += coins; addXp(xp); }, pay: n => { if (S.coins < n) { sound.play('error'); toast(t('notEnough')); return false; } S.coins -= n; save(); refreshHud(); return true; },

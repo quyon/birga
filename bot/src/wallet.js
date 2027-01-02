@@ -66,7 +66,7 @@ export class Wallet {
 
   // ---- the app: POST /shop { initData, a: 'wallet' | 'buy' | 'invoice' } ----
   async ask(b, words) {
-    const id = whoIs(b?.initData, this.token, this.now()); if (!id) return [401, { error: 'auth' }]; if (b.a === 'wallet') return [200, this.of(id)];
+    const id = whoIs(b?.initData, this.token, this.now()); if (!id) return [401, { error: 'auth' }]; const g = () => ({ gift: this.gift?.(id) || 0 }); if (b.a === 'wallet') return [200, { ...this.of(id), ...g() }]; if (b.a === 'gift') { const k = this.claim ? await this.claim(id) : 'later'; return [200, { ...this.of(id), ...g(), got: k }]; }
     if (b.a === 'invoice') { const o = this.order(id, b.pack); if (!o) return [400, { error: this.sales ? 'pack' : 'closed' }]; const link = await this.call('createInvoiceLink', invoice(o, words(b.lang))); return typeof link === 'string' ? [200, { link }] : [503, { error: 'later' }]; }
     if (b.a !== 'buy') return [400, { error: 'action' }]; const price = Object.hasOwn(ITEMS, b.item) ? ITEMS[b.item] : 0, w = this.of(id); if (!price) return [400, { error: 'item' }]; if (w.items.includes(b.item)) return [200, w]; if (w.gems < price) return [200, { ...w, error: 'no_gems' }];
     this.move(id, -price, 'wear', 'wear:' + b.item, b.item); this.w(id).i.push(b.item); this.save(); return [200, this.of(id)];
