@@ -210,6 +210,6 @@ Why: of the first 13 new people 4 made a code and 1 got a partner. The way was c
 - The one reminder of a lifetime (`Invites.remind`) now also goes to people of the last week who opened nothing (`egg`), never if the app's server is away.
 
 ## Who plays with whom (2 January 2027)
-- NAMES ARE OFF (`COUPLES` = 2100) since Bunyod took "sherigingiz kimligi" out of the Uzbek page; put the line back first, then set `COUPLES` to that hour.
 - `/juftlar` (also a tab of `/stat`) shows the owner which two people share a home: names and the date only (`Db.couples`, `/in/couples`). The privacy page says "who your partner is" since 2 January 2027; homes opened before `COUPLES` stay "has a partner" without the other name, because their people were promised "only yes or no".
 - The privacy page was rewritten short and warm with Bunyod that day. It says "we do not read" the talk: so never open it, for support either, without changing the page first. Ask him before any change of that page.
+- If the line "sherigingiz kimligi" ever leaves the page, set `COUPLES` far ahead (names off) the same day.
