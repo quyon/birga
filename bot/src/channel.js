@@ -30,13 +30,21 @@ export class Channel {
     return [`👆 Kanalga birinchi bo‘lib shu post chiqadi va tepaga mahkamlanadi.\n\nKanalning rasmi va tavsifi bo‘sh bo‘lsa, ularni ham qo‘yaman.\n\n<i>${ABOUT}</i>`, [[{ text: '✅ Kanalga chiqarish', callback_data: 'ch|post' }], [{ text: '✖️ Kerak emas', callback_data: 'ch|no' }]]];
   }
   async publish(id, mid, pop) {
-    const B = this.bot, D = B.d, chat_id = '@' + CHANNEL; if (!B.owners.has(id)) return pop(B.ul(id).P.old, true); if (D.kanal || this.on) return pop('Bu post chiqib bo‘lgan.', true); this.on = true; pop();
+    const B = this.bot, D = B.d; if (!B.owners.has(id)) return pop(B.ul(id).P.old, true); if (D.kanal || this.on) return pop('Bu post chiqib bo‘lgan.', true); this.on = true; pop();
+    try { const e = await this.post(); return e ? B.edit(id, mid, `Post chiqmadi: ${esc(e)}\n\nKanal → Administratorlar → bot: «Xabar yozish» ruxsatini yoqing, keyin yana <code>/kanal</code> yozing.`) : B.edit(id, mid, `${(await this.dress()).join('\n')}\n\nEndi hammaga aytish uchun: <code>/elon</code>`, [[{ text: '📣 Kanalni ko‘rish', url: 'https://t.me/' + CHANNEL }]]); } finally { this.on = false; }
+  }
+  async post() { const B = this.bot, r = await B.tg.call('sendPhoto', { chat_id: '@' + CHANNEL, ...this.hello() }, 1); if (!r?.message_id) return r?.error || 'aloqa uzildi'; B.d.kanal = r.message_id; B.store.flush(); return ''; }
+  async dress() { // the pin, the picture and the description, each only when it is not there yet
+    const B = this.bot, D = B.d, chat_id = '@' + CHANNEL, out = ['✅ Post kanalda']; if (!D.kpin) D.kpin = await B.tg.call('pinChatMessage', { chat_id, message_id: D.kanal, disable_notification: true }, 1) === true ? 1 : 0; out.push(D.kpin ? '✅ Tepaga mahkamlandi' : '⚠️ Mahkamlanmadi: postni bosib turib, o‘zingiz «Mahkamlash» ni tanlang'); const c = await B.tg.call('getChat', { chat_id }, 1);
+    if (c?.photo) out.push('✅ Rasmi bor'); else { const b = await fetch(B.app + 'assets/channel/avatar.jpg?v=1', { signal: AbortSignal.timeout(15000) }).then(x => (x.ok ? x.arrayBuffer() : null)).catch(() => null), p = b && await B.tg.file('setChatPhoto', { chat_id }, 'photo', b); out.push(p === true ? '✅ Rasm qo‘yildi' : '⚠️ Rasm qo‘yilmadi: botga «Kanal ma’lumotini o‘zgartirish» ruxsatini bering'); }
+    if (c?.description) out.push('✅ Tavsifi bor'); else { const a = await B.tg.call('setChatDescription', { chat_id, description: ABOUT }, 1); out.push(a === true ? '✅ Tavsif yozildi' : '⚠️ Tavsif yozilmadi: shu ruxsat kerak'); } B.store.touch(); return out;
+  }
+  // Bunyod asked (2 January 2027, 18:17) to do both steps for him: as soon as the bot is an admin of the channel, the post goes out, the gift is checked on him, then the announcement goes to everybody. Once, by day, and only until the 5th.
+  async auto() {
+    const B = this.bot, D = B.d, now = B.now(), h = new Date(now + 5 * 3600e3).getUTCHours(), own = [...B.owners][0]; if (D.kauto || this.on || !own || now > Date.parse('2027-01-05T00:00:00Z') || h < 9 || h >= 22) return 'rest'; const m = await this.me(); if (m?.status !== 'administrator') return 'kanal: bot hali admin emas'; if (!D.kanal && !m.can_post_messages) return 'kanal: yozish ruxsati yo‘q'; this.on = true;
     try {
-      const r = await B.tg.call('sendPhoto', { chat_id, ...this.hello() }, 1); if (!r?.message_id) return B.edit(id, mid, `Post chiqmadi: ${esc(r?.error || 'aloqa uzildi')}\n\nKanal → Administratorlar → bot: «Xabar yozish» ruxsatini yoqing, keyin yana <code>/kanal</code> yozing.`); D.kanal = r.message_id; B.store.touch();
-      const c = await B.tg.call('getChat', { chat_id }, 1), out = ['✅ Post kanalda']; const pin = await B.tg.call('pinChatMessage', { chat_id, message_id: r.message_id, disable_notification: true }, 1); out.push(pin === true ? '✅ Tepaga mahkamlandi' : '⚠️ Mahkamlanmadi: postni bosib turib, o‘zingiz «Mahkamlash» ni tanlang');
-      if (c?.photo) out.push('• Rasmi bor ekan, tegmadim'); else { const b = await fetch(B.app + 'assets/channel/avatar.jpg?v=1', { signal: AbortSignal.timeout(15000) }).then(x => (x.ok ? x.arrayBuffer() : null)).catch(() => null), p = b && await B.tg.file('setChatPhoto', { chat_id }, 'photo', b); out.push(p === true ? '✅ Rasm qo‘yildi' : '⚠️ Rasm qo‘yilmadi: botga «Kanal ma’lumotini o‘zgartirish» ruxsatini bering'); }
-      if (c?.description) out.push('• Tavsifi bor ekan, tegmadim'); else { const a = await B.tg.call('setChatDescription', { chat_id, description: ABOUT }, 1); out.push(a === true ? '✅ Tavsif yozildi' : '⚠️ Tavsif yozilmadi: shu ruxsat kerak'); }
-      return B.edit(id, mid, `${out.join('\n')}\n\nEndi hammaga aytish uchun: <code>/elon</code>`, [[{ text: '📣 Kanalni ko‘rish', url: 'https://t.me/' + CHANNEL }]]);
+      if (!D.kanal) { const e = await this.post(); if (e) return 'kanal: post chiqmadi, ' + e; } const out = await this.dress(), k = await B.tg.call('getChatMember', { chat_id: '@' + CHANNEL, user_id: own }, 1); if (!IN.includes(k?.status)) return 'kanal: obunani tekshirib bo‘lmadi, e’lon kutadi: ' + (k?.error || k?.status); // the gift would not work: nobody is called
+      D.kauto = now; B.store.flush(); const [ok, bad] = await this.spread(); await B.send(own, `📣 <b>Kanal tayyor</b>\n${out.join('\n')}\n\n✅ E’lon yuborildi: <b>${ok}</b> kishi${bad ? `\nYetib bormadi: ${bad}` : ''}`, [[{ text: '📣 Kanalni ko‘rish', url: 'https://t.me/' + CHANNEL }]]); return `kanal tayyor: ${out.map(x => x.slice(0, 1) === '✅' ? '+' : '-').join('')}, e’lon ${ok}, yetmadi ${bad}`;
     } finally { this.on = false; }
   }
   me() { return this.bot.tg.call('getChatMember', { chat_id: '@' + CHANNEL, user_id: this.bot.me.id }, 1); }
@@ -49,8 +57,9 @@ export class Channel {
   }
   async sendAll(id, mid, pop, gap = this.gap ?? 120) {
     const B = this.bot; if (!B.owners.has(id)) return pop(B.ul(id).P.old, true); if (this.on) return pop('Yuborilyapti, kuting.', true); this.on = true; pop(); let ok = 0, bad = 0;
-    try { const L = this.who(); await B.edit(id, mid, `📣 Yuborilyapti: ${L.length} kishi…`); for (const to of L) { const u = B.user(to); u.el = KEY; u.elt = B.now(); B.store.touch(); const r = await B.send(to, ...this.card(to, true)); if (r?.message_id) ok++; else { bad++; if (r?.code === 403) { u.dm = false; u.off = 1; } } if (gap) await new Promise(r => setTimeout(r, gap)); } } finally { this.on = false; }
+    try { await B.edit(id, mid, `📣 Yuborilyapti: ${this.who().length} kishi…`); [ok, bad] = await this.spread(gap); } finally { this.on = false; }
     return B.send(id, `✅ E’lon yuborildi: <b>${ok}</b> kishi${bad ? `\nYetib bormadi: ${bad}` : ''}`);
   }
+  async spread(gap = this.gap ?? 120) { const B = this.bot; let ok = 0, bad = 0; for (const to of this.who()) { const u = B.user(to); u.el = KEY; u.elt = B.now(); B.store.touch(); const r = await B.send(to, ...this.card(to, true)); if (r?.message_id) ok++; else { bad++; if (r?.code === 403) { u.dm = false; u.off = 1; } } if (gap) await new Promise(r => setTimeout(r, gap)); } return [ok, bad]; }
 }
 export const fresh = (u, now) => now - (u.elt || 0) < IDLE; // got the announcement today: no reminder on the same evening

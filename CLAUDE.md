@@ -217,4 +217,5 @@ Why: of the first 13 new people 4 made a code and 1 got a partner. The way was c
 ## The Telegram channel @BirgaWorld (2 January 2027)
 - `bot/src/channel.js`: 50 diamonds once in a lifetime for following the channel (`users[id].ch`), from the shop, `?start=sovga` and the announcement. The bot must be an admin of the channel, otherwise Telegram does not say who follows it. Following is never a condition for playing.
 - `/kanal` (owner): preview, then the first post (pinned), the picture and the description, only where they are empty. `/elon` (owner): preview, then the announcement to everybody once (`users[id].el`). Nothing goes out to people or the channel without the owner's press.
+- `Channel.auto()` does both by itself once, as Bunyod asked on 2 January 2027 (until the 5th, 9:00–22:00, `d.kauto`); the result is in the log as `kanal …`.
 - Pictures: `node tools/channelpics.mjs http://localhost:8765/` → `assets/channel/`.
